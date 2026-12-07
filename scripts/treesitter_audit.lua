@@ -26,9 +26,10 @@ local function get_upstream_parsers()
   if not ok then
     return {}
   end
+  pcall(vim.api.nvim_exec_autocmds, "User", { pattern = "TSUpdate" })
   local names = {}
   for name, spec in pairs(parsers) do
-    if type(spec) == "table" then
+    if type(spec) == "table" and spec.tier ~= 4 then
       table.insert(names, name)
     end
   end
@@ -48,17 +49,47 @@ local function get_installed_parsers()
 
   -- Fallback: scan the parser directory
   local parser_dir = vim.fs.joinpath(vim.fn.stdpath "data", "site", "parser")
-  local ok_dir, files = pcall(vim.fn.readdir, parser_dir)
-  if not ok_dir then
+  local stat = vim.uv.fs_stat(parser_dir)
+  if not stat or stat.type ~= "directory" then
     return {}
   end
-  local names = {}
-  for _, name in ipairs(files) do
-    local p = name:match "(.+)%.so$"
-    if p then
-      table.insert(names, p)
+  local seen = {}
+  for name in vim.fs.dir(parser_dir) do
+    seen[vim.fn.fnamemodify(name, ":r")] = true
+  end
+  local names = vim.tbl_keys(seen)
+  table.sort(names)
+  return names
+end
+
+---@return string[]
+local function get_all_installed()
+  local ok, ts = pcall(require, "nvim-treesitter")
+  if ok and ts.get_installed then
+    local installed = ts.get_installed()
+    if type(installed) == "table" then
+      table.sort(installed)
+      return installed
     end
   end
+
+  local seen = {}
+  local base_dir = vim.fs.joinpath(vim.fn.stdpath "data", "site")
+  local parser_dir = vim.fs.joinpath(base_dir, "parser")
+  local pstat = vim.uv.fs_stat(parser_dir)
+  if pstat and pstat.type == "directory" then
+    for name in vim.fs.dir(parser_dir) do
+      seen[vim.fn.fnamemodify(name, ":r")] = true
+    end
+  end
+  local queries_dir = vim.fs.joinpath(base_dir, "queries")
+  local qstat = vim.uv.fs_stat(queries_dir)
+  if qstat and qstat.type == "directory" then
+    for name in vim.fs.dir(queries_dir) do
+      seen[name] = true
+    end
+  end
+  local names = vim.tbl_keys(seen)
   table.sort(names)
   return names
 end
@@ -98,7 +129,7 @@ function M.check()
   local installable_from_config = {}
   if ok2 then
     for name, spec in pairs(parsers_mod) do
-      has_install_info[name] = type(spec) == "table" and spec.install_info ~= nil
+      has_install_info[name] = type(spec) == "table" and spec.tier ~= 4 and spec.install_info ~= nil
     end
     for _, p in ipairs(our_parsers) do
       if has_install_info[p] then
@@ -140,9 +171,12 @@ function M.check()
     end
   end
 
+  local installed_all = get_all_installed()
+
   local upstream_set = index(upstream)
   local our_set = index(our_parsers)
   local installed_set = index(installed)
+  local installed_all_set = index(installed_all)
 
   local all_parsers = {}
   for _, p in ipairs(upstream) do
@@ -154,6 +188,9 @@ function M.check()
   for _, p in ipairs(installed) do
     all_parsers[p] = true
   end
+  for _, p in ipairs(installed_all) do
+    all_parsers[p] = true
+  end
 
   local sorted_all = vim.tbl_keys(all_parsers)
   table.sort(sorted_all)
@@ -162,6 +199,7 @@ function M.check()
   local installed_configured = {} -- upstream + our + installed
   local new_upstream = {} -- upstream but not our
   local removed = {} -- our but not upstream
+  local stale_installed = {} -- installed (parser or queries) but neither upstream nor our
   local not_installed = {} -- our + upstream but not installed
   local not_installed_trackers = {} -- subset: no install_info, informational only
 
@@ -169,6 +207,7 @@ function M.check()
     local in_upstream = upstream_set[parser]
     local in_our = our_set[parser]
     local in_installed = installed_set[parser]
+    local in_installed_any = installed_all_set[parser]
 
     if in_upstream and in_our and in_installed then
       table.insert(installed_configured, parser)
@@ -176,6 +215,8 @@ function M.check()
       table.insert(new_upstream, parser)
     elseif in_our and not in_upstream then
       table.insert(removed, parser)
+    elseif not in_upstream and not in_our and in_installed_any then
+      table.insert(stale_installed, parser)
     elseif in_our and in_upstream and not in_installed then
       table.insert(not_installed, parser)
       if not has_install_info[parser] then
@@ -219,13 +260,23 @@ function M.check()
   if #removed > 0 then
     print "  [Configured Parsers No Longer in Upstream — SHOULD REMOVE]"
     for _, parser in ipairs(removed) do
-      if installed_set[parser] then
+      if installed_all_set[parser] then
         print(string.format("    ✗ %s (installed, but upstream removed it)", parser))
       else
         print(string.format("    ✗ %s (not installed, should delete from config)", parser))
       end
     end
     print(string.format("    Total: %d", #removed))
+    print ""
+  end
+
+  -- 3b) Stale installed parsers/queries not in upstream or config
+  if #stale_installed > 0 then
+    print "  [Stale Installed Parsers/Queries — SHOULD CLEAN]"
+    for _, parser in ipairs(stale_installed) do
+      print(string.format("    ✗ %s (installed, but no longer in upstream)", parser))
+    end
+    print(string.format("    Total: %d", #stale_installed))
     print ""
   end
 
@@ -258,10 +309,11 @@ function M.check()
   print(string.format("  Configured: %d   Upstream: %d   Installed: %d", #our_parsers, #upstream, #installed))
   print(
     string.format(
-      "  OK: %d   New: %d   Removed: %d   Not installed: %d",
+      "  OK: %d   New: %d   Removed: %d   Stale: %d   Not installed: %d",
       #installed_configured,
       #new_upstream,
       #removed,
+      #stale_installed,
       #not_installed_installable
     )
   )
@@ -273,21 +325,25 @@ function M.check()
   if #removed > 0 then
     print(string.format("  Delete from user.treesitter_parsers:  %s", table.concat(removed, ", ")))
   end
+  if #stale_installed > 0 then
+    print(string.format("  Clean with `just treesitter-clean`:  %s", table.concat(stale_installed, ", ")))
+  end
   if #not_installed_installable > 0 then
     print(string.format("  Install with :TSInstall:  %s", table.concat(not_installed_installable, ", ")))
   end
-  if #new_upstream > 0 or #removed > 0 or #not_installed_installable > 0 then
+  if #new_upstream > 0 or #removed > 0 or #stale_installed > 0 or #not_installed_installable > 0 then
     print()
   end
   divider()
 
   -- Determine exit code — fail on anything actionable
-  local issues = #removed + #not_installed_installable + #new_upstream
+  local issues = #removed + #stale_installed + #not_installed_installable + #new_upstream
   if issues > 0 then
     local msg = string.format(
-      "  FAIL: %d issue(s) found (removed: %d, not installed: %d, new upstream: %d)",
+      "  FAIL: %d issue(s) found (removed: %d, stale: %d, not installed: %d, new upstream: %d)",
       issues,
       #removed,
+      #stale_installed,
       #not_installed_installable,
       #new_upstream
     )

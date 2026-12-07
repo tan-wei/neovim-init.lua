@@ -75,6 +75,12 @@ treesitter-audit:
 		"+lua dofile(vim.fn.fnamemodify('./scripts/treesitter_audit.lua', ':p')).check()" \
 		+qa!
 
+treesitter-clean:
+	@nvim --headless \
+		--cmd "{{bootstrap_preinit}}" \
+		"+lua dofile(vim.fn.fnamemodify('./scripts/treesitter_clean.lua', ':p')).run()" \
+		+qa!
+
 update-vscode-unicode-data:
 	@nvim --headless \
 		--cmd "{{bootstrap_preinit}}" \
