@@ -272,15 +272,33 @@ suites.directory = function()
   vim.cmd("noautocmd cd " .. vim.fn.fnameescape(first_dir))
   edit(first)
   save(session)
+  local stop_forces = {}
+  local zombie_stopped = nil
   vim.lsp.get_clients = function()
-    return { {
-      stop = function()
-        record "lsp-stop"
-      end,
-    } }
+    return {
+      {
+        stop = function(_, force)
+          table.insert(stop_forces, force)
+          record "lsp-stop"
+        end,
+      },
+      {
+        is_stopped = function()
+          return true
+        end,
+        stop = function(_, force)
+          zombie_stopped = force
+        end,
+      },
+    }
   end
   vim.cmd("cd " .. vim.fn.fnameescape(second_dir))
   assert(count "lsp-stop" == 1, "directory change did not stop LSP clients")
+  assert(
+    type(stop_forces[1]) == "number" and stop_forces[1] > 0,
+    "directory change did not pass a shutdown timeout to client:stop"
+  )
+  assert(zombie_stopped == true, "already-stopping LSP client without shutdown timer was not force-stopped")
   assert(vim.api.nvim_buf_get_name(0) == first, "active buffers were unexpectedly replaced")
   assert(vim.v.this_session == "", "directory change kept the old session association")
   vim.cmd "silent! %bwipeout!"

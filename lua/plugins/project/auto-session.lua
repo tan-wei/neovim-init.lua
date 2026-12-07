@@ -5,6 +5,25 @@ local M = {
   -- event = "VimEnter",
 }
 
+local LSP_STOP_TIMEOUT_MS = 500
+
+local function stop_lsp_clients()
+  for _, client in ipairs(vim.lsp.get_clients()) do
+    local is_stopped = type(client.is_stopped) == "function" and client:is_stopped()
+    if not is_stopped then
+      -- Request graceful LSP shutdown, then force-terminate after a short
+      -- timeout so servers that delay or ignore `shutdown` (e.g. lua_ls
+      -- while indexing, or ccls) do not linger after switching sessions.
+      local ok = pcall(client.stop, client, LSP_STOP_TIMEOUT_MS)
+      if not ok then
+        client:stop(true)
+      end
+    elseif not client._shutdown_timer then
+      client:stop(true)
+    end
+  end
+end
+
 local function should_restore_overseer_tasks()
   return require("util.project_config").get "restore_overseer_tasks" == true
 end
@@ -132,6 +151,7 @@ M.config = function()
     enable_last_session = false,
     auto_save = true,
     auto_create = false,
+    lsp_stop_on_restore = stop_lsp_clients,
     session_lens = {
       picker = "fzf",
       previewer = true,
@@ -223,9 +243,7 @@ M.config = function()
         -- Stop LSP clients synchronously before cwd change.
         -- Using vim.defer_fn causes a race: auto-session wipes buffers before
         -- LSP has fully detached, leading to "Failed to delete autocmd" errors.
-        for _, client in ipairs(vim.lsp.get_clients()) do
-          client:stop()
-        end
+        stop_lsp_clients()
 
         vim.cmd "Winsep disable"
       end,
