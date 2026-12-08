@@ -14,5 +14,5 @@ font-feature = zero
 
 # freetype-load-flags = default
 
-gtk-single-instance = detect
+gtk-single-instance = true
 window-theme = system
