@@ -1,6 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
-  "retran/meow.yarn.nvim",
+  "meowshed/meow.yarn.nvim",
   dependencies = { "MunifTanjim/nui.nvim" },
   cmd = "MeowYarn",
 }
