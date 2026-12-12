@@ -2,6 +2,7 @@
 local config = require "user.config"
 vim.g.completion_engine = config.completion_engine
 vim.g.rainbow_delimiters_color_strategy = config.rainbow_delimiters_color_strategy
+vim.g.colorful_winsep_color_mode = config.colorful_winsep_color_mode
 vim.g.restore_overseer_tasks = config.restore_overseer_tasks
 vim.g.mapleader = config.mapleader
 vim.g.maplocalleader = config.maplocalleader
