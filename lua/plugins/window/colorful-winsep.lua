@@ -110,7 +110,7 @@ local function build_flow_colors(base_fg, bg_int)
     if wave >= 0 then
       r, g, b = blend_rgb({ r, g, b }, peak_target, 0.18 * wave)
     else
-      r, g, b = blend_rgb({ r, g, b }, trough_target, 0.50 * (-wave))
+      r, g, b = blend_rgb({ r, g, b }, trough_target, 0.50 * -wave)
     end
     table.insert(flow, rgb_to_hex(r, g, b))
   end
@@ -212,7 +212,12 @@ M.config = function(_, opts)
     last_palette_key = key
     -- Update highlight groups in place when the marquee timer is already running
     -- so ModeChanged (modicator.nvim) smoothly morphs the border without resetting offset
-    if winsep.marquee_timer and not winsep.marquee_timer:is_closing() and winsep.colors and #winsep.colors == #colors then
+    if
+      winsep.marquee_timer
+      and not winsep.marquee_timer:is_closing()
+      and winsep.colors
+      and #winsep.colors == #colors
+    then
       for i, c in ipairs(colors) do
         winsep.colors[i] = c
         vim.api.nvim_set_hl(0, "ColorfulWinSep_" .. i, { fg = c, bg = bg_int })
@@ -267,7 +272,10 @@ M.config = function(_, opts)
     if mode == "" or mode == "toggle" then
       mode = is_flow_mode() and "static" or "flow"
     elseif mode ~= "flow" and mode ~= "static" then
-      vim.notify("colorful-winsep: invalid mode '" .. mode .. "' (expected: flow | static | toggle)", vim.log.levels.WARN)
+      vim.notify(
+        "colorful-winsep: invalid mode '" .. mode .. "' (expected: flow | static | toggle)",
+        vim.log.levels.WARN
+      )
       return
     end
     vim.g.colorful_winsep_color_mode = mode
