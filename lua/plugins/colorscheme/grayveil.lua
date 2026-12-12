@@ -1,6 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
-  "ZhiWei-Ou/grayveil.nvim",
+  "zw-ou/grayveil.nvim",
   lazy = true,
 }
 
