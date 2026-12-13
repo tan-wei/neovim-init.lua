@@ -4,7 +4,7 @@ local M = {
   ft = { "csv", "tsv" },
 }
 
-M.config = function()
+M.init = function()
   -- By linking to csvColN directly, any colorscheme customizations to those
   -- groups are automatically reflected in rainbow_csv as well.
   vim.g.rcsv_colorlinks = {
