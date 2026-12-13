@@ -20,7 +20,6 @@ M.config = function()
       }
     end,
   }
-  vim.cmd.colorscheme "nordic"
 end
 
 return M
