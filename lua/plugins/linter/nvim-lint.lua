@@ -25,7 +25,7 @@ local lint_specs = {
   },
   dotenv_linter = {
     executable = "dotenv-linter",
-    filetypes = { "envfile" },
+    filetypes = { "env" },
     enabled = default_linters.dotenv_linter,
   },
 }
