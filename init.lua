@@ -1,3 +1,5 @@
+vim.loader.enable()
+
 -- Load user config (must be first, before plugins read vim.g values)
 local config = require "user.config"
 vim.g.completion_engine = config.completion_engine
