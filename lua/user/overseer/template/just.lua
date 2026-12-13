@@ -242,7 +242,7 @@ end
 ---@param param table
 ---@param value any
 local function append_param_args(cmd, param, value)
-  if value == nil or value == "" then
+  if value == nil or value == "" or (type(value) == "table" and vim.tbl_isempty(value)) then
     return
   end
 
@@ -344,7 +344,7 @@ local function fetch_justfile_data(candidates, callback)
         local ok, data = pcall(vim.json.decode, out.stdout, { luanil = { object = true } })
         if not ok then
           log.error("just produced invalid json: %s", out.stdout)
-          cb(string.format("just produced invalid json: %s\n%s", data))
+          cb(string.format("just produced invalid json: %s\n%s", tostring(data), out.stdout or ""))
           return
         end
         cb(nil, justfile, data)
