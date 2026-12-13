@@ -7,7 +7,7 @@ local M = {
   lazy = true,
 }
 
-M.setup = function()
+M.config = function()
   require("zengarden").setup {
     variant = "yellow",
   }
