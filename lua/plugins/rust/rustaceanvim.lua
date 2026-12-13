@@ -18,7 +18,8 @@ M.init = function()
           diagnostics = {
             enable = true,
           },
-          checkOnSave = {
+          checkOnSave = true,
+          check = {
             command = "check",
             allTargets = true,
           },
@@ -65,7 +66,7 @@ M.init = function()
       end)
       if not ok then
         -- If RustLsp command not available, try direct LSP workspace reload
-        vim.lsp.util.buf_request_all(0, "rust-analyzer/reloadWorkspace", nil, function() end)
+        vim.lsp.buf_request_all(0, "rust-analyzer/reloadWorkspace", nil, function() end)
       end
     end,
   })
