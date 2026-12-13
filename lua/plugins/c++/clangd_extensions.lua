@@ -4,9 +4,6 @@ local M = {
   ft = { "c", "cpp" },
   cmd = {
     "ClangdSwitchSourceHeader",
-    "ClangdSetInlayHints",
-    "ClangdDisableInlayHints",
-    -- "ClangdToggleInlayHints", -- Seems not useful now
     "ClangdAST",
     "ClangdSymbolInfo",
     "ClangdTypeHierarchy",

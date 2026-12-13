@@ -124,8 +124,22 @@ function M.entries()
     -- C --
     { "<leader>C", group = "cpp", mode = "n" },
     { "<leader>Cs", "<cmd>ClangdSwitchSourceHeader<cr>", desc = "Switch between source/header", mode = "n" },
-    { "<leader>Ci", "<cmd>ClangdDisableInlayHints<cr>", desc = "disable Inlay hints", mode = "n" },
-    { "<leader>CI", "<cmd>ClangdSetInlayHints<cr>", desc = "enable Inlay hints", mode = "n" },
+    {
+      "<leader>Ci",
+      function()
+        vim.lsp.inlay_hint.enable(false, { bufnr = 0 })
+      end,
+      desc = "disable Inlay hints",
+      mode = "n",
+    },
+    {
+      "<leader>CI",
+      function()
+        vim.lsp.inlay_hint.enable(true, { bufnr = 0 })
+      end,
+      desc = "enable Inlay hints",
+      mode = "n",
+    },
     { "<leader>Ca", "<cmd>ClangdAST<cr>", desc = "view Abstract sytax tree", mode = "n" },
     { "<leader>CS", "<cmd>ClangdSymbolInfo<cr>", desc = "view Symbol information", mode = "n" },
     { "<leader>Ct", "<cmd>ClangdTypeHierarchy<cr>", desc = "view Type hierarchy information", mode = "n" },
@@ -225,7 +239,7 @@ function M.entries()
             vim.cmd "cw"
           end
         end)
-        return "<cmd>nohlsearch<cr>"
+        vim.cmd.nohlsearch()
       end,
       desc = "no Highlight search and export to quickfix",
       mode = "n",
@@ -254,13 +268,19 @@ function M.entries()
     { "<leader>jqk", portal_jump("quickfix", false), desc = "jump Quickfix backward", mode = "n" },
     {
       "<leader>jv",
-      "<cmd>lua require('mini.jump2d').start(MiniJump2d.builtin_opts('word_starts'))<cr>",
+      function()
+        local jump2d = require "mini.jump2d"
+        jump2d.start(jump2d.builtin_opts.word_start)
+      end,
       desc = "jump to visible word",
       mode = { "n", "x" },
     },
     {
       "<leader>jl",
-      "<cmd>lua require('mini.jump2d').start(MiniJump2d.builtin_opts('line_starts'))<cr>",
+      function()
+        local jump2d = require "mini.jump2d"
+        jump2d.start(jump2d.builtin_opts.line_start)
+      end,
       desc = "jump to visible line",
       mode = { "n", "x" },
     },
@@ -271,7 +291,7 @@ function M.entries()
 
     -- L --
     { "<leader>L", group = "line", mode = "n" },
-    { "<leader>Ld", "<cmd>Linediff<cr>", desc = "line Different selection", mode = "n" },
+    { "<leader>Ld", ":Linediff<cr>", desc = "line Different selection", mode = { "n", "x" } },
     { "<leader>Lr", "<cmd>LinediffReset<cr>", desc = "line different Reset", mode = "n" },
 
     -- l --
@@ -283,7 +303,7 @@ function M.entries()
     { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "disable Format", mode = "n" },
     { "<leader>lh", "<cmd>lua vim.lsp.buf.hover({ border = 'rounded' })<cr>", desc = "Hover", mode = "n" },
     { "<leader>li", "<cmd>LspInfo<cr>", desc = "LSP Information", mode = "n" },
-    { "<leader>lI", "<cmd>LspInstallInfo<cr>", desc = "LSP install Information", mode = "n" },
+    { "<leader>lI", "<cmd>Mason<cr>", desc = "LSP install Information", mode = "n" },
     { "<leader>lj", "<cmd>lua vim.diagnostic.goto_next()<cr>", desc = "next diagostic", mode = "n" },
     { "<leader>lk", "<cmd>lua vim.diagnostic.goto_prev()<cr>", desc = "previous diagostic", mode = "n" },
     { "<leader>ll", "<cmd>lua vim.lsp.codelens.run()<cr>", desc = "codeLens action", mode = "n" },
@@ -303,12 +323,29 @@ function M.entries()
     },
     {
       "<leader>Mj",
-      "<cmd>lua require('grapple').select({key = '{name}'})<cr>",
+      function()
+        vim.ui.input({ prompt = "Grapple tag (index or name): " }, function(input)
+          if not input or input == "" then
+            return
+          end
+          local index = tonumber(input)
+          if index then
+            require("grapple").select { index = index }
+          else
+            require("grapple").select { name = input }
+          end
+        end)
+      end,
       desc = "select grapple tag",
       mode = "n",
     },
-    { "<leader>Ms", "<cmd>lua require('grapple').popup_scopes()<cr>", desc = "open the Scopes popup menu", mode = "n" },
-    { "<leader>Mt", "<cmd>lua require('grapple').popup_tags()<cr>", desc = "open the Tags popup menu", mode = "n" },
+    {
+      "<leader>Ms",
+      "<cmd>lua require('grapple').toggle_scopes()<cr>",
+      desc = "open the Scopes popup menu",
+      mode = "n",
+    },
+    { "<leader>Mt", "<cmd>lua require('grapple').toggle_tags()<cr>", desc = "open the Tags popup menu", mode = "n" },
 
     -- m --
     { "<leader>m", group = "harpoon", mode = "n" },
@@ -642,13 +679,13 @@ function M.entries()
     },
     {
       "<leader>tj",
-      "<cmd>llua require('neotest').jump.next({ status = 'failed' })<cr>",
+      "<cmd>lua require('neotest').jump.next({ status = 'failed' })<cr>",
       desc = "jump to next failed test",
       mode = "n",
     },
     {
       "<leader>tk",
-      "<cmd>llua require('neotest').jump.prev({ status = 'failed' })<cr>",
+      "<cmd>lua require('neotest').jump.prev({ status = 'failed' })<cr>",
       desc = "jump to previous failed test",
       mode = "n",
     },
