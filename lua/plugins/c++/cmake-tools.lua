@@ -88,8 +88,12 @@ end
 M.opts = {
   cmake_build_directory = "build/${kit}/${kitGenerator}/${variant:buildType}",
   cmake_build_options = build_options(),
-  cmake_soft_link_compile_commands = true,
-  cmake_compile_commands_from_lsp = true,
+  cmake_compile_commands_options = {
+    action = "soft_link",
+    target = function()
+      return require("util.cmake_project").get_active_root() or vim.uv.cwd()
+    end,
+  },
   cmake_kits_path = require("util.cmake_kits").get_path(),
   cmake_kit_scanner = {
     additional_search_dirs = {},
@@ -187,6 +191,10 @@ M.config = function(_, opts)
   local discovery_group = vim.api.nvim_create_augroup("user-cmake-tools-discovery", { clear = true })
   local on_cmake_done
 
+  local function get_project_root()
+    return cmake_project.get_active_root() or vim.uv.cwd()
+  end
+
   local kits_subcommands = {
     scan = { "--verbose", "-v" },
     list = { "--verbose", "-v" },
@@ -272,7 +280,7 @@ M.config = function(_, opts)
     local matches = {}
     local prefix = (arglead or ""):lower()
 
-    for _, choice in ipairs(get_build_type_choices(vim.loop.cwd())) do
+    for _, choice in ipairs(get_build_type_choices(get_project_root())) do
       local short = choice.short or ""
       if prefix == "" or short:lower():find("^" .. vim.pesc(prefix)) then
         table.insert(matches, short)
@@ -365,7 +373,7 @@ M.config = function(_, opts)
 
   local function select_kit_with_details(select_opts)
     select_opts = select_opts or {}
-    local cwd = vim.loop.cwd()
+    local cwd = get_project_root()
     local kits = kit_scanner.read_effective_kits(cwd)
     local active_config = get_cmake_config()
 
@@ -526,18 +534,31 @@ M.config = function(_, opts)
   cmake_project.setup(project_discovery_opts)
 
   -- Existing databases are handled by util.compile_commands' watcher. Restart
-  -- here only when CMake has created a database that was not watchable before.
+  -- here only when CMake has created (or switched to) a database that was not
+  -- watchable before. Inspect all matching clangd/ccls clients across buffers
+  -- so running :CMakeGenerate from CMakeLists.txt still refreshes C/C++ LSPs.
   on_cmake_done = function(result)
     if result:is_ok() then
       vim.schedule(function()
+        local active_root = cmake_project.get_active_root()
+        local normalized_active = active_root and vim.fs.normalize(active_root) or nil
         local clients = {}
-        local bufnr = vim.api.nvim_get_current_buf()
         local compile_commands = require "util.compile_commands"
         local started_watching = false
-        for _, client in pairs(vim.lsp.get_clients { bufnr = bufnr }) do
+        for _, client in ipairs(vim.lsp.get_clients()) do
           if client.name == "clangd" or client.name == "ccls" then
-            table.insert(clients, client)
-            started_watching = compile_commands.attach(client) or started_watching
+            local client_root = client.config.root_dir
+              or (client.workspace_folders and client.workspace_folders[1] and client.workspace_folders[1].name)
+            local normalized_client = client_root and vim.fs.normalize(client_root) or nil
+            local matches_active = not normalized_active
+              or not normalized_client
+              or normalized_client == normalized_active
+              or normalized_client:sub(1, #normalized_active + 1) == normalized_active .. "/"
+              or normalized_active:sub(1, #normalized_client + 1) == normalized_client .. "/"
+            if matches_active then
+              table.insert(clients, client)
+              started_watching = compile_commands.attach(client) or started_watching
+            end
           end
         end
         if started_watching then
@@ -565,7 +586,7 @@ M.config = function(_, opts)
   pcall(vim.api.nvim_del_user_command, "CMakeKits")
   vim.api.nvim_create_user_command("CMakeKits", function(cmd_opts)
     local parsed = parse_kits_command_args(cmd_opts.fargs)
-    local cwd = vim.loop.cwd()
+    local cwd = get_project_root()
 
     if not parsed.subcommand then
       show_kits_usage()
@@ -590,7 +611,7 @@ M.config = function(_, opts)
     end
 
     if parsed.subcommand == "list" then
-      kit_scanner.show_effective_kits(vim.loop.cwd(), { verbose = parsed.verbose })
+      kit_scanner.show_effective_kits(cwd, { verbose = parsed.verbose })
       return
     end
 
@@ -720,9 +741,12 @@ M.config = function(_, opts)
     desc = "Keep cmake-tools.nvim attached to the active CMake project root",
     callback = function(args)
       if args.event == "DirChanged" then
-        local current_path = vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf())
-        local scan_target = current_path ~= "" and current_path or vim.loop.cwd()
-        if not cmake_project.sync_buffer(vim.api.nvim_get_current_buf()) then
+        local current_buf = vim.api.nvim_get_current_buf()
+        local current_path = vim.api.nvim_buf_get_name(current_buf)
+        local scan_target = current_path ~= "" and current_path or vim.uv.cwd()
+        cmake_project.clear_scan_cache(scan_target)
+        local _, status = cmake_project.sync_buffer(current_buf)
+        if status == "not_found" or status == "skip" then
           cmake_project.suggest_root(scan_target, {
             prompt = true,
             prompt_text = "Select CMake project root",
@@ -734,9 +758,11 @@ M.config = function(_, opts)
         return
       end
 
-      if not cmake_project.sync_buffer(args.buf) then
+      local _, status = cmake_project.sync_buffer(args.buf)
+      if status == "not_found" then
         cmake_project.suggest_root(vim.api.nvim_buf_get_name(args.buf), {
           prompt = true,
+          use_cache = true,
           prompt_text = "Select CMake project root",
           on_select = function(choice)
             vim.notify("Active CMake root -> " .. choice, vim.log.levels.INFO)
@@ -749,10 +775,12 @@ M.config = function(_, opts)
   vim.schedule(function()
     local current_buf = vim.api.nvim_get_current_buf()
     local current_path = vim.api.nvim_buf_get_name(current_buf)
-    local scan_target = current_path ~= "" and current_path or vim.loop.cwd()
-    if not cmake_project.sync_buffer(current_buf) then
+    local scan_target = current_path ~= "" and current_path or vim.uv.cwd()
+    local _, status = cmake_project.sync_buffer(current_buf)
+    if status == "not_found" or status == "skip" then
       cmake_project.suggest_root(scan_target, {
         prompt = true,
+        use_cache = true,
         prompt_text = "Select CMake project root",
         on_select = function(choice)
           vim.notify("Active CMake root -> " .. choice, vim.log.levels.INFO)
@@ -763,7 +791,7 @@ M.config = function(_, opts)
 
   pcall(vim.api.nvim_del_user_command, "CMakeClearSession")
   vim.api.nvim_create_user_command("CMakeClearSession", function()
-    local cwd = vim.loop.cwd()
+    local cwd = get_project_root()
     if not cwd or cwd == "" then
       vim.notify("Unable to determine current working directory", vim.log.levels.ERROR)
       return
@@ -777,7 +805,10 @@ M.config = function(_, opts)
       return
     end
 
-    cmake_tools.setup(vim.deepcopy(opts))
+    cmake_tools.setup(vim.deepcopy(cmake_opts))
+    if cwd ~= vim.uv.cwd() then
+      cmake_project.select_root(cwd)
+    end
 
     if existed then
       vim.notify("Cleared cmake-tools session for " .. cwd)
@@ -785,7 +816,7 @@ M.config = function(_, opts)
       vim.notify("Reset cmake-tools state for " .. cwd .. " (no persisted session file found)")
     end
   end, {
-    desc = "Clear cmake-tools session for current working directory",
+    desc = "Clear cmake-tools session for active CMake project root",
   })
 end
 
