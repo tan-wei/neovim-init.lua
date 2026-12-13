@@ -107,6 +107,36 @@ M.config = function()
   local QuickfixDecorator = require("nvim-tree.api").decorator.UserDecorator:extend()
 
   local augroup = vim.api.nvim_create_augroup("nvim-tree-decorator-quickfix", { clear = true })
+  local qf_buf_augroup = vim.api.nvim_create_augroup("nvim-tree-decorator-quickfix-buf", { clear = true })
+
+  local qf_paths = {}
+  local last_qf_tick = -1
+  local qf_synced_this_tick = false
+
+  local function sync_qf_paths(force)
+    local tick = vim.fn.getqflist({ changedtick = 0 }).changedtick or 0
+    if not force and tick == last_qf_tick then
+      return
+    end
+    last_qf_tick = tick
+
+    local paths = {}
+    for _, item in ipairs(vim.fn.getqflist()) do
+      local bufnr = item.bufnr
+      if bufnr and bufnr > 0 and vim.api.nvim_buf_is_valid(bufnr) then
+        local name = vim.api.nvim_buf_get_name(bufnr)
+        if name ~= "" then
+          paths[vim.fs.normalize(name)] = true
+        end
+      end
+    end
+    qf_paths = paths
+  end
+
+  local function reload_tree_qf()
+    sync_qf_paths(true)
+    require("nvim-tree.api").tree.reload()
+  end
 
   local autocmds_setup = false
   local function setup_autocmds()
@@ -114,23 +144,23 @@ M.config = function()
       return
     end
     autocmds_setup = true
+    sync_qf_paths(true)
+
     vim.api.nvim_create_autocmd("QuickfixCmdPost", {
       group = augroup,
-      callback = function()
-        require("nvim-tree.api").tree.reload()
-      end,
+      callback = reload_tree_qf,
     })
 
     vim.api.nvim_create_autocmd("FileType", {
       pattern = "qf",
       group = augroup,
       callback = function(evt)
+        sync_qf_paths(false)
+        vim.api.nvim_clear_autocmds { group = qf_buf_augroup, buffer = evt.buf }
         vim.api.nvim_create_autocmd("TextChanged", {
           buffer = evt.buf,
-          group = augroup,
-          callback = function()
-            require("nvim-tree.api").tree.reload()
-          end,
+          group = qf_buf_augroup,
+          callback = reload_tree_qf,
         })
       end,
     })
@@ -146,13 +176,17 @@ M.config = function()
   end
 
   local function is_qf_item(node)
-    if node.name == ".." or node.type == "directory" then
+    if node.name == ".." or node.type == "directory" or not node.absolute_path then
       return false
     end
-    local bufnr = vim.fn.bufnr(node.absolute_path)
-    return bufnr ~= -1 and vim.iter(vim.fn.getqflist()):any(function(qf)
-      return qf.bufnr == bufnr
-    end)
+    if not qf_synced_this_tick then
+      qf_synced_this_tick = true
+      sync_qf_paths(false)
+      vim.schedule(function()
+        qf_synced_this_tick = false
+      end)
+    end
+    return qf_paths[vim.fs.normalize(node.absolute_path)] == true
   end
 
   function QuickfixDecorator:icons(node)
