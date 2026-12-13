@@ -25,8 +25,8 @@ M.config = function()
     },
     autocmd = {
       enabled = true,
-      updatetime = 200,
-      events = { "CursorHold", "CursorHoldI" },
+      updatetime = -1,
+      events = { "CursorHold" },
       pattern = { "*" },
     },
     ignore = {
