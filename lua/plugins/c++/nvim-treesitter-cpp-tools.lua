@@ -9,6 +9,7 @@ local M = {
     "TSCppMakeConcreteClass",
     "TSCppRuleOf3",
     "TSCppRuleOf5",
+    "TSCppImplWrite",
   },
 }
 
