@@ -1,6 +1,8 @@
 ---@type LazyPluginSpec
 local M = {
   "alpertuna/vim-header",
+  cmd = "AddHeader",
+  event = "BufWritePre",
 }
 
 M.init = function()
