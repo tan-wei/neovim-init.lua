@@ -12,8 +12,16 @@ M.config = function()
   require("neogen").setup {
     snippet_engine = "luasnip",
     languages = {
-      ["cpp.doxygen"] = require "neogen.configurations.cpp",
-      ["c.doxygen"] = require "neogen.configurations.c",
+      cpp = {
+        template = {
+          annotation_convention = "doxygen",
+        },
+      },
+      c = {
+        template = {
+          annotation_convention = "doxygen",
+        },
+      },
     },
   }
 end
