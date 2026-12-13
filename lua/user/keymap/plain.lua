@@ -19,11 +19,16 @@ local function refjump_repeatable_map(forward)
   end
 end
 
-local function hlslens_search_map(forward, cmd)
+local function hlslens_search_map(forward)
   return function()
     local ok, dj = pcall(require, "demicolon.jump")
-    local action = function()
-      local ok2 = pcall(vim.cmd, "normal! " .. cmd)
+    local action = function(opts)
+      local is_forward = opts and opts.forward
+      if is_forward == nil then
+        is_forward = forward
+      end
+      local motion = is_forward and "n" or "N"
+      local ok2 = pcall(vim.cmd, "normal! " .. vim.v.count1 .. motion)
       require("hlslens").start()
       if not ok2 then
         vim.notify(string.format("Pattern not found: %s", vim.fn.getreg "/"), vim.log.levels.WARN)
@@ -32,7 +37,7 @@ local function hlslens_search_map(forward, cmd)
     if ok then
       dj.repeatably_do(action, { forward = forward })
     else
-      action()
+      action { forward = forward }
     end
   end
 end
@@ -89,14 +94,14 @@ return {
       {
         mode = "n",
         lhs = "n",
-        rhs = hlslens_search_map(true, "n"),
+        rhs = hlslens_search_map(true),
         desc = "Next match",
         conflict = { note = "Replaces builtin n with hlslens" },
       },
       {
         mode = "n",
         lhs = "N",
-        rhs = hlslens_search_map(false, "N"),
+        rhs = hlslens_search_map(false),
         desc = "Prev match",
         conflict = { note = "Replaces builtin N with hlslens" },
       },
