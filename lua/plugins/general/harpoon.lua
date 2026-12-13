@@ -5,6 +5,7 @@ local M = {
   dependencies = {
     "nvim-lua/plenary.nvim",
   },
+  event = "VeryLazy",
 }
 
 M.config = function()
@@ -12,6 +13,9 @@ M.config = function()
   local extensions = require "harpoon.extensions"
 
   local function refresh_lualine()
+    if not package.loaded["lualine"] then
+      return
+    end
     local ok, lualine = pcall(require, "lualine")
     if ok then
       lualine.refresh { place = { "statusline" } }

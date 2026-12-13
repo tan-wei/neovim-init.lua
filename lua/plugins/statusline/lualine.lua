@@ -282,6 +282,9 @@ M.config = function()
   }
 
   local function get_harpoon_state()
+    if not package.loaded["harpoon"] then
+      return nil
+    end
     local ok, harpoon = pcall(require, "harpoon")
     if not ok then
       return nil
