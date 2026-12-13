@@ -5,7 +5,6 @@ local M = {
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
     "nvim-treesitter/nvim-treesitter-textobjects",
-    "nvim-neotest/neotest",
   },
 }
 
@@ -77,11 +76,13 @@ M.opts = {
 M.config = function(_, opts)
   require("demicolon").setup(opts)
 
-  local flash_char = require "flash.plugins.char"
-
   vim.api.nvim_create_autocmd({ "BufLeave", "CursorMoved", "InsertEnter" }, {
     group = vim.api.nvim_create_augroup("flash_char", { clear = true }),
     callback = function(event)
+      local flash_char = package.loaded["flash.plugins.char"]
+      if not flash_char then
+        return
+      end
       local hide = event.event == "InsertEnter" or not flash_char.jumping
       if hide and flash_char.state then
         flash_char.state:hide()
@@ -90,7 +91,13 @@ M.config = function(_, opts)
   })
 
   vim.on_key(function(key)
-    if flash_char.state and key == require("flash.util").ESC and (vim.fn.mode() == "n" or vim.fn.mode() == "v") then
+    local flash_char = package.loaded["flash.plugins.char"]
+    if
+      flash_char
+      and flash_char.state
+      and key == require("flash.util").ESC
+      and (vim.fn.mode() == "n" or vim.fn.mode() == "v")
+    then
       flash_char.state:hide()
     end
   end)
