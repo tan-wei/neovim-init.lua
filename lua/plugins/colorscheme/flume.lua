@@ -5,10 +5,10 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "flume-dusk")
-  table.insert(available_colorschemes, "flume-mira")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "flume-dusk",
+    "flume-mira",
+  }
 end
 
 return M

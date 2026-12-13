@@ -6,9 +6,7 @@ local M = {
 
 M.init = function()
   if require("util.client").is_cui_client() then
-    local available_colorschemes = vim.g.available_colorschemes or {}
-    table.insert(available_colorschemes, "pixel")
-    vim.g.available_colorschemes = available_colorschemes
+    require("util.colorschemes").register "pixel"
   end
 end
 

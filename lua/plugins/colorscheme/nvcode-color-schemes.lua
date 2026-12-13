@@ -5,11 +5,11 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "nvcode")
-  table.insert(available_colorschemes, "snazzy")
-  table.insert(available_colorschemes, "xoria")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "nvcode",
+    "snazzy",
+    "xoria",
+  }
 end
 
 return M

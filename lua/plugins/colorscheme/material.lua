@@ -6,9 +6,7 @@ local M = {
 
 M.init = function()
   vim.g.material_style = "deep ocean"
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "material")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "material"
 end
 
 return M

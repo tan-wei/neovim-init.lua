@@ -5,17 +5,17 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "doric-copper")
-  table.insert(available_colorschemes, "doric-dark")
-  table.insert(available_colorschemes, "doric-fire")
-  table.insert(available_colorschemes, "doric-mermaid")
-  table.insert(available_colorschemes, "doric-obsidian")
-  table.insert(available_colorschemes, "doric-pine")
-  table.insert(available_colorschemes, "doric-plum")
-  table.insert(available_colorschemes, "doric-valley")
-  table.insert(available_colorschemes, "doric-water")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "doric-copper",
+    "doric-dark",
+    "doric-fire",
+    "doric-mermaid",
+    "doric-obsidian",
+    "doric-pine",
+    "doric-plum",
+    "doric-valley",
+    "doric-water",
+  }
 end
 
 return M

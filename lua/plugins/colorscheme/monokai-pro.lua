@@ -5,9 +5,7 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "monokai-pro")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "monokai-pro"
 end
 
 M.config = function()

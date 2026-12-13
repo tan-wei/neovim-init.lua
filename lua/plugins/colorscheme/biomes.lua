@@ -5,11 +5,11 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "biomes-deep_dark")
-  table.insert(available_colorschemes, "biomes-end")
-  table.insert(available_colorschemes, "biomes-nether")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "biomes-deep_dark",
+    "biomes-end",
+    "biomes-nether",
+  }
 end
 
 return M

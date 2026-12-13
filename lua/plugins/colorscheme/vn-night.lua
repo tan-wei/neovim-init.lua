@@ -6,9 +6,7 @@ local M = {
 
 M.init = function()
   vim.g.one_allow_italics = 1
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "vn-night")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "vn-night"
 end
 
 return M

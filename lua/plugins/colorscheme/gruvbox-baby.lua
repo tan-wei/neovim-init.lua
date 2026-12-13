@@ -6,9 +6,7 @@ local M = {
 
 M.init = function()
   vim.g.gruvbox_baby_background_color = "dark"
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "gruvbox-baby")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "gruvbox-baby"
 end
 
 return M

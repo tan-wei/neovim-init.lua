@@ -7,12 +7,14 @@ local M = {
 
 M.config = function()
   local randomizer = require "colorscheme-randomizer"
+  local schemes = require("util.colorschemes").sync_global()
 
   randomizer.setup {
     apply_scheme = false,
-    plugin_strategy = "lazy",
-    plugins = vim.g.available_colorschemes,
-    colorschemes = vim.g.available_colorschemes,
+    -- Schemes are registered explicitly via util.colorschemes; avoid scanning
+    -- all lazy plugin directories on every startup.
+    plugin_strategy = "none",
+    colorschemes = schemes,
   }
 
   local pick_random_scheme = randomizer.randomize

@@ -5,13 +5,13 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "suannhai-jiufen")
-  table.insert(available_colorschemes, "suannhai-lam-ni")
-  table.insert(available_colorschemes, "suannhai-rouiro")
-  table.insert(available_colorschemes, "suannhai-sumi")
-  table.insert(available_colorschemes, "suannhai-koiai")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "suannhai-jiufen",
+    "suannhai-lam-ni",
+    "suannhai-rouiro",
+    "suannhai-sumi",
+    "suannhai-koiai",
+  }
 end
 
 M.config = true

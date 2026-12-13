@@ -5,11 +5,11 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "teide-darker")
-  table.insert(available_colorschemes, "teide-dark")
-  table.insert(available_colorschemes, "teide-dimmed")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "teide-darker",
+    "teide-dark",
+    "teide-dimmed",
+  }
 end
 
 M.config = true

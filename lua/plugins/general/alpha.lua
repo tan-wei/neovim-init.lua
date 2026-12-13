@@ -46,7 +46,7 @@ M.config = function()
     return string.format(
       "%d plugins %d colorschemes  %s   %d.%d.%d  %s, %d plugins loaded in %d ms",
       stats.count,
-      #vim.g.available_colorschemes,
+      #require("util.colorschemes").all(),
       platform,
       v.major,
       v.minor,

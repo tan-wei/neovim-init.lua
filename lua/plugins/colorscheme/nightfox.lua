@@ -5,13 +5,13 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "carbonfox")
-  table.insert(available_colorschemes, "duskfox")
-  table.insert(available_colorschemes, "nightfox")
-  table.insert(available_colorschemes, "nordfox")
-  table.insert(available_colorschemes, "terafox")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "carbonfox",
+    "duskfox",
+    "nightfox",
+    "nordfox",
+    "terafox",
+  }
 end
 
 return M

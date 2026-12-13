@@ -5,18 +5,18 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "zenbones")
-  table.insert(available_colorschemes, "zenwritten")
-  table.insert(available_colorschemes, "rosebones")
-  table.insert(available_colorschemes, "forestbones")
-  table.insert(available_colorschemes, "nordbones")
-  table.insert(available_colorschemes, "tokyobones")
-  table.insert(available_colorschemes, "seoulbones")
-  table.insert(available_colorschemes, "duckbones")
-  table.insert(available_colorschemes, "zenburned")
-  table.insert(available_colorschemes, "kanagawabones")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "zenbones",
+    "zenwritten",
+    "rosebones",
+    "forestbones",
+    "nordbones",
+    "tokyobones",
+    "seoulbones",
+    "duckbones",
+    "zenburned",
+    "kanagawabones",
+  }
 end
 
 return M

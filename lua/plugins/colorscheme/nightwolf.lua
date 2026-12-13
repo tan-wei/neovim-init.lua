@@ -5,12 +5,12 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "nightwolf-black")
-  table.insert(available_colorschemes, "nightwolf-gray")
-  table.insert(available_colorschemes, "nightwolf-dark-gray")
-  table.insert(available_colorschemes, "nightwolf-dark-blue")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "nightwolf-black",
+    "nightwolf-gray",
+    "nightwolf-dark-gray",
+    "nightwolf-dark-blue",
+  }
 end
 
 M.config = true

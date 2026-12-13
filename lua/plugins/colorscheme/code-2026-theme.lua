@@ -6,9 +6,7 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "dark-2026")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "dark-2026"
 end
 
 M.config = function()

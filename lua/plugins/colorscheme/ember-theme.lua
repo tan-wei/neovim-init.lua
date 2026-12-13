@@ -6,10 +6,10 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "ember")
-  table.insert(available_colorschemes, "ember-soft")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "ember",
+    "ember-soft",
+  }
 end
 
 M.config = function()

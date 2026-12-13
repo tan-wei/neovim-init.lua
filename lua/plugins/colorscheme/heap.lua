@@ -5,10 +5,10 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "heap")
-  table.insert(available_colorschemes, "heap-dark")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "heap",
+    "heap-dark",
+  }
 end
 
 return M

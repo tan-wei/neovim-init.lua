@@ -30,9 +30,11 @@ local errors = {
 }
 
 function M.check()
-  local available = vim.g.available_colorschemes
+  local ok_registry, registry = pcall(require, "util.colorschemes")
+  local available = (ok_registry and #registry.all() > 0) and vim.deepcopy(registry.all())
+    or vim.g.available_colorschemes
   if not available or type(available) ~= "table" or #available == 0 then
-    print "OK: no colorschemes registered in vim.g.available_colorschemes"
+    print "OK: no colorschemes registered in util.colorschemes or vim.g.available_colorschemes"
     return
   end
 

@@ -5,9 +5,7 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "acario_dark")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "acario_dark"
 end
 
 return M

@@ -5,20 +5,20 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "oasis-abyss")
-  table.insert(available_colorschemes, "oasis-cactus")
-  table.insert(available_colorschemes, "oasis-canyon")
-  table.insert(available_colorschemes, "oasis-desert")
-  table.insert(available_colorschemes, "oasis-dune")
-  table.insert(available_colorschemes, "oasis-lagoon")
-  table.insert(available_colorschemes, "oasis-mirage")
-  table.insert(available_colorschemes, "oasis-night")
-  table.insert(available_colorschemes, "oasis-rose")
-  table.insert(available_colorschemes, "oasis-sol")
-  table.insert(available_colorschemes, "oasis-starlight")
-  table.insert(available_colorschemes, "oasis-twilight")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "oasis-abyss",
+    "oasis-cactus",
+    "oasis-canyon",
+    "oasis-desert",
+    "oasis-dune",
+    "oasis-lagoon",
+    "oasis-mirage",
+    "oasis-night",
+    "oasis-rose",
+    "oasis-sol",
+    "oasis-starlight",
+    "oasis-twilight",
+  }
 end
 
 return M

@@ -15,9 +15,7 @@ M.init = function()
   vim.g.kyotonight_uniform_diff_background = 1
   vim.g.kyotonight_lualine_bold = 1
 
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "kyotonight")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "kyotonight"
 end
 
 return M

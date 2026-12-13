@@ -12,9 +12,7 @@ M.init = function()
   vim.g.moonflyUndercurls = true
   vim.g.moonflyVirtualTextColor = true
   vim.g.moonflyWinSeparator = 1
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "moonfly")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register "moonfly"
 end
 
 return M

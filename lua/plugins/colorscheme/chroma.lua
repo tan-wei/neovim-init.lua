@@ -5,90 +5,88 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-
-  table.insert(available_colorschemes, "ch-aquarium")
-  table.insert(available_colorschemes, "ch-ashes")
-  table.insert(available_colorschemes, "ch-aylin")
-  table.insert(available_colorschemes, "ch-ayu_dark")
-  table.insert(available_colorschemes, "ch-bearded-arc")
-  table.insert(available_colorschemes, "ch-carbonfox")
-  table.insert(available_colorschemes, "ch-catppuccin-latte")
-  table.insert(available_colorschemes, "ch-catppuccin")
-  table.insert(available_colorschemes, "ch-chadracula-evondev")
-  table.insert(available_colorschemes, "ch-chadracula")
-  table.insert(available_colorschemes, "ch-chadtain")
-  table.insert(available_colorschemes, "ch-chocolate")
-  table.insert(available_colorschemes, "ch-darcula-dark")
-  table.insert(available_colorschemes, "ch-dark_horizon")
-  table.insert(available_colorschemes, "ch-decay")
-  table.insert(available_colorschemes, "ch-default-dark")
-  table.insert(available_colorschemes, "ch-doomchad")
-  table.insert(available_colorschemes, "ch-eldritch")
-  table.insert(available_colorschemes, "ch-embark")
-  table.insert(available_colorschemes, "ch-espresso")
-  table.insert(available_colorschemes, "ch-everblush")
-  table.insert(available_colorschemes, "ch-everforest")
-  table.insert(available_colorschemes, "ch-falcon")
-  table.insert(available_colorschemes, "ch-flexoki")
-  table.insert(available_colorschemes, "ch-flouromachine")
-  table.insert(available_colorschemes, "ch-gatekeeper")
-  table.insert(available_colorschemes, "ch-github_dark")
-  table.insert(available_colorschemes, "ch-gruvbox")
-  table.insert(available_colorschemes, "ch-gruvbox_material")
-  table.insert(available_colorschemes, "ch-gruvchad")
-  table.insert(available_colorschemes, "ch-gta-vi")
-  table.insert(available_colorschemes, "ch-hiberbee")
-  table.insert(available_colorschemes, "ch-horizon")
-  table.insert(available_colorschemes, "ch-jabuti")
-  table.insert(available_colorschemes, "ch-jellybeans")
-  table.insert(available_colorschemes, "ch-kanagawa-dragon")
-  table.insert(available_colorschemes, "ch-kanagawa")
-  table.insert(available_colorschemes, "ch-material-darker")
-  table.insert(available_colorschemes, "ch-material-deep-ocean")
-  table.insert(available_colorschemes, "ch-melange")
-  table.insert(available_colorschemes, "ch-midnight_breeze")
-  table.insert(available_colorschemes, "ch-mito-laser")
-  table.insert(available_colorschemes, "ch-monekai")
-  table.insert(available_colorschemes, "ch-monochrome")
-  table.insert(available_colorschemes, "ch-monokai-fusion")
-  table.insert(available_colorschemes, "ch-mountain")
-  table.insert(available_colorschemes, "ch-neofusion")
-  table.insert(available_colorschemes, "ch-nightfox")
-  table.insert(available_colorschemes, "ch-nightlamp")
-  table.insert(available_colorschemes, "ch-nightowl")
-  table.insert(available_colorschemes, "ch-nord")
-  table.insert(available_colorschemes, "ch-obsidian-ember")
-  table.insert(available_colorschemes, "ch-oceanic-next")
-  table.insert(available_colorschemes, "ch-onedark")
-  table.insert(available_colorschemes, "ch-onenord")
-  table.insert(available_colorschemes, "ch-oxocarbon")
-  table.insert(available_colorschemes, "ch-palenight")
-  table.insert(available_colorschemes, "ch-pastelDark")
-  table.insert(available_colorschemes, "ch-pastelbeans")
-  table.insert(available_colorschemes, "ch-penumbra_dark")
-  table.insert(available_colorschemes, "ch-poimandres")
-  table.insert(available_colorschemes, "ch-radium")
-  table.insert(available_colorschemes, "ch-rosepine")
-  table.insert(available_colorschemes, "ch-rxyhn")
-  table.insert(available_colorschemes, "ch-scaryforest")
-  table.insert(available_colorschemes, "ch-seoul256_dark")
-  table.insert(available_colorschemes, "ch-slatewave")
-  table.insert(available_colorschemes, "ch-solarized_dark")
-  table.insert(available_colorschemes, "ch-solarized_osaka")
-  table.insert(available_colorschemes, "ch-sunrise_breeze")
-  table.insert(available_colorschemes, "ch-sweetpastel")
-  table.insert(available_colorschemes, "ch-tokyodark")
-  table.insert(available_colorschemes, "ch-tokyonight")
-  table.insert(available_colorschemes, "ch-tomorrow_night")
-  table.insert(available_colorschemes, "ch-tundra")
-  table.insert(available_colorschemes, "ch-vesper")
-  table.insert(available_colorschemes, "ch-vscode_dark")
-  table.insert(available_colorschemes, "ch-wombat")
-  table.insert(available_colorschemes, "ch-yoru")
-  table.insert(available_colorschemes, "ch-zenburn")
-
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "ch-aquarium",
+    "ch-ashes",
+    "ch-aylin",
+    "ch-ayu_dark",
+    "ch-bearded-arc",
+    "ch-carbonfox",
+    "ch-catppuccin-latte",
+    "ch-catppuccin",
+    "ch-chadracula-evondev",
+    "ch-chadracula",
+    "ch-chadtain",
+    "ch-chocolate",
+    "ch-darcula-dark",
+    "ch-dark_horizon",
+    "ch-decay",
+    "ch-default-dark",
+    "ch-doomchad",
+    "ch-eldritch",
+    "ch-embark",
+    "ch-espresso",
+    "ch-everblush",
+    "ch-everforest",
+    "ch-falcon",
+    "ch-flexoki",
+    "ch-flouromachine",
+    "ch-gatekeeper",
+    "ch-github_dark",
+    "ch-gruvbox",
+    "ch-gruvbox_material",
+    "ch-gruvchad",
+    "ch-gta-vi",
+    "ch-hiberbee",
+    "ch-horizon",
+    "ch-jabuti",
+    "ch-jellybeans",
+    "ch-kanagawa-dragon",
+    "ch-kanagawa",
+    "ch-material-darker",
+    "ch-material-deep-ocean",
+    "ch-melange",
+    "ch-midnight_breeze",
+    "ch-mito-laser",
+    "ch-monekai",
+    "ch-monochrome",
+    "ch-monokai-fusion",
+    "ch-mountain",
+    "ch-neofusion",
+    "ch-nightfox",
+    "ch-nightlamp",
+    "ch-nightowl",
+    "ch-nord",
+    "ch-obsidian-ember",
+    "ch-oceanic-next",
+    "ch-onedark",
+    "ch-onenord",
+    "ch-oxocarbon",
+    "ch-palenight",
+    "ch-pastelDark",
+    "ch-pastelbeans",
+    "ch-penumbra_dark",
+    "ch-poimandres",
+    "ch-radium",
+    "ch-rosepine",
+    "ch-rxyhn",
+    "ch-scaryforest",
+    "ch-seoul256_dark",
+    "ch-slatewave",
+    "ch-solarized_dark",
+    "ch-solarized_osaka",
+    "ch-sunrise_breeze",
+    "ch-sweetpastel",
+    "ch-tokyodark",
+    "ch-tokyonight",
+    "ch-tomorrow_night",
+    "ch-tundra",
+    "ch-vesper",
+    "ch-vscode_dark",
+    "ch-wombat",
+    "ch-yoru",
+    "ch-zenburn",
+  }
 end
 
 return M

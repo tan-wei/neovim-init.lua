@@ -5,24 +5,24 @@ local M = {
 }
 
 M.init = function()
-  local available_colorschemes = vim.g.available_colorschemes or {}
-  table.insert(available_colorschemes, "lumina-aurora-dark")
-  table.insert(available_colorschemes, "lumina-canopy-dark")
-  table.insert(available_colorschemes, "lumina-cherenkov-dark")
-  table.insert(available_colorschemes, "lumina-dusk-dark")
-  table.insert(available_colorschemes, "lumina-ember-dark")
-  table.insert(available_colorschemes, "lumina-espresso-dark")
-  table.insert(available_colorschemes, "lumina-harbor-dark")
-  table.insert(available_colorschemes, "lumina-lagoon-dark")
-  table.insert(available_colorschemes, "lumina-nebula-dark")
-  table.insert(available_colorschemes, "lumina-olive-dark")
-  table.insert(available_colorschemes, "lumina-oxblood-dark")
-  table.insert(available_colorschemes, "lumina-parchment-dark")
-  table.insert(available_colorschemes, "lumina-polaire-dark")
-  table.insert(available_colorschemes, "lumina-quartz-dark")
-  table.insert(available_colorschemes, "lumina-rayleigh-dark")
-  table.insert(available_colorschemes, "lumina-vitrail-dark")
-  vim.g.available_colorschemes = available_colorschemes
+  require("util.colorschemes").register {
+    "lumina-aurora-dark",
+    "lumina-canopy-dark",
+    "lumina-cherenkov-dark",
+    "lumina-dusk-dark",
+    "lumina-ember-dark",
+    "lumina-espresso-dark",
+    "lumina-harbor-dark",
+    "lumina-lagoon-dark",
+    "lumina-nebula-dark",
+    "lumina-olive-dark",
+    "lumina-oxblood-dark",
+    "lumina-parchment-dark",
+    "lumina-polaire-dark",
+    "lumina-quartz-dark",
+    "lumina-rayleigh-dark",
+    "lumina-vitrail-dark",
+  }
 end
 
 return M
