@@ -32,9 +32,11 @@ local M = {
         vim.g.project_config_local_state = state
       end
 
-      pcall(function()
-        require("lualine").refresh { place = { "statusline" } }
-      end)
+      if package.loaded["lualine"] then
+        pcall(function()
+          require("lualine").refresh { place = { "statusline" } }
+        end)
+      end
     end
 
     local function create_project_config()
