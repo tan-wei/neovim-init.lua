@@ -8,9 +8,9 @@ local M = {
 }
 
 M.opts = {
+  slots = { "a", "b", "c", "d", "e", "f" },
+  dynamicSlots = "rotate",
   mapping = {
-    slots = { "a", "b", "c", "d", "e", "f" },
-    dynamicSlots = "rotate",
     startStopRecording = "q",
     playMacro = "Q",
     switchSlot = "<C-q>",
