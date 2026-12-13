@@ -43,8 +43,9 @@ M.opts = {
     open_and_pick_window = "<c-o>",
   },
 
-  open_file_function = function(entry, _config, _state)
-    vim.cmd("edit " .. vim.fn.fnamescape(entry.path))
+  open_file_function = function(chosen_file, _config, _state)
+    local path = type(chosen_file) == "table" and chosen_file.path or chosen_file
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
   end,
 }
 
