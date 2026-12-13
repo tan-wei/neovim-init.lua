@@ -14,10 +14,8 @@ local M = {
 M.config = function()
   local lualine = require "lualine"
   local lualine_highlight = require "lualine.highlight"
-  local lualine_utils = require "lualine.utils.utils"
   local devicons = require "nvim-web-devicons"
   local has_noice, noice = pcall(require, "noice")
-  local has_recorder, recorder = pcall(require, "recorder")
   local indent_icon = devicons.get_icon_by_filetype("editorconfig", { default = true }) or "↹"
   local jj_status = require "util.jj_status"
   jj_status.setup()
@@ -30,12 +28,99 @@ M.config = function()
     return wider_than(80)
   end
 
+  -- UTF-8 safe truncation (counts characters, not bytes).
   local function truncate(text, max_len)
-    if #text > max_len then
-      return text:sub(1, max_len - 1) .. "…"
+    if vim.fn.strchars(text) > max_len then
+      return vim.fn.strcharpart(text, 0, max_len - 1) .. "…"
     end
 
     return text
+  end
+
+  -- Memoize a statusline helper within the current synchronous redraw tick
+  -- (per buffer) so cond / status / color share one computation without ever
+  -- serving stale state on subsequent frames.
+  local function memo_per_tick(fn)
+    local cache = {}
+    local scheduled = false
+
+    return function()
+      local key = vim.api.nvim_get_current_buf()
+      local entry = cache[key]
+      if entry ~= nil then
+        return entry.value
+      end
+
+      local value = fn()
+      cache[key] = { value = value }
+      if not scheduled then
+        scheduled = true
+        vim.schedule(function()
+          cache = {}
+          scheduled = false
+        end)
+      end
+
+      return value
+    end
+  end
+
+  -- Highlight cache invalidated on ColorScheme / background changes.
+  local hl_cache = {
+    theme_key = "",
+    bg = {},
+    edge = {},
+    csv_fg = {},
+    csv_num_groups = nil,
+  }
+
+  local function current_theme_key()
+    return (vim.g.colors_name or "") .. ":" .. vim.o.background
+  end
+
+  local function reset_hl_cache()
+    hl_cache.theme_key = current_theme_key()
+    hl_cache.bg = {}
+    hl_cache.edge = {}
+    hl_cache.csv_fg = {}
+    hl_cache.csv_num_groups = nil
+  end
+
+  local function ensure_hl_cache_fresh()
+    if hl_cache.theme_key ~= current_theme_key() then
+      reset_hl_cache()
+    end
+  end
+
+  local function format_hl_color(value)
+    if type(value) == "string" then
+      return value
+    end
+    if type(value) == "number" then
+      return string.format("#%06x", value)
+    end
+    return nil
+  end
+
+  local function rendered_background(group)
+    ensure_hl_cache_fresh()
+    local cached = hl_cache.bg[group]
+    if cached ~= nil then
+      return cached or nil
+    end
+
+    local hl = lualine_highlight.get_lualine_hl(group)
+    if type(hl) ~= "table" then
+      hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+    end
+
+    local bg = nil
+    if type(hl) == "table" then
+      bg = format_hl_color(hl.reverse and (hl.fg or hl.bg) or hl.bg)
+    end
+
+    hl_cache.bg[group] = bg or false
+    return bg
   end
 
   -- True when the nvim-tree sidebar is currently visible; the cwd is then
@@ -67,19 +152,6 @@ M.config = function()
       end
 
       return stl_hl:match "^%%#(.-)#$"
-    end
-
-    local function rendered_background(group)
-      local hl = lualine_utils.extract_highlight_colors(group)
-      if type(hl) ~= "table" then
-        return nil
-      end
-
-      if hl.reverse then
-        return hl.fg or hl.bg
-      end
-
-      return hl.bg
     end
 
     return vim.tbl_extend("force", {
@@ -116,9 +188,13 @@ M.config = function()
           tostring(button_bg):gsub("#", ""),
           tostring(section_bg):gsub("#", ""),
         }, "_")
-        lualine_highlight.highlight(edge_hl_name, button_bg, section_bg, nil, nil)
+        local edge_hl = hl_cache.edge[edge_hl_name]
+        if not edge_hl or not lualine_highlight.highlight_exists(edge_hl_name) then
+          lualine_highlight.highlight(edge_hl_name, button_bg, section_bg, nil, nil)
+          edge_hl = "%#" .. edge_hl_name .. "#"
+          hl_cache.edge[edge_hl_name] = edge_hl
+        end
 
-        local edge_hl = "%#" .. edge_hl_name .. "#"
         return table.concat {
           edge_hl,
           "",
@@ -260,7 +336,7 @@ M.config = function()
 
   local spaces = {
     function()
-      return indent_icon .. " " .. vim.api.nvim_buf_get_option(0, "shiftwidth")
+      return indent_icon .. " " .. vim.bo[0].shiftwidth
     end,
     cond = function()
       return wider_than(110)
@@ -281,7 +357,7 @@ M.config = function()
     end,
   }
 
-  local function get_harpoon_state()
+  local get_harpoon_state = memo_per_tick(function()
     if not package.loaded["harpoon"] then
       return nil
     end
@@ -321,9 +397,12 @@ M.config = function()
       length = length,
       index = index,
     }
-  end
+  end)
 
-  local function get_multicursor_state()
+  local get_multicursor_state = memo_per_tick(function()
+    if not package.loaded["multicursor-nvim"] then
+      return nil
+    end
     local ok, mc = pcall(require, "multicursor-nvim")
     if not ok or not mc.hasCursors() then
       return nil
@@ -333,7 +412,7 @@ M.config = function()
       total = mc.numCursors(),
       disabled = mc.numDisabledCursors(),
     }
-  end
+  end)
 
   local harpoon_status = badge {
     function()
@@ -471,6 +550,9 @@ M.config = function()
 
   local blame = {
     function()
+      if not package.loaded["gitblame"] then
+        return ""
+      end
       local ok, git_blame = pcall(require, "gitblame")
       if not ok then
         return ""
@@ -479,7 +561,7 @@ M.config = function()
       return " " .. git_blame.get_current_blame_text()
     end,
     cond = function()
-      if not git_only() then
+      if not git_only() or not package.loaded["gitblame"] then
         return false
       end
       local ok, git_blame = pcall(require, "gitblame")
@@ -504,7 +586,10 @@ M.config = function()
     return " " .. reg
   end
 
-  local function get_current_linters()
+  local get_current_linters = memo_per_tick(function()
+    if not package.loaded["lint"] then
+      return {}
+    end
     local ok, lint = pcall(require, "lint")
     if not ok or type(lint.linters_by_ft) ~= "table" then
       return {}
@@ -547,7 +632,7 @@ M.config = function()
     table.sort(linters)
 
     return linters
-  end
+  end)
 
   local linter_status = {
     icon = "",
@@ -582,84 +667,135 @@ M.config = function()
     }
   end
 
-  local macro_components_c = { "fancy_macro" }
-  local macro_components_z = {}
-
-  if has_recorder then
-    macro_components_c = {
-      {
-        function()
+  local macro_components_c = {
+    {
+      function()
+        local recorder = package.loaded["recorder"]
+        if type(recorder) == "table" and type(recorder.displaySlots) == "function" then
           return recorder.displaySlots()
-        end,
-      },
+        end
+        return ""
+      end,
+      cond = function()
+        return package.loaded["recorder"] ~= nil
+      end,
+    },
+  }
+  local macro_components_z = {
+    {
+      function()
+        return compact_recorder_recording_status()
+      end,
+    },
+  }
+
+  local function resolve_csv_delimiter(delim)
+    if delim == "\\t" then
+      return "\t", true
+    end
+    if type(delim) == "string" and #delim == 1 then
+      return delim, true
+    end
+    return delim, false
+  end
+
+  local function split_csv_line(line, delim)
+    local sep, is_plain = resolve_csv_delimiter(delim)
+    if is_plain then
+      return vim.split(line, sep, { plain = true }), #sep
+    end
+    return vim.fn.split(line, delim, true), #delim
+  end
+
+  local get_csv_column_state = memo_per_tick(function()
+    local delim = vim.b.csv_delimiter
+    if delim == nil then
+      return nil
+    end
+
+    local line = vim.api.nvim_get_current_line()
+    if line == "" then
+      return nil
+    end
+
+    local fields, sep_len = split_csv_line(line, delim)
+    local cur_col = vim.fn.col "."
+    local col_idx = 0
+    local pos = 0
+    for i, f in ipairs(fields) do
+      pos = pos + #f
+      if cur_col <= pos then
+        col_idx = i - 1
+        break
+      end
+      pos = pos + sep_len
+    end
+    if cur_col > pos then
+      col_idx = #fields - 1
+    end
+
+    -- Grab the first non-empty line as the header.
+    local header_line = line
+    local total_lines = vim.api.nvim_buf_line_count(0)
+    local first_lines = vim.api.nvim_buf_get_lines(0, 0, math.min(total_lines, 20), false)
+    for _, l in ipairs(first_lines) do
+      if l ~= "" then
+        header_line = l
+        break
+      end
+    end
+
+    local header = split_csv_line(header_line, delim)
+    local col_name = nil
+    if col_idx >= 0 and col_idx < #header then
+      col_name = truncate(header[col_idx + 1], 40)
+    end
+
+    return {
+      col_idx = col_idx,
+      col_name = col_name,
     }
-    macro_components_z = {
-      {
-        function()
-          return compact_recorder_recording_status()
-        end,
-      },
-    }
+  end)
+
+  local function get_csv_col_color(col_idx)
+    ensure_hl_cache_fresh()
+    if hl_cache.csv_num_groups == nil then
+      local num_groups = 0
+      while vim.fn.hlexists("csvCol" .. num_groups) == 1 do
+        num_groups = num_groups + 1
+      end
+      hl_cache.csv_num_groups = num_groups
+    end
+
+    local num_groups = hl_cache.csv_num_groups
+    if num_groups == 0 then
+      return nil
+    end
+
+    local group_idx = col_idx % num_groups
+    local cached = hl_cache.csv_fg[group_idx]
+    if cached ~= nil then
+      return cached or nil
+    end
+
+    local group = "csvCol" .. group_idx
+    local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+    local resolved = nil
+    if type(hl) == "table" and hl.fg then
+      resolved = { fg = string.format("#%06x", hl.fg) }
+    elseif vim.fn.hlexists(group) == 1 then
+      resolved = group
+    end
+
+    hl_cache.csv_fg[group_idx] = resolved or false
+    return resolved
   end
 
   local csv_status = {
     function()
-      local ok, result = pcall(function()
-        local delim = vim.b.csv_delimiter
-        if delim == nil then
-          return ""
-        end
-        local line = vim.fn.getline "."
-        if line == "" then
-          return ""
-        end
-
-        -- Grab the first non-empty line as the header.
-        local header_line = line
-        for i = 1, math.min(vim.fn.line "$", 20) do
-          local l = vim.fn.getline(i)
-          if l ~= "" then
-            header_line = l
-            break
-          end
-        end
-
-        local header = vim.fn.split(header_line, delim, true)
-        if #header == 0 then
-          return ""
-        end
-
-        local fields = vim.fn.split(line, delim, true)
-        local cur_col = vim.fn.col "."
-        local col_idx = 0
-        local pos = 0
-        for i, f in ipairs(fields) do
-          pos = pos + #f
-          if cur_col <= pos then
-            col_idx = i - 1
-            break
-          end
-          pos = pos + #delim
-        end
-        if cur_col > pos then
-          col_idx = #fields - 1
-        end
-
-        if col_idx < 0 or col_idx >= #header then
-          return ""
-        end
-
-        local col_name = header[col_idx + 1]
-        local max_len = 40
-        if #col_name > max_len then
-          col_name = col_name:sub(1, max_len - 1) .. "…"
-        end
-
-        return string.format(" %s", col_name)
-      end)
-
-      if ok and result and result ~= "" then
-        return result
+      local ok, state = pcall(get_csv_column_state)
+      if ok and state and state.col_name and state.col_name ~= "" then
+        return string.format(" %s", state.col_name)
       end
       return ""
     end,
@@ -669,50 +805,11 @@ M.config = function()
     end,
     color = function()
       local ok, result = pcall(function()
-        local delim = vim.b.csv_delimiter
-        if delim == nil then
+        local state = get_csv_column_state()
+        if not state then
           return nil
         end
-
-        local line = vim.fn.getline "."
-        if line == "" then
-          return nil
-        end
-
-        local fields = vim.fn.split(line, delim, true)
-        local cur_col = vim.fn.col "."
-        local col_idx = 0
-        local pos = 0
-        for i, f in ipairs(fields) do
-          pos = pos + #f
-          if cur_col <= pos then
-            col_idx = i - 1
-            break
-          end
-          pos = pos + #delim
-        end
-        if cur_col > pos then
-          col_idx = #fields - 1
-        end
-
-        -- Neovim's built-in csv.vim uses csvCol0..csvCol8.
-        local num_groups = 0
-        while vim.fn.hlexists("csvCol" .. num_groups) == 1 do
-          num_groups = num_groups + 1
-        end
-        if num_groups == 0 then
-          return nil
-        end
-
-        local group = "csvCol" .. (col_idx % num_groups)
-        local hl = vim.api.nvim_get_hl_by_name(group, true)
-        if hl and hl.foreground then
-          return { fg = string.format("#%06x", hl.foreground) }
-        end
-        if vim.fn.hlexists(group) == 1 then
-          return group
-        end
-        return nil
+        return get_csv_col_color(state.col_idx)
       end)
 
       if ok and result then
@@ -838,6 +935,9 @@ M.config = function()
   }
 
   ins_left(function()
+    if not package.loaded["lint"] then
+      return ""
+    end
     local ok, lint = pcall(require, "lint")
     if not ok then
       return ""
@@ -848,14 +948,19 @@ M.config = function()
       return ""
     end
 
-    local text = table.concat(running, ",")
-    local max_len = 30
-    if #text > max_len then
-      text = text:sub(1, max_len - 1) .. "…"
-    end
-
-    return " " .. text
+    return " " .. truncate(table.concat(running, ","), 30)
   end)
+
+  local hl_cache_group = vim.api.nvim_create_augroup("user-lualine-hl-cache", { clear = true })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = hl_cache_group,
+    callback = reset_hl_cache,
+  })
+  vim.api.nvim_create_autocmd("OptionSet", {
+    group = hl_cache_group,
+    pattern = "background",
+    callback = reset_hl_cache,
+  })
 
   lualine.setup(config)
 end
