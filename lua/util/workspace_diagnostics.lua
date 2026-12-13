@@ -3,10 +3,17 @@ local compile_commands = require "util.compile_commands"
 ---@type table<string, any>
 local M = {}
 
+local MAX_FILES = 250
+local DEFAULT_MAX_SIZE = 1.5 * 1024 * 1024
+local BATCH_SIZE = 10
+local uri_from_fname = (vim.uri and vim.uri.from_fname) or vim.uri_from_fname
+
 local loaded_clients = {}
-local detected_filetypes = {}
-local dont_cache_extensions = {
-  conf = true,
+
+-- ccls diagnostics are intentionally silenced in lua/user/lsp/settings/ccls.lua
+-- (clangd provides C/C++ diagnostics), so pre-opening files for ccls only wastes I/O.
+local skip_clients = {
+  ccls = true,
 }
 
 local skip_extensions = {
@@ -34,12 +41,42 @@ local skip_path_fragments = {
   "/.deps/",
 }
 
+local cleanup_group = vim.api.nvim_create_augroup("user-workspace-diagnostics", { clear = true })
+vim.api.nvim_create_autocmd("LspDetach", {
+  group = cleanup_group,
+  callback = function(args)
+    local client_id = args.data and args.data.client_id
+    if not client_id then
+      return
+    end
+
+    local client = vim.lsp.get_client_by_id(client_id)
+    if not client or client:is_stopped() then
+      loaded_clients[client_id] = nil
+      return
+    end
+
+    local buffers = vim.lsp.get_buffers_by_client_id(client_id)
+    if #buffers == 0 or (#buffers == 1 and buffers[1] == args.buf) then
+      loaded_clients[client_id] = nil
+    end
+  end,
+})
+
 local function normalize_path(path)
   if not path or path == "" then
     return nil
   end
 
   return vim.fs.normalize(path)
+end
+
+local function path_is_within(path, parent)
+  if not path or not parent then
+    return false
+  end
+
+  return path == parent or path:sub(1, #parent + 1) == parent .. "/"
 end
 
 local function has_cpp_workspace_config(root)
@@ -54,7 +91,7 @@ local function has_cpp_workspace_config(root)
 end
 
 local function get_workspace_root(client, bufnr)
-  local current = normalize_path(vim.api.nvim_buf_get_name(bufnr))
+  local current = vim.api.nvim_buf_is_valid(bufnr) and normalize_path(vim.api.nvim_buf_get_name(bufnr)) or nil
   local client_root = normalize_path(client.config.root_dir)
 
   if client.name == "clangd" or client.name == "ccls" then
@@ -73,27 +110,8 @@ local function get_workspace_root(client, bufnr)
   return client_root or (current and vim.fs.dirname(current)) or normalize_path(vim.uv.cwd())
 end
 
-local function get_git_root(root)
-  if not root then
-    return nil
-  end
-
-  local output = vim.fn.systemlist { "git", "-C", root, "rev-parse", "--show-toplevel" }
-  if vim.v.shell_error ~= 0 or type(output[1]) ~= "string" or output[1] == "" then
-    return nil
-  end
-
-  return normalize_path(output[1])
-end
-
-local function get_workspace_files(root)
-  local git_root = get_git_root(root)
-  if not git_root then
-    return {}
-  end
-
-  local max_size = 1.5 * 1024 * 1024
-  local max_files = 250
+local function resolve_max_size()
+  local max_size = DEFAULT_MAX_SIZE
   local snacks_ok, snacks = pcall(require, "snacks")
   if snacks_ok and snacks.config and snacks.config.get then
     local bigfile = snacks.config.get("bigfile", { size = max_size })
@@ -101,116 +119,142 @@ local function get_workspace_files(root)
       max_size = bigfile.size
     end
   end
+  return max_size
+end
 
-  local files = vim.fn.systemlist { "git", "-C", root, "ls-files", "--full-name", "--", "." }
-  if vim.v.shell_error ~= 0 then
-    return {}
+local function should_skip_relative_path(rel_path)
+  local normalized = "/" .. rel_path:gsub("\\", "/")
+  for _, fragment in ipairs(skip_path_fragments) do
+    if normalized:find(fragment, 1, true) then
+      return true
+    end
   end
-
-  local function is_binary(path)
-    local fd = vim.uv.fs_open(path, "r", 438)
-    if not fd then
-      return false
-    end
-
-    local chunk = vim.uv.fs_read(fd, 2048, 0)
-    vim.uv.fs_close(fd)
-    return type(chunk) == "string" and chunk:find("\0", 1, true) ~= nil
-  end
-
-  local candidates = vim.tbl_filter(function(path)
-    if path == "" then
-      return false
-    end
-
-    local fullpath = normalize_path(git_root .. "/" .. path)
-    if not fullpath or fullpath:sub(1, #root) ~= root then
-      return false
-    end
-
-    local normalized = "/" .. path:gsub("\\", "/")
-    for _, fragment in ipairs(skip_path_fragments) do
-      if normalized:find(fragment, 1, true) then
-        return false
-      end
-    end
-
-    if vim.fn.filereadable(fullpath) ~= 1 then
-      return false
-    end
-
-    local ext = vim.fn.fnamemodify(path, ":e"):lower()
-    if skip_extensions[ext] then
-      return false
-    end
-
-    local stat = vim.uv.fs_stat(fullpath)
-    if stat and stat.type == "file" and stat.size and stat.size > max_size then
-      return false
-    end
-
-    if is_binary(fullpath) then
-      return false
-    end
-
+  if normalized:find "/cmake%-build[%w%-_]*/" then
     return true
-  end, files)
-
-  if #candidates > max_files then
-    table.sort(candidates, function(a, b)
-      local a_path = git_root .. "/" .. a
-      local b_path = git_root .. "/" .. b
-      local a_stat = vim.uv.fs_stat(a_path)
-      local b_stat = vim.uv.fs_stat(b_path)
-      local a_size = (a_stat and a_stat.size) or math.huge
-      local b_size = (b_stat and b_stat.size) or math.huge
-      return a_size < b_size
-    end)
-    candidates = vim.list_slice(candidates, 1, max_files)
   end
 
-  return vim.tbl_map(function(path)
-    return normalize_path(git_root .. "/" .. path)
-  end, candidates)
+  local ext = rel_path:match "%.([^./\\]+)$"
+  if ext and skip_extensions[ext:lower()] then
+    return true
+  end
+
+  return false
 end
 
-local function detect_filetype(path)
-  local filetype = vim.filetype.match { filename = path }
+local function get_attached_paths(client_id, current_path)
+  local attached = {}
+  if current_path then
+    attached[current_path] = true
+  end
 
-  if not filetype then
-    for _, buf in ipairs(vim.fn.getbufinfo()) do
-      if normalize_path(buf.name) == path then
-        return vim.filetype.match { buf = buf.bufnr }
+  for _, open_buf in ipairs(vim.lsp.get_buffers_by_client_id(client_id)) do
+    if vim.api.nvim_buf_is_valid(open_buf) then
+      local name = normalize_path(vim.api.nvim_buf_get_name(open_buf))
+      if name then
+        attached[name] = true
+      end
+    end
+  end
+
+  return attached
+end
+
+local function read_text_file(path, size)
+  local fd = vim.uv.fs_open(path, "r", 438)
+  if not fd then
+    return nil
+  end
+
+  local content = size > 0 and vim.uv.fs_read(fd, size, 0) or ""
+  vim.uv.fs_close(fd)
+  if type(content) ~= "string" then
+    return nil
+  end
+
+  if content:sub(1, 2048):find("\0", 1, true) ~= nil then
+    return nil
+  end
+
+  return content
+end
+
+local function collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size)
+  local candidates = {}
+
+  for _, rel_path in ipairs(rel_paths) do
+    if rel_path ~= "" and not should_skip_relative_path(rel_path) then
+      local fullpath = normalize_path(git_root .. "/" .. rel_path)
+      if fullpath and path_is_within(fullpath, root) and not attached_paths[fullpath] then
+        local filetype = vim.filetype.match { filename = fullpath }
+        if filetype and target_filetypes[filetype] then
+          local stat = vim.uv.fs_stat(fullpath)
+          if stat and stat.type == "file" and stat.size and stat.size <= max_size then
+            table.insert(candidates, {
+              path = fullpath,
+              filetype = filetype,
+              size = stat.size,
+            })
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(candidates, function(a, b)
+    if a.size ~= b.size then
+      return a.size < b.size
+    end
+    return a.path < b.path
+  end)
+
+  return candidates
+end
+
+local function notify_candidates_batched(client, candidates)
+  local index = 1
+  local sent = 0
+
+  local function send_batch()
+    if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+      loaded_clients[client.id] = nil
+      return
+    end
+
+    local processed = 0
+    while index <= #candidates and sent < MAX_FILES and processed < BATCH_SIZE do
+      local entry = candidates[index]
+      index = index + 1
+      processed = processed + 1
+
+      local existing_buf = vim.fn.bufnr(entry.path)
+      if existing_buf == -1 or not vim.api.nvim_buf_is_loaded(existing_buf) then
+        local content = read_text_file(entry.path, entry.size)
+        if content ~= nil then
+          client:notify("textDocument/didOpen", {
+            textDocument = {
+              uri = uri_from_fname(entry.path),
+              version = 0,
+              text = content,
+              languageId = entry.filetype,
+            },
+          })
+          sent = sent + 1
+        end
       end
     end
 
-    local bufnr = vim.fn.bufadd(path)
-    vim.fn.bufload(bufnr)
-    filetype = vim.filetype.match { buf = bufnr }
-    vim.api.nvim_buf_delete(bufnr, { force = true })
+    if index <= #candidates and sent < MAX_FILES then
+      vim.schedule(send_batch)
+    end
   end
 
-  return filetype
-end
-
-local function get_filetype(path)
-  local ext = vim.fn.fnamemodify(path, ":e")
-
-  if ext ~= "" and rawget(detected_filetypes, ext) ~= nil then
-    return detected_filetypes[ext]
+  if #candidates > 0 then
+    vim.schedule(send_batch)
   end
-
-  local filetype = detect_filetype(path)
-
-  if ext ~= "" and not dont_cache_extensions[ext] then
-    detected_filetypes[ext] = filetype or false
-  end
-
-  return filetype
 end
 
 function M.populate_workspace_diagnostics(client, bufnr)
-  if loaded_clients[client.id] then
+  if not client or loaded_clients[client.id] or skip_clients[client.name] then
     return
   end
 
@@ -228,34 +272,43 @@ function M.populate_workspace_diagnostics(client, bufnr)
     return
   end
 
-  loaded_clients[client.id] = true
-
-  local current = normalize_path(vim.api.nvim_buf_get_name(bufnr))
-  local workspace_files = get_workspace_files(root)
-
-  for _, path in ipairs(workspace_files) do
-    if path ~= current then
-      local filetype = get_filetype(path)
-      if filetype and vim.tbl_contains(filetypes, filetype) then
-        vim.defer_fn(function()
-          if not vim.lsp.get_client_by_id(client.id) then
-            return
-          end
-
-          local params = {
-            textDocument = {
-              uri = vim.uri_from_fname(path),
-              version = 0,
-              text = vim.fn.join(vim.fn.readfile(path), "\n"),
-              languageId = filetype,
-            },
-          }
-
-          client:notify("textDocument/didOpen", params)
-        end, 0)
-      end
-    end
+  local target_filetypes = {}
+  for _, ft in ipairs(filetypes) do
+    target_filetypes[ft] = true
   end
+
+  loaded_clients[client.id] = true
+  local current = vim.api.nvim_buf_is_valid(bufnr) and normalize_path(vim.api.nvim_buf_get_name(bufnr)) or nil
+
+  vim.system({ "git", "-C", root, "rev-parse", "--show-toplevel" }, { text = true }, function(rev_res)
+    if rev_res.code ~= 0 then
+      return
+    end
+
+    local git_root = normalize_path(vim.trim(rev_res.stdout or ""))
+    if not git_root then
+      return
+    end
+
+    vim.system({ "git", "-C", root, "ls-files", "-z", "--full-name", "--", "." }, { text = false }, function(ls_res)
+      if ls_res.code ~= 0 then
+        return
+      end
+
+      local rel_paths = vim.split(ls_res.stdout or "", "\0", { plain = true, trimempty = true })
+      vim.schedule(function()
+        if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+          loaded_clients[client.id] = nil
+          return
+        end
+
+        local attached_paths = get_attached_paths(client.id, current)
+        local max_size = resolve_max_size()
+        local candidates = collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size)
+        notify_candidates_batched(client, candidates)
+      end)
+    end)
+  end)
 end
 
 return M
