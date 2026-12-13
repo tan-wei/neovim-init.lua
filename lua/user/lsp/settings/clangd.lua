@@ -66,63 +66,82 @@ local function clangd_parallelism()
   return "-j=" .. require("util.os").get_parallel_job_count(4, 1)
 end
 
----@type vim.lsp.Config
-local M = {
-  -- before_init must be at the top level, NOT inside settings.
-  -- settings gets JSON-serialized for workspace/didChangeConfiguration,
-  -- and functions cannot be serialized.
-  before_init = function(_, config)
-    local ok, cmake = pcall(require, "cmake-tools")
-    if ok then
-      cmake.clangd_on_new_config(config)
-    end
-
-    local root_dir = config.root_dir
-
-    if has_project_compile_config(root_dir) then
-      remove_compile_commands_dir(config.cmd)
-      return
-    end
-
-    local compile_commands_dir = normalize_dir(root_dir, get_compile_commands_dir(config.cmd))
-    if compile_commands.has_compile_commands(compile_commands_dir) then
-      set_compile_commands_dir(config.cmd, compile_commands_dir)
-      return
-    end
-
-    if not root_dir or root_dir == "" then
-      remove_compile_commands_dir(config.cmd)
-      return
-    end
-
-    local fallback_dir = compile_commands.find_compile_commands_dir(root_dir)
-    if fallback_dir then
-      set_compile_commands_dir(config.cmd, fallback_dir)
-      return
-    end
-
-    remove_compile_commands_dir(config.cmd)
-  end,
-  cmd = {
+local function build_clangd_cmd(config)
+  local cmd = {
     "clangd",
     "--clang-tidy=false",
     "--background-index",
-    "--suggest-missing-includes",
     "--offset-encoding=utf-16",
     clangd_parallelism(),
     "--all-scopes-completion",
     "--completion-style=detailed",
     "--header-insertion=iwyu",
     "--pch-storage=disk",
-    "--cross-file-rename",
-  },
+  }
+
+  local probe_config = {
+    cmd = cmd,
+    root_dir = config.root_dir,
+  }
+
+  local ok, cmake = pcall(require, "cmake-tools")
+  if ok then
+    cmake.clangd_on_new_config(probe_config)
+  end
+
+  local root_dir = config.root_dir
+
+  if has_project_compile_config(root_dir) then
+    remove_compile_commands_dir(cmd)
+    return cmd
+  end
+
+  local compile_commands_dir = normalize_dir(root_dir, get_compile_commands_dir(cmd))
+  if compile_commands.has_compile_commands(compile_commands_dir) then
+    set_compile_commands_dir(cmd, compile_commands_dir)
+    return cmd
+  end
+
+  if not root_dir or root_dir == "" then
+    remove_compile_commands_dir(cmd)
+    return cmd
+  end
+
+  local fallback_dir = compile_commands.find_compile_commands_dir(root_dir)
+  if fallback_dir then
+    set_compile_commands_dir(cmd, fallback_dir)
+    return cmd
+  end
+
+  remove_compile_commands_dir(cmd)
+  return cmd
+end
+
+---@type vim.lsp.Config
+local M = {
+  -- Build argv inside cmd() so cmake-tools and compile_commands fallback take
+  -- effect before Neovim spawns clangd (before_init runs after process start).
+  cmd = function(dispatchers, config)
+    if vim.fn.executable "clangd" == 0 then
+      return nil
+    end
+
+    local resolved_cmd = build_clangd_cmd(config)
+    config._resolved_cmd = resolved_cmd
+
+    return vim.lsp.rpc.start(resolved_cmd, dispatchers, {
+      cwd = config.cmd_cwd or config.root_dir,
+      env = config.cmd_env,
+      detached = config.detached,
+    })
+  end,
   init_options = {
     usePlaceholders = true,
     completeUnimported = true,
     clangdFileStatus = true,
   },
   flags = { debounce_text_changes = 150 },
-  filetypes = { "c", "cpp", "cxx", "h", "hpp", "objc", "objcpp", "cuda", "proto" },
+  filetypes = { "c", "cpp", "objc", "objcpp", "cuda", "proto" },
   single_file_support = true,
 }
 

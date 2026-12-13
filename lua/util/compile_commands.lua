@@ -224,7 +224,8 @@ end
 
 local function client_compile_commands_dir(client)
   if client.name == "clangd" then
-    for _, arg in ipairs(client.config.cmd or {}) do
+    local cmd = type(client.config.cmd) == "table" and client.config.cmd or client.config._resolved_cmd or {}
+    for _, arg in ipairs(cmd) do
       local dir = arg:match "^%-%-compile%-commands%-dir=(.+)$"
       if dir then
         return vim.fs.abspath(dir, { cwd = client_root(client) or vim.uv.cwd() }), "--compile-commands-dir"
