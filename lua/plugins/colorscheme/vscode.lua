@@ -5,7 +5,6 @@ local M = {
 }
 
 M.init = function()
-  vim.g.one_allow_italics = 1
   require("util.colorschemes").register "vscode"
 end
 

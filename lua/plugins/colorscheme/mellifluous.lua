@@ -5,8 +5,6 @@ local M = {
 }
 
 M.init = function()
-  vim.g.jellybeans_use_term_italics = 1
-
   require("util.colorschemes").register "mellifluous"
 end
 
