@@ -46,9 +46,9 @@ local M = {
     },
     fmt(
       [[
-\\[
+\[
   {}
-\\]
+\]
       ]],
       { i(1) }
     ),
@@ -75,10 +75,10 @@ local M = {
     },
     fmt(
       [[
-\\begin{{frame}}
-  \\frametitle{{{}}}
+\begin{{frame}}
+  \frametitle{{{}}}
   {}
-\\end{{frame}}
+\end{{frame}}
       ]],
       {
         i(1, "frame title"),
