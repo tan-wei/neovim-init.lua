@@ -777,7 +777,8 @@ end
 
 local function write_kits_file(path, kits)
   vim.fn.mkdir(vim.fs.dirname(path), "p")
-  vim.fn.writefile({ vim.json.encode(kits) }, path)
+  local encoded = #kits == 0 and "[]" or vim.json.encode(kits)
+  vim.fn.writefile({ encoded }, path)
 end
 
 local function ensure_user_local_kits_file()
@@ -1445,6 +1446,7 @@ end
 
 function M.setup(opts)
   config = vim.tbl_deep_extend("force", config, opts or {})
+  ensure_user_local_kits_file()
 end
 
 function M.scan()
