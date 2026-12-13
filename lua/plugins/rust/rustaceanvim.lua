@@ -1,9 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
   "mrcjkb/rustaceanvim",
-  dependencies = {
-    "mfussenegger/nvim-dap",
-  },
   lazy = false,
 }
 
