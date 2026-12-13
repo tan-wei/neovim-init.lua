@@ -7,7 +7,7 @@ local M = {
   build = function()
     require("fundo").install()
   end,
-  lazy = false,
+  event = "BufReadPre",
 }
 
 M.init = function()
