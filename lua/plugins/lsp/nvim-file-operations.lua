@@ -4,6 +4,7 @@ local M = {
   dependencies = {
     "nvim-tree/nvim-tree.lua",
   },
+  event = "LspAttach",
   enabled = true,
 }
 
