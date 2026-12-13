@@ -806,7 +806,8 @@ local function get_project_local_kits_path(cwd)
 end
 
 local function is_supported_compiler_suffix(suffix)
-  return suffix == "" or suffix:match "^%-%d[%w%.%-]*$" ~= nil
+  local normalized = suffix:lower():gsub("%.exe$", "")
+  return normalized == "" or normalized:match "^%-%d[%w%.%-]*$" ~= nil
 end
 
 local function classify_compiler(name)
@@ -1522,31 +1523,40 @@ function M.scan_async(opts, on_complete)
     render_scan_progress(session)
 
     local remaining = #candidates
-    for _, candidate in ipairs(candidates) do
-      detect_version_async(candidate.family, candidate.CXX, function(version)
-        candidate.version = version or "unknown"
-        session.completed_candidates = session.completed_candidates + 1
-        if session.verbose then
-          table.insert(
-            session.logs,
-            string.format(
-              "[%d/%d] %s -> %s",
-              session.completed_candidates,
-              session.total_candidates,
-              candidate.CXX,
-              candidate.version
-            )
-          )
-        end
-        render_scan_progress(session)
 
-        remaining = remaining - 1
-        if remaining == 0 then
-          session.status = "Writing user-local kits file"
-          render_scan_progress(session)
-          finish_scan(session, candidates, raw_state.has_ninja, on_complete)
-        end
-      end)
+    local function on_candidate_resolved(candidate)
+      session.completed_candidates = session.completed_candidates + 1
+      if session.verbose then
+        table.insert(
+          session.logs,
+          string.format(
+            "[%d/%d] %s -> %s",
+            session.completed_candidates,
+            session.total_candidates,
+            candidate.CXX,
+            candidate.version
+          )
+        )
+      end
+      render_scan_progress(session)
+
+      remaining = remaining - 1
+      if remaining == 0 then
+        session.status = "Writing user-local kits file"
+        render_scan_progress(session)
+        finish_scan(session, candidates, raw_state.has_ninja, on_complete)
+      end
+    end
+
+    for _, candidate in ipairs(candidates) do
+      if candidate.version then
+        on_candidate_resolved(candidate)
+      else
+        detect_version_async(candidate.family, candidate.CXX, function(version)
+          candidate.version = version or "unknown"
+          on_candidate_resolved(candidate)
+        end)
+      end
     end
   end
 
