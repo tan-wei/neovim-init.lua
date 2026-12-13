@@ -44,11 +44,16 @@ M.config = function()
     group = vim.api.nvim_create_augroup("NvimTreesitterSetup", { clear = true }),
     callback = function(args)
       local ft = args.match
+      local started = false
       if not highlight_disable[ft] then
-        pcall(vim.treesitter.start, args.buf)
+        started = pcall(vim.treesitter.start, args.buf)
       end
-      if not indent_disable[ft] then
-        vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      if started and not indent_disable[ft] then
+        local lang = vim.treesitter.language.get_lang(ft) or ft
+        local ok_query, query = pcall(vim.treesitter.query.get, lang, "indents")
+        if ok_query and query ~= nil then
+          vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
       end
     end,
   })
