@@ -4,6 +4,7 @@ local M = {
   dependencies = {
     "mason-org/mason.nvim",
   },
+  event = "VeryLazy",
 }
 
 M.config = function()
