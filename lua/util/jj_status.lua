@@ -65,7 +65,7 @@ function M.setup()
   end
   initialized = true
   local group = vim.api.nvim_create_augroup("JujutsuStatus", { clear = true })
-  vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "FocusGained", "TermLeave", "DirChanged", "CursorHold" }, {
+  vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "FocusGained", "TermLeave", "DirChanged" }, {
     group = group,
     callback = M.refresh,
   })
