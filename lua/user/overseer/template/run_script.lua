@@ -23,6 +23,9 @@ end
 ---@type overseer.TemplateFileProvider
 return {
   name = "user.run_script",
+  cache_key = function()
+    return vim.api.nvim_buf_get_name(0) .. ":" .. vim.bo.filetype
+  end,
   generator = function()
     if not get_code_runner_command() then
       return {}
