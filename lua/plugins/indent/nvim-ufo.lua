@@ -9,7 +9,7 @@ local M = {
 }
 
 M.config = function()
-  local ft_map = {
+  local provider_ft_map = {
     vim = "indent",
     python = { "indent" },
     git = "",
@@ -17,6 +17,9 @@ M.config = function()
     rust = { "lsp", "treesitter" },
     c = { "lsp", "treesitter" },
     cpp = { "lsp", "treesitter" },
+  }
+
+  local close_fold_kinds_for_ft = {
     default = { "imports", "comment" },
   }
 
@@ -24,7 +27,7 @@ M.config = function()
 
   ufo.setup {
     open_fold_hl_timeout = 150,
-    close_fold_kinds_for_ft = ft_map,
+    close_fold_kinds_for_ft = close_fold_kinds_for_ft,
     preview = {
       win_config = {
         border = { "", "─", "", "", "", "─", "", "" },
@@ -42,7 +45,7 @@ M.config = function()
       if vim.bo[bufnr].buftype == "nofile" then
         return ""
       end
-      return ft_map[filetype] or { "treesitter", "indent" }
+      return provider_ft_map[filetype] or { "treesitter", "indent" }
     end,
   }
 
@@ -54,7 +57,6 @@ M.config = function()
       { text = { "%s" }, click = "v:lua.ScSa" },
       { text = { builtin.lnumfunc, " " }, click = "v:lua.ScLa" },
     },
-    foldfunc = "builtin",
     setopt = true,
   }
 
