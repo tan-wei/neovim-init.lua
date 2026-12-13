@@ -45,7 +45,6 @@ local M = {
 
     -- nvim-cmp sources used via blink.compat
     "hrsh7th/cmp-calc",
-    "hrsh7th/cmp-nvim-lua",
     "amarz45/nvim-cmp-fonts",
     "hrsh7th/cmp-nvim-lsp-document-symbol",
 
@@ -92,13 +91,21 @@ M.config = function()
     return a_underscores < b_underscores
   end
 
+  local CompletionItemKind = require("blink.cmp.types").CompletionItemKind
+  local copilot_kind_idx = CompletionItemKind.Copilot
+  if not copilot_kind_idx then
+    copilot_kind_idx = #CompletionItemKind + 1
+    CompletionItemKind[copilot_kind_idx] = "Copilot"
+    CompletionItemKind.Copilot = copilot_kind_idx
+  end
+
   local source_labels = {
     lsp = "LSP",
+    lazydev = "LAZYDEV",
     snippets = "SNIPPET",
     buffer = "BUFFER",
     path = "PATH",
     calc = "CALC",
-    nvim_lua = "NVIM_LUA",
     emoji = "EMOJI",
     nerdfont = "NERD_FONT",
     fonts = "FONT",
@@ -125,30 +132,36 @@ M.config = function()
     "buffer",
     "path",
     "calc",
-    "nvim_lua",
-    "emoji",
-    "nerdfont",
     "fonts",
     -- "treesitter", -- disabled, see cmp-treesitter note in dependencies
-    "latex",
     "rg",
     "ecolog",
     "git",
-    "spell",
     "yank",
     "copilot",
     "at_file",
   }
 
+  local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
+  local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
+  local tex_sources = { inherit_defaults = true, "latex", "spell" }
+
   local per_filetype_sources = {
     -- Match nvim-cmp: gitcommit only has git + conventional_commits, no noisy defaults
-    gitcommit = { "git", "conventional_commits", "gitmoji" },
+    gitcommit = { "git", "conventional_commits", "gitmoji", "emoji", "spell" },
+    octo = prose_text_sources,
+    NeogitCommitMessage = prose_text_sources,
+    text = prose_text_sources,
+    lua = { inherit_defaults = true, "lazydev" },
     sql = { inherit_defaults = true, "dadbod" },
-    markdown = { inherit_defaults = true, "pandoc_references" },
-    pandoc = { inherit_defaults = true, "pandoc_references" },
-    rmd = { inherit_defaults = true, "pandoc_references" },
-    quarto = { inherit_defaults = true, "pandoc_references" },
-    typst = { inherit_defaults = true, "pandoc_references" },
+    markdown = prose_doc_sources,
+    pandoc = prose_doc_sources,
+    rmd = prose_doc_sources,
+    quarto = prose_doc_sources,
+    typst = prose_doc_sources,
+    tex = tex_sources,
+    plaintex = tex_sources,
+    bib = tex_sources,
   }
 
   local providers = {
@@ -157,6 +170,11 @@ M.config = function()
       name = "LSP",
       fallbacks = {}, -- always show buffer alongside LSP
       score_offset = 15,
+    },
+    lazydev = {
+      name = "LazyDev",
+      module = "lazydev.integrations.blink",
+      score_offset = 100,
     },
     buffer = {
       name = "Buffer",
@@ -178,11 +196,8 @@ M.config = function()
       score_offset = 100,
       async = true,
       transform_items = function(_, items)
-        local CompletionItemKind = require("blink.cmp.types").CompletionItemKind
-        local kind_idx = #CompletionItemKind + 1
-        CompletionItemKind[kind_idx] = "Copilot"
         for _, item in ipairs(items) do
-          item.kind = kind_idx
+          item.kind = copilot_kind_idx
         end
         return items
       end,
@@ -209,7 +224,7 @@ M.config = function()
       name = "RG",
       module = "blink-cmp-rg",
       score_offset = -5,
-      min_keyword_length = 3,
+      min_keyword_length = 4,
       async = true,
     },
     spell = {
@@ -269,11 +284,6 @@ M.config = function()
       name = "ecolog",
       module = "ecolog.integrations.cmp.blink_cmp",
       score_offset = -5,
-    },
-    nvim_lua = {
-      name = "nvim_lua",
-      module = "blink.compat.source",
-      score_offset = -3,
     },
     nvim_lsp_document_symbol = {
       name = "nvim_lsp_document_symbol",
