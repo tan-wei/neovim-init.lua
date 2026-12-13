@@ -106,6 +106,15 @@ local function sync_cmake_tools_root(root)
   -- invoking cmake.select_cwd(), which would run a configure/generate step.
   local next_config = cmake_state.Config:new(cmake_state.const)
   next_config.cwd = root
+  local build_dir_template = cmake_state.const.cmake_build_directory
+  if type(build_dir_template) == "function" then
+    build_dir_template = build_dir_template()
+  end
+  if type(build_dir_template) == "string" and type(next_config.update_build_dir) == "function" then
+    local is_abs = build_dir_template:match "^/" ~= nil or build_dir_template:match "^%a:[/\\]" ~= nil
+    local resolved_template = is_abs and build_dir_template or vim.fs.joinpath(root, build_dir_template)
+    next_config:update_build_dir(resolved_template, resolved_template)
+  end
   next_config = cmake_state.session.update(next_config, cmake_state.session.load(root))
 
   debug.setupvalue(cmake_state.cmake.select_cwd, cmake_state.select_config.index, next_config)
