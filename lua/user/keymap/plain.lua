@@ -80,8 +80,6 @@ return {
         opts = default_opts,
         conflict = { builtin = builtin.get("x", "K") },
       },
-      { mode = "x", lhs = "<A-j>", rhs = ":m '>+1<CR>gv=gv", opts = default_opts },
-      { mode = "x", lhs = "<A-k>", rhs = ":m '<-2<CR>gv=gv", opts = default_opts },
     },
   },
   {

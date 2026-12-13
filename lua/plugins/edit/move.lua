@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "fedepujol/move.nvim",
-  cmd = { "MoveLine", "MoveChar", "MoveWord" },
+  cmd = { "MoveLine", "MoveHChar", "MoveWord", "MoveBlock", "MoveHBlock" },
 }
 
 M.config = true
