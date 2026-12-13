@@ -214,7 +214,7 @@ function M.populate_workspace_diagnostics(client, bufnr)
     return
   end
 
-  if not client:supports_method "textDocumentSync/openClose" then
+  if not client:supports_method "textDocument/didOpen" then
     return
   end
 
