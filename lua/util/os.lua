@@ -1,9 +1,13 @@
 ---@type table<string, fun(...: any): any>
 local M = {}
 
+local os_name = vim.uv.os_uname().sysname
+
 local get_os_name = function()
-  return vim.uv.os_uname().sysname
+  return os_name
 end
+
+M.get_os_name = get_os_name
 
 local function to_positive_integer(value)
   local number = tonumber(value)

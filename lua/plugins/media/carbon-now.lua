@@ -7,7 +7,7 @@ local M = {
 
 M.config = function()
   local cmds = {
-    Windows_NT = "google",
+    Windows_NT = "explorer",
     Linux = "xdg-open",
     Darwin = "open",
   }
