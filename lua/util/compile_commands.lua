@@ -101,6 +101,14 @@ local function get_path_filename(path)
   return nil
 end
 
+local function path_is_same_or_within(path, parent)
+  if not path or not parent then
+    return false
+  end
+
+  return path == parent or path:sub(1, #parent + 1) == parent .. "/"
+end
+
 local function get_active_cmake_build_dir(root_dir)
   local ok, cmake = pcall(require, "cmake-tools")
   if not ok then
@@ -113,7 +121,7 @@ local function get_active_cmake_build_dir(root_dir)
   end
 
   local config_root = normalize_path(config.cwd)
-  if config_root ~= root_dir then
+  if not path_is_same_or_within(config_root, root_dir) then
     return nil
   end
 
@@ -223,23 +231,36 @@ local function client_root(client)
 end
 
 local function client_compile_commands_dir(client)
+  local configured_dir, configured_source = nil, nil
   if client.name == "clangd" then
     local cmd = type(client.config.cmd) == "table" and client.config.cmd or client.config._resolved_cmd or {}
     for _, arg in ipairs(cmd) do
       local dir = arg:match "^%-%-compile%-commands%-dir=(.+)$"
       if dir then
-        return vim.fs.abspath(dir, { cwd = client_root(client) or vim.uv.cwd() }), "--compile-commands-dir"
+        configured_dir = vim.fs.abspath(dir, { cwd = client_root(client) or vim.uv.cwd() })
+        configured_source = "--compile-commands-dir"
+        break
       end
     end
   elseif client.name == "ccls" then
     local dir = (client.config.init_options or {}).compilationDatabaseDirectory
     if dir then
-      return vim.fs.abspath(dir, { cwd = client_root(client) or vim.uv.cwd() }), "initializationOptions"
+      configured_dir = vim.fs.abspath(dir, { cwd = client_root(client) or vim.uv.cwd() })
+      configured_source = "initializationOptions"
     end
   end
 
+  if configured_dir and M.has_compile_commands(configured_dir) then
+    return configured_dir, configured_source
+  end
+
   local root = client_root(client)
-  return M.find_compile_commands_dir(root), "auto-discovery"
+  local discovered = M.find_compile_commands_dir(root)
+  if discovered then
+    return discovered, "auto-discovery"
+  end
+
+  return configured_dir, configured_source or "auto-discovery"
 end
 
 local function client_compile_commands_path(client)
