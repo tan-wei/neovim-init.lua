@@ -14,7 +14,7 @@ M.config = function()
   local p = require "poimandres.palette"
   require("poimandres").setup {
     highlight_groups = {
-      CodeBlock = { bg = p.backgroud1 },
+      CodeBlock = { bg = p.background1 },
     },
   }
 end
