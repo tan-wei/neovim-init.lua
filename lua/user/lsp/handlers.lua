@@ -1,6 +1,7 @@
 ---@class UserLspHandlers
 ---@field capabilities table<string, any>
 ---@field setup fun()
+---@field goto_definition fun()
 ---@field on_attach fun(client: vim.lsp.Client, bufnr: integer)
 
 ---@type UserLspHandlers
@@ -31,27 +32,50 @@ local ok, nvim_file_operations_config = pcall(require, "nvim-file-operations.con
 
 if ok then
   local nvim_file_operations_config_capabilities = nvim_file_operations_config.default_capabilities()
-  vim.tbl_deep_extend("force", M.capabilities, nvim_file_operations_config_capabilities)
+  M.capabilities = vim.tbl_deep_extend("force", M.capabilities, nvim_file_operations_config_capabilities)
+end
+
+M.goto_definition = function()
+  vim.lsp.buf.definition {
+    on_list = function(options)
+      local items = options.items or {}
+      if #items == 0 then
+        return
+      end
+
+      local first = items[1]
+      for index = 2, #items do
+        if items[index].lnum ~= first.lnum or items[index].filename ~= first.filename then
+          return require("fzf-lua").lsp_definitions()
+        end
+      end
+
+      local line = math.max((first.lnum or 1) - 1, 0)
+      local col = math.max((first.col or 1) - 1, 0)
+      local uri = (vim.uri and vim.uri.from_fname or vim.uri_from_fname)(first.filename)
+      vim.lsp.util.show_document({
+        uri = uri,
+        range = {
+          start = { line = line, character = col },
+          ["end"] = { line = line, character = col },
+        },
+      }, "utf-8", { focus = true })
+    end,
+  }
 end
 
 M.setup = function()
   require("user.lsp.semantic_tokens").setup()
 
-  local signs = {
-    { name = "DiagnosticSignError", text = "" },
-    { name = "DiagnosticSignWarn", text = "" },
-    { name = "DiagnosticSignHint", text = "" },
-    { name = "DiagnosticSignInfo", text = "" },
-  }
-
-  for _, sign in ipairs(signs) do
-    vim.fn.sign_define(sign.name, { texthl = sign.name, text = sign.text, numhl = "" })
-  end
-
   local config = {
     virtual_text = false, -- disable virtual text
     signs = {
-      active = signs, -- show signs
+      text = {
+        [vim.diagnostic.severity.ERROR] = "",
+        [vim.diagnostic.severity.WARN] = "",
+        [vim.diagnostic.severity.HINT] = "",
+        [vim.diagnostic.severity.INFO] = "",
+      },
     },
     update_in_insert = true,
     underline = true,
@@ -67,31 +91,6 @@ M.setup = function()
   }
 
   vim.diagnostic.config(config)
-
-  -- Credit: https://github.com/benlubas/.dotfiles/blob/main/nvim%2Flua%2Fbenlubas%2Flsp_handlers.lua
-  vim.lsp.handlers["textDocument/definition"] = function(_, result, ctx)
-    if not result or vim.tbl_isempty(result) then
-      vim.notify("[lsp]: Could not find definition", vim.log.levels.INFO)
-      return
-    end
-    local client = vim.lsp.get_client_by_id(ctx.client_id)
-    if not client then
-      return
-    end
-
-    if vim.islist(result) then
-      local results = vim.lsp.util.locations_to_items(result, client.offset_encoding)
-      local lnum, filename = results[1].lnum, results[1].filename
-      for _, val in pairs(results) do
-        if val.lnum ~= lnum or val.filename ~= filename then
-          return require("fzf-lua").lsp_definitions()
-        end
-      end
-      vim.lsp.util.jump_to_location(result[1], client.offset_encoding, false)
-    else
-      vim.lsp.util.jump_to_location(result, client.offset_encoding, false)
-    end
-  end
 end
 
 M.on_attach = function(client, bufnr)
@@ -101,11 +100,11 @@ M.on_attach = function(client, bufnr)
     compile_commands.attach(client)
   end
 
-  if client.name == "tsserver" then
+  if client.name == "ts_ls" then
     client.server_capabilities.documentFormattingProvider = false
   end
 
-  if client.name == "sumneko_lua" then
+  if client.name == "lua_ls" then
     client.server_capabilities.documentFormattingProvider = false
   end
 

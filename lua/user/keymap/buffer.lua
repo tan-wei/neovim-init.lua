@@ -49,7 +49,7 @@ return {
           mode = "n",
           lhs = "gd",
           rhs = function()
-            vim.lsp.buf.definition()
+            require("user.lsp.handlers").goto_definition()
           end,
           desc = "LSP: Definition",
           opts = silent_opts,
