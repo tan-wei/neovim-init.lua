@@ -9,6 +9,7 @@ local state = {
 }
 
 local preferred_roots_cache = nil
+local scanned_roots_cache = {}
 
 local config = {
   ignored_path_patterns = {
@@ -127,19 +128,23 @@ local function normalize_path(path)
   return vim.fs.normalize(path)
 end
 
+local function string_matches_patterns(value, patterns)
+  for _, pattern in ipairs(patterns or {}) do
+    if value:find(pattern, 1, true) then
+      return true
+    end
+  end
+
+  return false
+end
+
 local function path_matches_patterns(path, patterns)
   local normalized = normalize_path(path)
   if not normalized then
     return false
   end
 
-  for _, pattern in ipairs(patterns or {}) do
-    if normalized:find(pattern, 1, true) then
-      return true
-    end
-  end
-
-  return false
+  return string_matches_patterns(normalized, patterns)
 end
 
 local function get_preferred_roots_path()
@@ -346,6 +351,33 @@ local function sort_scan_entries(entries)
   end)
 end
 
+local function is_ignored_dir_path(dir_path)
+  local normalized = normalize_path(dir_path)
+  if not normalized then
+    return true
+  end
+
+  local with_slash = normalized .. "/"
+  if string_matches_patterns(with_slash, config.ignored_path_patterns) then
+    return true
+  end
+
+  return with_slash:find "/cmake%-build[%w%-_]*/" ~= nil
+end
+
+local function is_excluded_dir_path(dir_path)
+  if config.entry_filters.enabled == false then
+    return false
+  end
+
+  local normalized = normalize_path(dir_path)
+  if not normalized then
+    return true
+  end
+
+  return string_matches_patterns(normalized .. "/", config.entry_filters.exclude_path_patterns)
+end
+
 local function is_ignored_cmake_file(path)
   local normalized = normalize_path(path)
   if not normalized then
@@ -415,23 +447,70 @@ end
 
 function M.setup(opts)
   config = vim.tbl_deep_extend("force", config, opts or {})
+  scanned_roots_cache = {}
+end
+
+function M.clear_scan_cache(start_dir)
+  if not start_dir then
+    scanned_roots_cache = {}
+    return
+  end
+
+  local base_dir = find_scan_base(start_dir)
+  if base_dir then
+    scanned_roots_cache[base_dir] = nil
+  end
+end
+
+local function walk_cmake_lists(base_dir, apply_filters)
+  local matches = {}
+  local stack = { base_dir }
+  local max_matches = 10000
+
+  while #stack > 0 and #matches < max_matches do
+    local dir = table.remove(stack)
+    local handle = vim.uv.fs_scandir(dir)
+    if handle then
+      while true do
+        local name, entry_type = vim.uv.fs_scandir_next(handle)
+        if not name then
+          break
+        end
+        if entry_type == nil then
+          local stat = vim.uv.fs_lstat(vim.fs.joinpath(dir, name))
+          entry_type = stat and stat.type or nil
+        end
+        if entry_type == "file" then
+          if name == "CMakeLists.txt" then
+            table.insert(matches, vim.fs.joinpath(dir, name))
+            if #matches >= max_matches then
+              break
+            end
+          end
+        elseif entry_type == "directory" then
+          local child_dir = vim.fs.joinpath(dir, name)
+          if not is_ignored_dir_path(child_dir) and (not apply_filters or not is_excluded_dir_path(child_dir)) then
+            table.insert(stack, child_dir)
+          end
+        end
+      end
+    end
+  end
+
+  return matches
 end
 
 function M.scan_entries(start_dir, opts)
   -- Keep all CMakeLists.txt entries for --all; scan_roots() later collapses
   -- nested directories into the recommended project-root choices.
   opts = opts or {}
-  local base_dir = find_scan_base(start_dir or vim.loop.cwd())
+  local base_dir = find_scan_base(start_dir or vim.uv.cwd())
   if not base_dir then
     return {}
   end
 
-  local matches = vim.fs.find("CMakeLists.txt", {
-    path = base_dir,
-    upward = false,
-    limit = 10000,
-    type = "file",
-  })
+  local apply_filters = opts.apply_filters ~= false
+  local matches = walk_cmake_lists(base_dir, apply_filters)
 
   local seen = {}
   local entries = {}
@@ -449,7 +528,7 @@ function M.scan_entries(start_dir, opts)
           root_relative = relative_to_base(root, base_dir),
         }
 
-        if opts.apply_filters == false or not is_filtered_entry(entry) then
+        if not apply_filters or not is_filtered_entry(entry) then
           table.insert(entries, entry)
         end
       end
@@ -468,10 +547,20 @@ function M.scan_cmake_lists(start_dir)
   return results
 end
 
-function M.scan_roots(start_dir)
+function M.scan_roots(start_dir, opts)
+  opts = opts or {}
+  local base_dir = find_scan_base(start_dir or vim.uv.cwd())
+  if not base_dir then
+    return {}
+  end
+
+  if opts.use_cache and scanned_roots_cache[base_dir] ~= nil then
+    return vim.deepcopy(scanned_roots_cache[base_dir])
+  end
+
   local seen = {}
   local roots = {}
-  for _, entry in ipairs(M.scan_entries(start_dir)) do
+  for _, entry in ipairs(M.scan_entries(base_dir)) do
     local root = entry.root
     if root and not seen[root] then
       seen[root] = true
@@ -479,7 +568,9 @@ function M.scan_roots(start_dir)
     end
   end
 
-  return prune_nested_roots(roots)
+  local pruned = prune_nested_roots(roots)
+  scanned_roots_cache[base_dir] = pruned
+  return vim.deepcopy(pruned)
 end
 
 function M.auto_select_single_project(start_dir)
@@ -494,7 +585,7 @@ end
 function M.suggest_root(start_path, opts)
   opts = opts or {}
 
-  local scan_base = find_scan_base(start_path or vim.loop.cwd())
+  local scan_base = find_scan_base(start_path or vim.uv.cwd())
   if not scan_base then
     return false
   end
@@ -508,7 +599,7 @@ function M.suggest_root(start_path, opts)
     return changed
   end
 
-  local roots = M.scan_roots(scan_base)
+  local roots = M.scan_roots(scan_base, { use_cache = opts.use_cache == true })
   if #roots == 0 then
     return false
   end
@@ -548,23 +639,29 @@ function M.suggest_root(start_path, opts)
 end
 
 function M.select_root(root)
-  -- Persist the preference for future visits before synchronizing the plugin.
+  -- Persist the preference for future visits when it points to a CMake root
+  -- and has actually changed, then synchronize cmake-tools if needed.
   local normalized = normalize_path(root)
   if not normalized then
-    return false
+    return false, "invalid"
   end
 
   local scan_base = find_scan_base(normalized)
-  local preferred_roots = read_preferred_roots()
-  preferred_roots[scan_base] = normalized
-  write_preferred_roots(preferred_roots)
-  state.prompted_scan_base = scan_base
-
-  if state.active_root == normalized then
-    return false
+  if scan_base and has_cmake_lists(normalized) then
+    local preferred_roots = read_preferred_roots()
+    if preferred_roots[scan_base] ~= normalized then
+      preferred_roots[scan_base] = normalized
+      write_preferred_roots(preferred_roots)
+    end
+    state.prompted_scan_base = scan_base
   end
 
-  return sync_cmake_tools_root(normalized)
+  if state.active_root == normalized then
+    return false, "unchanged"
+  end
+
+  local changed = sync_cmake_tools_root(normalized)
+  return changed, changed and "switched" or "unchanged"
 end
 
 function M.sync_path(path)
@@ -575,7 +672,7 @@ function M.sync_path(path)
 
   local root = M.find_root(path)
   if not root then
-    return false
+    return false, "not_found"
   end
 
   return M.select_root(root)
@@ -584,16 +681,16 @@ end
 function M.sync_buffer(bufnr)
   local buffer = bufnr or vim.api.nvim_get_current_buf()
   if not vim.api.nvim_buf_is_valid(buffer) then
-    return false
+    return false, "skip"
   end
 
   if vim.bo[buffer].buftype ~= "" then
-    return false
+    return false, "skip"
   end
 
   local path = get_buffer_path(buffer)
   if not path then
-    return false
+    return false, "skip"
   end
 
   return M.sync_path(path)
