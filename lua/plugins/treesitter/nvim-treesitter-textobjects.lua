@@ -9,10 +9,8 @@ local M = {
 }
 
 M.opts = {
-  textobjects = {
-    move = {
-      set_jumps = true,
-    },
+  move = {
+    set_jumps = true,
   },
 }
 
