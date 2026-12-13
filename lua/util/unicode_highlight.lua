@@ -138,12 +138,63 @@ local function build_invisible_set()
   return result
 end
 
+-- Decode a single UTF-8 code point starting at 1-indexed byte `index`.
+-- Returns (codepoint, byte_length), or (nil, 1) if the sequence is invalid.
+local function decode_utf8(text, index)
+  local b1 = text:byte(index)
+  if b1 == nil then
+    return nil, 0
+  end
+  if b1 < 0x80 then
+    return b1, 1
+  end
+  if b1 >= 0xc2 and b1 <= 0xdf then
+    local b2 = text:byte(index + 1)
+    if b2 ~= nil and b2 >= 0x80 and b2 <= 0xbf then
+      return (b1 - 0xc0) * 64 + (b2 - 0x80), 2
+    end
+  elseif b1 >= 0xe0 and b1 <= 0xef then
+    local b2, b3 = text:byte(index + 1, index + 2)
+    if b2 ~= nil and b3 ~= nil and b2 >= 0x80 and b2 <= 0xbf and b3 >= 0x80 and b3 <= 0xbf then
+      return (b1 - 0xe0) * 4096 + (b2 - 0x80) * 64 + (b3 - 0x80), 3
+    end
+  elseif b1 >= 0xf0 and b1 <= 0xf4 then
+    local b2, b3, b4 = text:byte(index + 1, index + 3)
+    if
+      b2 ~= nil
+      and b3 ~= nil
+      and b4 ~= nil
+      and b2 >= 0x80
+      and b2 <= 0xbf
+      and b3 >= 0x80
+      and b3 <= 0xbf
+      and b4 >= 0x80
+      and b4 <= 0xbf
+    then
+      return (b1 - 0xf0) * 262144 + (b2 - 0x80) * 4096 + (b3 - 0x80) * 64 + (b4 - 0x80), 4
+    end
+  end
+  return nil, 1
+end
+
+-- Escape a single-byte character for use inside a Lua pattern character class `[...]`.
+local function escape_char_class_byte(byte)
+  local ch = string.char(byte)
+  if ch == "%" or ch == "]" or ch == "-" or ch == "^" then
+    return "%" .. ch
+  end
+  return ch
+end
+
 -- Build a set of user-allowed code points from the allowed_characters option.
 local function build_allowed_set(allowed_characters)
   local result = {}
   for char, allowed in pairs(allowed_characters or {}) do
-    if allowed then
-      result[vim.fn.char2nr(char, true)] = true
+    if allowed and type(char) == "string" and char ~= "" then
+      local codepoint, length = decode_utf8(char, 1)
+      if codepoint ~= nil and length == #char then
+        result[codepoint] = true
+      end
     end
   end
   return result
@@ -164,35 +215,6 @@ local function is_ascii_word(codepoint)
     or (codepoint >= 0x61 and codepoint <= 0x7a)
 end
 
--- Iterate over a string and return a list of { char, codepoint, start_col, end_col }.
--- Handles multi-byte UTF-8 sequences correctly.
-local function iter_codepoints(text)
-  local result = {}
-  local index = 1
-  while index <= #text do
-    local char = text:sub(index, index)
-    local byte = char:byte()
-    local length = 1
-    if byte >= 0xf0 then
-      length = 4
-    elseif byte >= 0xe0 then
-      length = 3
-    elseif byte >= 0xc0 then
-      length = 2
-    end
-
-    char = text:sub(index, index + length - 1)
-    table.insert(result, {
-      char = char,
-      codepoint = vim.fn.char2nr(char, true),
-      start_col = index,
-      end_col = index + length - 1,
-    })
-    index = index + length
-  end
-  return result
-end
-
 -- Determine if a code point is part of a "word" for word-context analysis.
 -- A code point is word-like if it maps to an ASCII word char via ambiguous table,
 -- or is itself an ASCII word char, or is a non-ASCII non-invisible character.
@@ -204,60 +226,64 @@ local function is_word_codepoint(codepoint, state)
   return is_ascii_word(codepoint) or (codepoint > 0x7f and not state.invisible[codepoint])
 end
 
--- Extract the word surrounding a given column position.
--- Mirrors VS Code's getWordAtText() usage in shouldHighlightNonBasicASCII.
-local function get_word_context(line, from_col, state)
-  local chars = iter_codepoints(line)
-  local char_index = nil
-  for index, char in ipairs(chars) do
-    if char.start_col <= from_col and from_col <= char.end_col then
-      char_index = index
-      break
-    end
-  end
-  if char_index == nil or not is_word_codepoint(chars[char_index].codepoint, state) then
-    return nil
-  end
-
-  local start_index = char_index
-  while start_index > 1 and is_word_codepoint(chars[start_index - 1].codepoint, state) do
-    start_index = start_index - 1
-  end
-
-  local end_index = char_index
-  while end_index < #chars and is_word_codepoint(chars[end_index + 1].codepoint, state) do
-    end_index = end_index + 1
-  end
-
-  local parts = {}
-  for index = start_index, end_index do
-    table.insert(parts, chars[index].char)
-  end
-  return table.concat(parts)
-end
-
 -- Determine whether to skip highlighting based on word context.
 -- This mirrors VS Code's logic: if the word contains no basic ASCII characters
 -- AND contains at least one non-confusable non-basic-ASCII character,
 -- the character is considered part of a "normal" non-ASCII word and is not highlighted.
 -- For example, Greek "λογος" won't highlight the omicron, but "xοx" will.
-local function should_skip_word_context(line, from_col, state)
-  local word = get_word_context(line, from_col, state)
-  if word == nil then
+local function should_skip_word_context(line, from_col, to_col, codepoint, state)
+  if not is_word_codepoint(codepoint, state) then
     return false
   end
 
-  local has_basic_ascii = false
-  local has_non_confusable_non_basic_ascii = false
-  for _, char in ipairs(iter_codepoints(word)) do
-    local codepoint = char.codepoint
-    has_basic_ascii = has_basic_ascii or is_basic_ascii(codepoint)
-    if not is_basic_ascii(codepoint) and state.ambiguous[codepoint] == nil and not state.invisible[codepoint] then
+  local has_basic_ascii = is_basic_ascii(codepoint)
+  if has_basic_ascii then
+    return false
+  end
+  local has_non_confusable_non_basic_ascii = state.ambiguous[codepoint] == nil and not state.invisible[codepoint]
+
+  -- Scan left from the matched character until the start of the surrounding word.
+  local index = from_col - 1
+  while index >= 1 do
+    while index > 1 do
+      local byte = line:byte(index)
+      if byte < 0x80 or byte >= 0xc0 then
+        break
+      end
+      index = index - 1
+    end
+
+    local cp = decode_utf8(line, index)
+    if cp == nil or not is_word_codepoint(cp, state) then
+      break
+    end
+    if is_basic_ascii(cp) then
+      return false
+    end
+    if state.ambiguous[cp] == nil and not state.invisible[cp] then
       has_non_confusable_non_basic_ascii = true
     end
+    index = index - 1
   end
 
-  return not has_basic_ascii and has_non_confusable_non_basic_ascii
+  -- Scan right from the matched character until the end of the surrounding word.
+  index = to_col + 1
+  local line_len = #line
+  while index <= line_len do
+    local cp, len = decode_utf8(line, index)
+    if cp == nil or not is_word_codepoint(cp, state) then
+      break
+    end
+    if is_basic_ascii(cp) then
+      return false
+    end
+    if state.ambiguous[cp] == nil and not state.invisible[cp] then
+      has_non_confusable_non_basic_ascii = true
+    end
+    index = index + len
+  end
+
+  return has_non_confusable_non_basic_ascii
 end
 
 -- Check if a position is inside a comment using Tree-sitter captures.
@@ -275,36 +301,61 @@ local function is_comment(bufnr, row, col)
   return false
 end
 
--- Build the internal state (ambiguous map, invisible set, allowed set, pattern list)
--- from the resolved options. This is called once per highlighter() invocation.
+-- Build the internal state (ambiguous map, invisible set, allowed set, target set,
+-- and compact Lua patterns) from the resolved options.
+-- Called once per highlighter() invocation.
 local function build_state(options)
   local ambiguous = options.ambiguous_characters and build_ambiguous_map(options.allowed_locales) or {}
   local invisible = options.invisible_characters and build_invisible_set() or {}
   local allowed = build_allowed_set(options.allowed_characters)
-  local patterns = {}
-  local seen = {}
+  local target = {}
+  local ascii_targets = {}
+  local has_multibyte = false
+
+  local function register_target(codepoint)
+    if target[codepoint] then
+      return
+    end
+    target[codepoint] = true
+    if codepoint < 0x80 then
+      table.insert(ascii_targets, codepoint)
+    else
+      has_multibyte = true
+    end
+  end
 
   for codepoint in pairs(invisible) do
     if not allowed[codepoint] and codepoint ~= 0x20 and codepoint ~= 0x0a and codepoint ~= 0x09 then
-      seen[codepoint] = true
+      register_target(codepoint)
     end
   end
   for codepoint in pairs(ambiguous) do
     if not allowed[codepoint] then
-      seen[codepoint] = true
+      register_target(codepoint)
     end
   end
 
-  local sorted = vim.tbl_keys(seen)
-  table.sort(sorted)
-  for _, codepoint in ipairs(sorted) do
-    table.insert(patterns, vim.fn.nr2char(codepoint, true))
+  -- Instead of passing thousands of single-character patterns to mini.hipatterns
+  -- (which schedules one full pass per pattern), match at most two compact Lua
+  -- patterns and filter candidates in O(1) via `target[codepoint]`.
+  local patterns = {}
+  if #ascii_targets > 0 then
+    table.sort(ascii_targets)
+    local class_parts = {}
+    for _, byte in ipairs(ascii_targets) do
+      table.insert(class_parts, escape_char_class_byte(byte))
+    end
+    table.insert(patterns, "[" .. table.concat(class_parts) .. "]")
+  end
+  if has_multibyte then
+    table.insert(patterns, "[\194-\244][\128-\191]+")
   end
 
   return {
     ambiguous = ambiguous,
     invisible = invisible,
     allowed = allowed,
+    target = target,
     patterns = patterns,
   }
 end
@@ -312,7 +363,7 @@ end
 -- Public API: returns a mini.hipatterns highlighter table.
 -- The group callback applies the same decision logic as VS Code's
 -- CodePointHighlighter.shouldHighlightNonBasicASCII():
---   1. Skip if code point is in allowed set.
+--   1. Decode matched UTF-8 character and skip immediately if not a target.
 --   2. Skip if inside a comment (when include_comments=false).
 --   3. Skip word-context heuristic (pure non-ASCII words).
 --   4. Highlight if invisible or ambiguous.
@@ -323,8 +374,8 @@ function M.highlighter(options)
   return {
     pattern = state.patterns,
     group = function(bufnr, match, match_data)
-      local codepoint = vim.fn.char2nr(match, true)
-      if state.allowed[codepoint] then
+      local codepoint, length = decode_utf8(match, 1)
+      if codepoint == nil or length ~= #match or not state.target[codepoint] then
         return nil
       end
 
@@ -332,17 +383,14 @@ function M.highlighter(options)
         return nil
       end
 
-      local line = vim.api.nvim_buf_get_lines(bufnr, match_data.line - 1, match_data.line, false)[1] or ""
-      if should_skip_word_context(line, match_data.from_col, state) then
-        return nil
+      if is_word_codepoint(codepoint, state) then
+        local line = vim.api.nvim_buf_get_lines(bufnr, match_data.line - 1, match_data.line, false)[1] or ""
+        if should_skip_word_context(line, match_data.from_col, match_data.to_col, codepoint, state) then
+          return nil
+        end
       end
 
-      if options.invisible_characters and state.invisible[codepoint] then
-        return "UnicodeHighlight"
-      end
-      if options.ambiguous_characters and state.ambiguous[codepoint] then
-        return "UnicodeHighlight"
-      end
+      return "UnicodeHighlight"
     end,
   }
 end
