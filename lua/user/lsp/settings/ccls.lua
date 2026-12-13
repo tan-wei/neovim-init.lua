@@ -47,7 +47,7 @@ local M = {
     sc.hoverProvider = false
     sc.codeActionProvider = false
     sc.definitionProvider = false
-    sc.referencesProvidor = false
+    sc.referencesProvider = false
   end,
   -- Suppress diagnostics, signature, and "not indexed" response errors from ccls.
   -- Wrap common request handlers to silently ignore -32600 ("not indexed") errors.
@@ -57,8 +57,11 @@ local M = {
         if err and err.code == -32600 then
           return -- silently ignore "not indexed"
         end
-        -- Fall through to default handler
-        return vim.lsp.handlers[method](err, result, ctx, config)
+        -- Fall through to default handler when still present in Neovim's global table
+        local default_handler = vim.lsp.handlers[method]
+        if default_handler then
+          return default_handler(err, result, ctx, config)
+        end
       end
     end
     return {
