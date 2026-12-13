@@ -3,6 +3,8 @@ local M = {}
 
 local cpp_clients = { clangd = true, ccls = true }
 local watchers = {}
+local client_watch_path = {}
+local cleanup_registered = false
 
 -- Prevent ccls restarts from leaving duplicate CodeLens virtual lines behind.
 local function clear_stale_codelens_namespaces(buffers)
@@ -320,25 +322,131 @@ local function ensure_command()
   end, { desc = "Show C/C++ compilation database status" })
 end
 
+local function close_watcher(path)
+  local watched = watchers[path]
+  if not watched then
+    return
+  end
+
+  watchers[path] = nil
+  if watched.debounce and not watched.debounce:is_closing() then
+    watched.debounce:stop()
+    watched.debounce:close()
+  end
+  if watched.poll and not watched.poll:is_closing() then
+    watched.poll:stop()
+    watched.poll:close()
+  end
+end
+
+local function prune_watcher_clients(path)
+  local watched = watchers[path]
+  if not watched then
+    return
+  end
+
+  for cid in pairs(watched.clients) do
+    local client = vim.lsp.get_client_by_id(cid)
+    if not client or client:is_stopped() then
+      watched.clients[cid] = nil
+      if client_watch_path[cid] == path then
+        client_watch_path[cid] = nil
+      end
+    end
+  end
+
+  if next(watched.clients) == nil then
+    close_watcher(path)
+  end
+end
+
+local function detach_client(client_id)
+  local path = client_watch_path[client_id]
+  if not path then
+    return
+  end
+
+  client_watch_path[client_id] = nil
+  local watched = watchers[path]
+  if watched then
+    watched.clients[client_id] = nil
+    prune_watcher_clients(path)
+  end
+end
+
+local function close_all_watchers()
+  for path in pairs(watchers) do
+    close_watcher(path)
+  end
+  client_watch_path = {}
+end
+
+local function ensure_cleanup_autocmds()
+  if cleanup_registered then
+    return
+  end
+  cleanup_registered = true
+
+  local group = vim.api.nvim_create_augroup("user-compile-commands-watchers", { clear = true })
+  vim.api.nvim_create_autocmd("LspDetach", {
+    group = group,
+    callback = function(args)
+      local client_id = args.data and args.data.client_id
+      if not client_id or not client_watch_path[client_id] then
+        return
+      end
+
+      local client = vim.lsp.get_client_by_id(client_id)
+      if not client or client:is_stopped() then
+        detach_client(client_id)
+        return
+      end
+
+      local buffers = vim.lsp.get_buffers_by_client_id(client_id)
+      if #buffers == 0 or (#buffers == 1 and buffers[1] == args.buf) then
+        detach_client(client_id)
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = group,
+    callback = close_all_watchers,
+  })
+end
+
 M.attach = function(client)
   if not cpp_clients[client.name] then
     return false
   end
 
   ensure_command()
+  ensure_cleanup_autocmds()
+
   local dir = client_compile_commands_dir(client)
   if not M.has_compile_commands(dir) then
     return false
   end
 
   local path = vim.uv.fs_realpath(dir .. "/compile_commands.json") or normalize_path(dir .. "/compile_commands.json")
+  local previous_path = client_watch_path[client.id]
+  if previous_path and previous_path ~= path then
+    detach_client(client.id)
+  end
+
   local watched = watchers[path]
   if watched then
+    watched.clients[client.id] = true
+    client_watch_path[client.id] = path
     return false
   end
 
   local poll = vim.uv.new_fs_poll()
-  watched = { poll = poll, debounce = vim.uv.new_timer() }
+  local debounce = vim.uv.new_timer()
+  watched = {
+    poll = poll,
+    debounce = debounce,
+    clients = { [client.id] = true },
+  }
   local ok = poll:start(
     path,
     1000,
@@ -357,10 +465,11 @@ M.attach = function(client)
   )
   if ok then
     watchers[path] = watched
+    client_watch_path[client.id] = path
     return true
   else
     poll:close()
-    watched.debounce:close()
+    debounce:close()
     return false
   end
 end
