@@ -7,7 +7,8 @@ local M = {
 M.config = function()
   require("toggleterm").setup {
     size = 20,
-    open_mapping = [[<c-\>]],
+    -- `<C-\>` is registered via `M.keys` (lua/user/keymap/lazy.lua) so lazy-loading
+    -- works on first press without colliding with `open_mapping`.
     hide_numbers = true,
     shade_filetypes = {},
     shade_terminals = true,
@@ -28,17 +29,20 @@ M.config = function()
     },
   }
 
-  function _G.set_terminal_keymaps()
-    local opts = { noremap = true }
-    vim.api.nvim_buf_set_keymap(0, "t", "<esc>", [[<C-\><C-n>]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "jk", [[<C-\><C-n>]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-h>", [[<C-\><C-n><C-W>h]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-j>", [[<C-\><C-n><C-W>j]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-k>", [[<C-\><C-n><C-W>k]], opts)
-    vim.api.nvim_buf_set_keymap(0, "t", "<C-l>", [[<C-\><C-n><C-W>l]], opts)
-  end
-
-  vim.cmd "autocmd! TermOpen term://* lua set_terminal_keymaps()"
+  local term_group = vim.api.nvim_create_augroup("user_toggleterm_keymaps", { clear = true })
+  vim.api.nvim_create_autocmd("TermOpen", {
+    group = term_group,
+    pattern = "term://*toggleterm#*",
+    callback = function(args)
+      local opts = { buffer = args.buf }
+      vim.keymap.set("t", "<esc>", [[<C-\><C-n>]], opts)
+      vim.keymap.set("t", "jk", [[<C-\><C-n>]], opts)
+      vim.keymap.set("t", "<C-h>", [[<C-\><C-n><C-W>h]], opts)
+      vim.keymap.set("t", "<C-j>", [[<C-\><C-n><C-W>j]], opts)
+      vim.keymap.set("t", "<C-k>", [[<C-\><C-n><C-W>k]], opts)
+      vim.keymap.set("t", "<C-l>", [[<C-\><C-n><C-W>l]], opts)
+    end,
+  })
 
   local Terminal = require("toggleterm.terminal").Terminal
   local lazygit = Terminal:new { cmd = "lazygit", hidden = true }
@@ -71,5 +75,7 @@ M.config = function()
     python:toggle()
   end
 end
+
+M.keys = require("user.keymap.registry").lazy_keys "toggleterm.nvim"
 
 return M

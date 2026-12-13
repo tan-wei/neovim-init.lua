@@ -273,7 +273,7 @@ Scope notes:
 | --- | --- | --- | --- | --- |
 | `n` | `<C-Up>`, `<C-Down>`, `<C-Left>`, `<C-Right>` | Resize splits | No | Repo-owned resize shortcuts |
 | `n` | `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Treewalker structural navigation | No | Uses nonstandard control slots for syntax-aware movement |
-| `all` | `<C-\\>` | Toggle floating terminal | No | Set by toggleterm `open_mapping` |
+| `n`, `i`, `t` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm |
 | `n` | `<C-w>z`, `<C-w>_`, `<C-w>\|`, `<C-w>=` | windows.nvim maximize / equalize helpers | Yes | Replaces core window commands with plugin implementations |
 | `n`, `v` | `<C-a>`, `<C-x>` | dial.nvim increment / decrement | Yes | Replaces core numeric increment / decrement with dial logic |
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |

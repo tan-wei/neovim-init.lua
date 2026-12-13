@@ -188,6 +188,23 @@ return {
       },
     },
   },
+  ["toggleterm.nvim"] = {
+    {
+      plugin = "toggleterm.nvim",
+      family = "plain",
+      maps = {
+        {
+          mode = { "n", "i", "t" },
+          lhs = "<C-\\>",
+          rhs = function()
+            local count = vim.v.count
+            vim.cmd(count > 0 and (count .. "ToggleTerm") or "ToggleTerm")
+          end,
+          desc = "Toggle floating terminal",
+        },
+      },
+    },
+  },
   ["windows.nvim"] = {
     {
       plugin = "windows.nvim",
