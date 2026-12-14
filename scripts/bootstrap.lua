@@ -137,115 +137,227 @@ local function should_ignore_smoke_errmsg(filetype, errmsg)
   return false
 end
 
-function M.treesitter_sync(timeout_ms)
-  -- Clean stale parsers/queries/parser-info before install() so removed
-  -- upstream languages never break :TSUpdate or waste time.
-  local clean_mod = dofile(vim.fs.joinpath(repo_root, "scripts", "treesitter_clean.lua"))
-  local clean_result, clean_err = clean_mod.clean()
-  if not clean_result then
-    error("Treesitter clean failed: " .. tostring(clean_err))
-  end
-  if #clean_result.errors > 0 then
-    clean_mod.print_summary(clean_result)
-    error("Treesitter clean encountered " .. tostring(#clean_result.errors) .. " error(s)")
-  end
-  if #clean_result.removed_languages > 0 or #clean_result.repaired_revisions > 0 then
-    clean_mod.print_summary(clean_result)
-  end
+local default_treesitter_timeout_ms = 900000
 
-  local ok = require("nvim-treesitter")
-    .install(treesitter_parsers, {
-      max_jobs = 8,
-      summary = true,
-      force = true,
-    })
-    :wait(timeout_ms or 300000)
-
+local function run_step(fn)
+  local ok, err = xpcall(fn, debug.traceback)
   if not ok then
-    error "nvim-treesitter update timed out or failed"
+    if #vim.api.nvim_list_uis() == 0 then
+      io.stderr:write(tostring(err) .. "\n")
+      os.exit(1)
+    end
+    error(err)
+  end
+end
+
+local function remove_path(path)
+  local stat = vim.uv.fs_lstat(path)
+  if not stat then
+    return
   end
 
-  -- nvim-treesitter's update() finishes before all parsers are actually
-  -- compiled. Poll get_installed() until every configured parser shows up.
-  local poll_timeout = (timeout_ms or 300000) / 1000
+  if stat.type == "link" then
+    if not vim.uv.fs_unlink(path) then
+      if not vim.uv.fs_rmdir(path) then
+        vim.fn.delete(path, "rf")
+      end
+    end
+    return
+  end
+
+  vim.fn.delete(path, "rf")
+end
+
+local function repair_treesitter_query_links()
+  local config = require "nvim-treesitter.config"
+  local install_mod = require "nvim-treesitter.install"
   local parsers_mod = require "nvim-treesitter.parsers"
-  local installable = {}
-  for _, p in ipairs(treesitter_parsers) do
-    local spec = parsers_mod[p]
-    if spec and spec.tier ~= 4 and spec.install_info then
-      table.insert(installable, p)
+  local queries_root = config.get_install_dir "queries"
+  if not queries_root or queries_root == "" then
+    return
+  end
+
+  vim.fn.mkdir(queries_root, "p")
+  local repaired = 0
+
+  for _, lang in ipairs(treesitter_parsers) do
+    local spec = parsers_mod[lang]
+    local repo = type(spec) == "table" and spec.install_info or nil
+    if type(spec) == "table" and spec.tier ~= 4 and not (repo and repo.queries) then
+      local query_src = install_mod.get_package_path("runtime", "queries", lang)
+      local src_stat = vim.uv.fs_stat(query_src)
+      if src_stat and src_stat.type == "directory" then
+        local query_dir = vim.fs.joinpath(queries_root, lang)
+        local lstat = vim.uv.fs_lstat(query_dir)
+        local valid = lstat ~= nil
+          and vim.uv.fs_stat(query_dir) ~= nil
+          and vim.uv.fs_realpath(query_dir) == vim.uv.fs_realpath(query_src)
+
+        if not valid then
+          remove_path(query_dir)
+          if vim.uv.fs_symlink(query_src, query_dir, { dir = true, junction = true }) then
+            repaired = repaired + 1
+          end
+        end
+      end
     end
   end
 
-  local waited = 0
-  while waited < poll_timeout do
-    local installed = require("nvim-treesitter").get_installed "parsers"
+  if repaired > 0 then
+    print(string.format("Repaired %d treesitter query link(s)", repaired))
+  end
+end
+
+function M.treesitter_sync(timeout_ms)
+  run_step(function()
+    local effective_timeout = timeout_ms
+      or tonumber(vim.env.BOOTSTRAP_TREESITTER_TIMEOUT_MS)
+      or default_treesitter_timeout_ms
+
+    -- Clean stale parsers/queries/parser-info before install() so removed
+    -- upstream languages never break :TSUpdate or waste time.
+    local clean_mod = dofile(vim.fs.joinpath(repo_root, "scripts", "treesitter_clean.lua"))
+    local clean_result, clean_err = clean_mod.clean()
+    if not clean_result then
+      error("Treesitter clean failed: " .. tostring(clean_err))
+    end
+    if #clean_result.errors > 0 then
+      clean_mod.print_summary(clean_result)
+      error("Treesitter clean encountered " .. tostring(#clean_result.errors) .. " error(s)")
+    end
+    if #clean_result.removed_languages > 0 or #clean_result.repaired_revisions > 0 then
+      clean_mod.print_summary(clean_result)
+    end
+
+    local ts = require "nvim-treesitter"
+    local parsers_mod = require "nvim-treesitter.parsers"
+    local installable = {}
+    for _, p in ipairs(treesitter_parsers) do
+      local spec = parsers_mod[p]
+      if spec and spec.tier ~= 4 and spec.install_info then
+        table.insert(installable, p)
+      end
+    end
+
+    if vim.env.BOOTSTRAP_FORCE_TREESITTER == "1" then
+      local ok = ts.install(treesitter_parsers, {
+        max_jobs = 8,
+        summary = true,
+        force = true,
+      }):wait(effective_timeout)
+      if not ok then
+        error "nvim-treesitter install timed out or failed"
+      end
+    else
+      local missing_parsers = list_missing(installable, ts.get_installed "parsers")
+      if #missing_parsers > 0 then
+        local ok_missing = ts.install(missing_parsers, {
+          max_jobs = 8,
+          summary = true,
+          force = true,
+        }):wait(effective_timeout)
+        if not ok_missing then
+          error "nvim-treesitter missing parser install timed out or failed"
+        end
+      end
+
+      local ok_install = ts.install(treesitter_parsers, {
+        max_jobs = 8,
+        summary = true,
+      }):wait(effective_timeout)
+      if not ok_install then
+        error "nvim-treesitter install timed out or failed"
+      end
+
+      local ok_update = ts.update(treesitter_parsers, {
+        max_jobs = 8,
+        summary = true,
+      }):wait(effective_timeout)
+      if not ok_update then
+        error "nvim-treesitter update timed out or failed"
+      end
+
+      repair_treesitter_query_links()
+    end
+
+    -- nvim-treesitter's update() finishes before all parsers are actually
+    -- compiled. Poll get_installed() until every configured parser shows up.
+    local poll_timeout = effective_timeout / 1000
+
+    local waited = 0
+    while waited < poll_timeout do
+      local installed = ts.get_installed "parsers"
+      local missing = list_missing(installable, installed)
+      if #missing == 0 then
+        if waited > 0 then
+          print(string.format("Waited %ds for all parsers to finish compiling", waited))
+        end
+
+        -- Run the audit inline within the same nvim process
+        print ""
+        local audit_ok, audit_mod = pcall(dofile, vim.fs.joinpath(repo_root, "scripts", "treesitter_audit.lua"))
+        if audit_ok and audit_mod.check then
+          audit_mod.check()
+        end
+        return
+      end
+      vim.wait(1000)
+      waited = waited + 1
+    end
+
+    -- Timeout: report which ones are still missing
+    local installed = ts.get_installed "parsers"
     local missing = list_missing(installable, installed)
-    if #missing == 0 then
-      if waited > 0 then
-        print(string.format("Waited %ds for all parsers to finish compiling", waited))
-      end
-
-      -- Run the audit inline within the same nvim process
-      print ""
-      local audit_ok, audit_mod = pcall(dofile, vim.fs.joinpath(repo_root, "scripts", "treesitter_audit.lua"))
-      if audit_ok and audit_mod.check then
-        audit_mod.check()
-      end
-      return
-    end
-    vim.wait(1000)
-    waited = waited + 1
-  end
-
-  -- Timeout: report which ones are still missing
-  local installed = require("nvim-treesitter").get_installed "parsers"
-  local missing = list_missing(installable, installed)
-  error("Missing treesitter parsers after waiting: " .. table.concat(missing, ", "))
+    error("Missing treesitter parsers after waiting: " .. table.concat(missing, ", "))
+  end)
 end
 
 function M.mason_sync()
-  local installer = require "mason-tool-installer"
-  installer.setup {
-    ensure_installed = mason_ensure_installed(),
-    auto_update = false,
-    run_on_start = false,
-    start_delay = 0,
-    debounce_hours = nil,
-  }
+  run_step(function()
+    local installer = require "mason-tool-installer"
+    installer.setup {
+      ensure_installed = mason_ensure_installed(),
+      auto_update = false,
+      run_on_start = false,
+      start_delay = 0,
+      debounce_hours = nil,
+    }
 
-  refresh_mason_registry()
-  vim.cmd "MasonToolsInstallSync"
+    refresh_mason_registry()
+    vim.cmd "MasonToolsInstallSync"
 
-  local registry = require "mason-registry"
-  local missing = {}
-  for _, package in ipairs(resolved_mason_package_names()) do
-    if not registry.is_installed(package) then
-      table.insert(missing, package)
+    local registry = require "mason-registry"
+    local missing = {}
+    for _, package in ipairs(resolved_mason_package_names()) do
+      if not registry.is_installed(package) then
+        table.insert(missing, package)
+      end
     end
-  end
 
-  table.sort(missing)
-  if #missing > 0 then
-    error("Missing Mason packages: " .. table.concat(missing, ", "))
-  end
+    table.sort(missing)
+    if #missing > 0 then
+      error("Missing Mason packages: " .. table.concat(missing, ", "))
+    end
+  end)
 end
 
 function M.startup_smoke()
-  for _, case in ipairs(smoke_cases()) do
-    vim.v.errmsg = ""
-    vim.cmd("silent edit " .. vim.fn.fnameescape(case.path))
-    vim.wait(case.wait_ms or 500, function()
-      return false
-    end, 50)
+  run_step(function()
+    for _, case in ipairs(smoke_cases()) do
+      vim.v.errmsg = ""
+      vim.cmd("silent edit " .. vim.fn.fnameescape(case.path))
+      vim.wait(case.wait_ms or 500, function()
+        return false
+      end, 50)
 
-    local errmsg = vim.v.errmsg
-    if errmsg ~= "" and not should_ignore_smoke_errmsg(vim.bo.filetype, errmsg) then
-      error(case.path .. ": " .. errmsg)
+      local errmsg = vim.v.errmsg
+      if errmsg ~= "" and not should_ignore_smoke_errmsg(vim.bo.filetype, errmsg) then
+        error(case.path .. ": " .. errmsg)
+      end
     end
-  end
 
-  vim.v.errmsg = ""
+    vim.v.errmsg = ""
+  end)
 end
 
 return M
