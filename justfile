@@ -43,12 +43,12 @@ keymap-audit-check:
 		+qa!
 
 keymap-docs:
-	@nvim --headless \
+	@nvim --headless -u NONE -i NONE \
 		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_docs.lua', ':p'))" \
 		+qa!
 
 keymap-docs-check:
-	@KEYMAP_DOCS_FAIL_ON_MISSING=1 nvim --headless \
+	@KEYMAP_DOCS_FAIL_ON_MISSING=1 nvim --headless -u NONE -i NONE \
 		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_docs.lua', ':p'))" \
 		+qa!
 
