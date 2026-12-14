@@ -156,10 +156,7 @@ return {
           lhs = "K",
           rhs = peek_fold_or_hover,
           desc = "UFO: Peek folded lines or hover",
-          conflict = {
-            builtin = builtin.get("n", "K"),
-            note = "Shadowed by the LSP buffer-local K after attach",
-          },
+          conflict = { builtin = builtin.get("n", "K") },
         },
       },
     },

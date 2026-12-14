@@ -57,19 +57,6 @@ return {
         },
         {
           mode = "n",
-          lhs = "K",
-          rhs = function()
-            vim.lsp.buf.hover { border = "rounded" }
-          end,
-          desc = "LSP: Hover",
-          opts = silent_opts,
-          conflict = {
-            builtin = builtin.get("n", "K"),
-            note = "Shadows the global nvim-ufo K in LSP-attached buffers",
-          },
-        },
-        {
-          mode = "n",
           lhs = "gI",
           rhs = function()
             vim.lsp.buf.implementation()

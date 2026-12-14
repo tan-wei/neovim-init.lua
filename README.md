@@ -319,7 +319,7 @@ Scope notes:
 | --- | --- | --- | --- | --- |
 | `n` | `zR`, `zM`, `zr`, `zm` | ufo fold open / close helpers | Yes | Replaces core fold controls with ufo implementations |
 | `n` | `zC` | fold-cycle `close_all()` | Yes | Replaces core recursive fold close |
-| `n` | `K` | Peek folded lines, else hover | Yes | Replaces core `keywordprg` / help behavior; also shadowed by LSP buffer-local `K` |
+| `n` | `K` | Peek folded lines, else hover | Yes | Replaces core `keywordprg` / help behavior |
 | `n` | `<Tab>`, `<S-Tab>` | fold-cycle open / close | Yes for `<Tab>` | `<Tab>` replaces jump-list forward (`<C-i>` equivalent); `<S-Tab>` is a repo-owned slot |
 
 ### `[` / `]` / operator families
@@ -406,8 +406,6 @@ Scope notes:
 | Scope | Key | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
 | CSV/TSV buffer | `<leader>ta`, `<leader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
-| LSP-attached buffer | `K` | Pure LSP hover | Yes | Buffer-local registry entry in [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua), applied from [lua/user/lsp/handlers.lua](lua/user/lsp/handlers.lua) and shadowing the global ufo `K` |
-| Non-LSP buffer | `K` | Peek folded lines, else hover | Yes | Global lazy-registry entry from [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local helpers from [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
@@ -415,7 +413,6 @@ Scope notes:
 
 ### Known drift and conditional precedence
 
-- Global `K` from [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) is shadowed by buffer-local LSP `K` from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua), so fold-preview-on-`K` disappears after LSP attach.
 - `<leader>d` is both a standalone Dropbar action and the parent prefix for DAP leaf keys.
 - `<leader>w` mixes workspace/session actions with MoveWord (`wf`, `wb`), so the namespace is not semantically pure.
 
