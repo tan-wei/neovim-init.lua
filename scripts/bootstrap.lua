@@ -53,20 +53,18 @@ local function mason_ensure_installed()
   return ensure_installed
 end
 
-local function resolved_mason_package_names()
-  local resolved = {}
-  local seen = {}
-
-  for _, package in ipairs(mason_ensure_installed()) do
-    local mapped = map_mason_name(package)
-    if not seen[mapped] then
-      seen[mapped] = true
-      table.insert(resolved, mapped)
-    end
+local function is_mason_platform_unsupported(pkg)
+  local ok_compiler, compiler = pcall(require, "mason-core.installer.compiler")
+  if ok_compiler and type(compiler.parse) == "function" then
+    local parsed = compiler.parse(pkg.spec, {})
+    return parsed:is_failure() and parsed:err_or_nil() == "PLATFORM_UNSUPPORTED"
   end
 
-  table.sort(resolved)
-  return resolved
+  if type(pkg.is_installable) == "function" then
+    return not pkg:is_installable()
+  end
+
+  return false
 end
 
 local function refresh_mason_registry()
@@ -314,21 +312,50 @@ end
 
 function M.mason_sync()
   run_step(function()
+    refresh_mason_registry()
+
+    local registry = require "mason-registry"
+    local installable_ensure = {}
+    local expected_packages = {}
+    local unsupported_packages = {}
+    local seen_expected = {}
+    local seen_unsupported = {}
+
+    for _, item in ipairs(mason_ensure_installed()) do
+      local mapped = map_mason_name(item)
+      local ok_pkg, pkg = pcall(registry.get_package, mapped)
+      if ok_pkg and pkg and is_mason_platform_unsupported(pkg) then
+        if not seen_unsupported[mapped] then
+          seen_unsupported[mapped] = true
+          table.insert(unsupported_packages, mapped)
+        end
+      else
+        table.insert(installable_ensure, item)
+        if not seen_expected[mapped] then
+          seen_expected[mapped] = true
+          table.insert(expected_packages, mapped)
+        end
+      end
+    end
+
+    if #unsupported_packages > 0 then
+      table.sort(unsupported_packages)
+      print("Skipping Mason packages unsupported on this platform: " .. table.concat(unsupported_packages, ", "))
+    end
+
     local installer = require "mason-tool-installer"
     installer.setup {
-      ensure_installed = mason_ensure_installed(),
+      ensure_installed = installable_ensure,
       auto_update = false,
       run_on_start = false,
       start_delay = 0,
       debounce_hours = nil,
     }
 
-    refresh_mason_registry()
     vim.cmd "MasonToolsInstallSync"
 
-    local registry = require "mason-registry"
     local missing = {}
-    for _, package in ipairs(resolved_mason_package_names()) do
+    for _, package in ipairs(expected_packages) do
       if not registry.is_installed(package) then
         table.insert(missing, package)
       end
