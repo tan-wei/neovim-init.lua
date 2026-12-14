@@ -22,19 +22,25 @@ M.is_gui_client = function()
 end
 
 M.is_kitty = function()
-  return vim.env.TERM == "kitty" or vim.env.TERM == "xterm-kitty"
+  return vim.env.TERM == "kitty"
+    or vim.env.TERM == "xterm-kitty"
+    or vim.env.KITTY_WINDOW_ID ~= nil
+    or vim.env.KITTY_PID ~= nil
 end
 
 M.is_wezterm = function()
   return vim.env.TERM == "wezterm"
+    or vim.env.TERM_PROGRAM == "WezTerm"
+    or vim.env.WEZTERM_EXECUTABLE ~= nil
+    or vim.env.WEZTERM_PANE ~= nil
 end
 
 M.is_ghostty = function()
-  return vim.env.TERM == "xterm-ghostty"
+  return vim.env.TERM == "xterm-ghostty" or vim.env.TERM_PROGRAM == "ghostty" or vim.env.GHOSTTY_RESOURCES_DIR ~= nil
 end
 
 M.is_alacritty = function()
-  return vim.env.TERM == "alacritty"
+  return vim.env.TERM == "alacritty" or vim.env.ALACRITTY_WINDOW_ID ~= nil or vim.env.ALACRITTY_SOCKET ~= nil
 end
 
 M.is_windows_terminal = function()

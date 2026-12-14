@@ -2,7 +2,10 @@
 local M = {
   "sphamba/smear-cursor.nvim",
   event = "VeryLazy",
-  cond = require("util.client").is_cui_client() and not require("util.client").is_kitty(),
+  cond = function()
+    local client = require "util.client"
+    return client.is_cui_client() and not client.is_kitty()
+  end,
 }
 
 M.opts = {
