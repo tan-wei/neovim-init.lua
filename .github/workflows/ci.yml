@@ -229,7 +229,7 @@ jobs:
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache compiled native plugins
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
@@ -262,7 +262,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache Tree-sitter parsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
           key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
@@ -425,7 +425,7 @@ jobs:
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache compiled native plugins
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
@@ -458,7 +458,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache Tree-sitter parsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
           key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
@@ -816,7 +816,7 @@ jobs:
 
       - name: 💾 Cache compiled native plugins (Unix)
         if: runner.os != 'Windows'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
@@ -849,7 +849,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache Tree-sitter parsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
           key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
