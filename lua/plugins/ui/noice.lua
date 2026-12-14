@@ -30,16 +30,13 @@ local M = {
           end
         end
 
-        local function setup_notify()
-          require("notify").setup {
-            background_colour = normal_background_colour(),
-          }
-          link_notify_highlights()
-        end
-
-        setup_notify()
+        require("notify").setup {
+          background_colour = normal_background_colour,
+        }
+        link_notify_highlights()
         vim.api.nvim_create_autocmd("ColorScheme", {
-          callback = setup_notify,
+          group = vim.api.nvim_create_augroup("UserNotifyHighlights", { clear = true }),
+          callback = link_notify_highlights,
         })
       end,
     },
