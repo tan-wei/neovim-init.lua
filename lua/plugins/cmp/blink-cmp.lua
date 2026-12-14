@@ -439,6 +439,9 @@ M.config = function()
 
     signature = {
       enabled = true,
+      window = {
+        border = "rounded",
+      },
     },
 
     -- Sources configuration

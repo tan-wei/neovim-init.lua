@@ -1,6 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "ray-x/lsp_signature.nvim",
+  enabled = function()
+    return vim.g.completion_engine ~= "blink"
+  end,
   event = "VeryLazy",
 }
 

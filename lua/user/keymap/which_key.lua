@@ -310,7 +310,18 @@ function M.entries()
     { "<leader>lo", "<cmd>Outline<cr>", desc = "Toggle outline", mode = "n" },
     { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "Quickfix", mode = "n" },
     { "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "Rename", mode = "n" },
-    { "<leader>ls", "<cmd>lua require('lsp_signature').toggle_float_win()<cr>", desc = "toggle Signature", mode = "n" },
+    {
+      "<leader>ls",
+      function()
+        if vim.g.completion_engine == "blink" then
+          vim.lsp.buf.signature_help { border = "rounded" }
+        else
+          require("lsp_signature").toggle_float_win()
+        end
+      end,
+      desc = "toggle Signature",
+      mode = "n",
+    },
     { "<leader>lS", "<cmd>FzfLua lsp_live_workspace_symbols<cr>", desc = "workspace Symbols", mode = "n" },
 
     -- M --
