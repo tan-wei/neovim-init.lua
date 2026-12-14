@@ -20,16 +20,18 @@ M.init = function()
     "fugitive",
     "neogit",
     "undotree",
+    "atone",
+    "diff",
     "trouble",
     "fzf",
     "fzflua_backdrop",
-    "dapui_breakpoint",
+    "dapui_breakpoints",
     "dapui_stacks",
     "dapui_scopes",
     "dapui_console",
     "dapui_watches",
   }
-  local ignore_buftypes = { "nofile", "prompt", "popup" }
+  local ignore_buftypes = { "nofile", "prompt", "popup", "quickfix" }
 
   local augroup = vim.api.nvim_create_augroup("FocusDisable", { clear = true })
 
@@ -66,9 +68,6 @@ M.config = function()
         enable = true,
       },
       signcolumn = false,
-    },
-    autoresize = {
-      height_quickfix = 30,
     },
   }
 end

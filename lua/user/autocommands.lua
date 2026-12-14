@@ -125,14 +125,6 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-vim.api.nvim_create_autocmd("VimResized", {
-  group = augroup "auto_resize",
-  desc = "Equalize split sizes after resizing Neovim",
-  callback = function()
-    vim.cmd "tabdo wincmd ="
-  end,
-})
-
 vim.api.nvim_create_autocmd("User", {
   group = augroup "alpha",
   pattern = "AlphaReady",

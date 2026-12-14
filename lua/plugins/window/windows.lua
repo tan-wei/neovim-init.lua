@@ -30,6 +30,7 @@ M.config = function()
       },
       filetype = {
         "NvimTree",
+        "Outline",
         "neo-tree",
         "atone",
         "undotree",
