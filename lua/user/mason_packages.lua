@@ -1,18 +1,48 @@
+local function is_windows_arm64()
+  if not require("util.os").is_windows() then
+    return false
+  end
+  local uname = vim.uv.os_uname()
+  local machine = (uname and uname.machine or ""):lower()
+  return machine:find("arm64", 1, true) ~= nil or machine:find("aarch64", 1, true) ~= nil
+end
+
+local windows_arm64 = is_windows_arm64()
+
+local lsp_servers = {
+  "clangd",
+  "jsonls",
+  "just",
+  "ltex_plus",
+  "lua_ls",
+  "marksman",
+  "neocmake",
+  "pyright",
+  "rust_analyzer",
+  "tombi",
+  "yamlls",
+}
+-- solargraph depends on nokogiri, which has no aarch64-mingw-ucrt binary gem
+-- and fails building bundled libxml2 via libtool on native Windows arm64.
+if not windows_arm64 then
+  table.insert(lsp_servers, "solargraph")
+end
+
+local dap_adapters = {
+  "bash",
+  "codelldb",
+  "cppdbg",
+  "js",
+  "python",
+}
+-- Upstream go-delve/delve blocks windows/arm64 in support_sentinel_windows.go
+-- unless built with experimental -tags exp.winarm64 (not supported by Mason).
+if not windows_arm64 then
+  table.insert(dap_adapters, "delve")
+end
+
 local M = {
-  lsp_servers = {
-    "clangd",
-    "jsonls",
-    "just",
-    "ltex_plus",
-    "lua_ls",
-    "marksman",
-    "neocmake",
-    "pyright",
-    "rust_analyzer",
-    "solargraph",
-    "tombi",
-    "yamlls",
-  },
+  lsp_servers = lsp_servers,
   tools = {
     "ast_grep",
     "black",
@@ -29,14 +59,7 @@ local M = {
     "shfmt",
     "taplo",
   },
-  dap_adapters = {
-    "bash",
-    "codelldb",
-    "cppdbg",
-    "delve",
-    "js",
-    "python",
-  },
+  dap_adapters = dap_adapters,
 }
 
 local function map_mason_name(name)
