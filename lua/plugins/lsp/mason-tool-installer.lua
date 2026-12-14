@@ -9,8 +9,9 @@ M.config = function()
     return
   end
 
+  local mason_packages = require "user.mason_packages"
   require("mason-tool-installer").setup {
-    ensure_installed = require("user.mason_packages").tools,
+    ensure_installed = mason_packages.filter_supported(mason_packages.tools),
     auto_update = true,
     start_delay = 3000,
     debounce_hours = 5,

@@ -9,7 +9,8 @@ local M = {
 
 M.config = function()
   local skip_automatic_install = vim.g.bootstrap_skip_mason_automatic_install
-  local ensure_installed_servers = require("user.mason_packages").lsp_servers
+  local mason_packages = require "user.mason_packages"
+  local ensure_installed_servers = mason_packages.filter_supported(mason_packages.lsp_servers)
 
   local settings = {
     ui = {

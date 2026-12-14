@@ -12,8 +12,9 @@ M.config = function()
     return
   end
 
+  local mason_packages = require "user.mason_packages"
   require("mason-nvim-dap").setup {
-    ensure_installed = require("user.mason_packages").dap_adapters,
+    ensure_installed = mason_packages.filter_supported(mason_packages.dap_adapters),
   }
 end
 

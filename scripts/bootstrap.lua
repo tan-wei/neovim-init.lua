@@ -30,22 +30,6 @@ local function list_missing(expected, actual)
   return missing
 end
 
-local function map_mason_name(name)
-  local ok_mlsp, mlsp = pcall(require, "mason-lspconfig")
-  if ok_mlsp then
-    local mappings = mlsp.get_mappings()
-    local lspconfig_to_package = mappings.lspconfig_to_package or mappings.lspconfig_to_mason or {}
-    name = lspconfig_to_package[name] or name
-  end
-
-  local ok_mdap, mdap = pcall(require, "mason-nvim-dap.mappings.source")
-  if ok_mdap then
-    name = mdap.nvim_dap_to_package[name] or name
-  end
-
-  return name
-end
-
 local function mason_ensure_installed()
   local ensure_installed = vim.deepcopy(mason_packages.lsp_servers)
   vim.list_extend(ensure_installed, mason_packages.tools)
@@ -53,18 +37,26 @@ local function mason_ensure_installed()
   return ensure_installed
 end
 
-local function is_mason_platform_unsupported(pkg)
-  local ok_compiler, compiler = pcall(require, "mason-core.installer.compiler")
-  if ok_compiler and type(compiler.parse) == "function" then
-    local parsed = compiler.parse(pkg.spec, {})
-    return parsed:is_failure() and parsed:err_or_nil() == "PLATFORM_UNSUPPORTED"
+local function dump_mason_install_failure(handle, err)
+  local pkg_name = handle and handle.package and handle.package.name or "<unknown>"
+  io.stderr:write(string.format("\n--- Mason install failed: %s ---\n", pkg_name))
+  if err ~= nil then
+    io.stderr:write("Error: " .. tostring(err) .. "\n")
   end
 
-  if type(pkg.is_installable) == "function" then
-    return not pkg:is_installable()
+  local buffers = handle and handle.stdio_sink and handle.stdio_sink.buffers or nil
+  if buffers then
+    local stderr = table.concat(buffers.stderr or {})
+    if stderr ~= "" then
+      io.stderr:write("stderr:\n" .. stderr .. "\n")
+    end
+    local stdout = table.concat(buffers.stdout or {})
+    if stdout ~= "" then
+      io.stderr:write("stdout:\n" .. stdout .. "\n")
+    end
   end
-
-  return false
+  io.stderr:write(string.format("--- End Mason failure: %s ---\n", pkg_name))
+  io.stderr:flush()
 end
 
 local function refresh_mason_registry()
@@ -315,33 +307,20 @@ function M.mason_sync()
     refresh_mason_registry()
 
     local registry = require "mason-registry"
-    local installable_ensure = {}
-    local expected_packages = {}
-    local unsupported_packages = {}
-    local seen_expected = {}
-    local seen_unsupported = {}
-
-    for _, item in ipairs(mason_ensure_installed()) do
-      local mapped = map_mason_name(item)
-      local ok_pkg, pkg = pcall(registry.get_package, mapped)
-      if ok_pkg and pkg and is_mason_platform_unsupported(pkg) then
-        if not seen_unsupported[mapped] then
-          seen_unsupported[mapped] = true
-          table.insert(unsupported_packages, mapped)
-        end
-      else
-        table.insert(installable_ensure, item)
-        if not seen_expected[mapped] then
-          seen_expected[mapped] = true
-          table.insert(expected_packages, mapped)
-        end
-      end
-    end
+    local installable_ensure, unsupported_packages, expected_packages =
+      mason_packages.filter_supported(mason_ensure_installed())
 
     if #unsupported_packages > 0 then
-      table.sort(unsupported_packages)
       print("Skipping Mason packages unsupported on this platform: " .. table.concat(unsupported_packages, ", "))
     end
+
+    registry:on("package:install:handle", function(handle)
+      if handle and handle.package then
+        handle.package:once("install:failed", function(err)
+          dump_mason_install_failure(handle, err)
+        end)
+      end
+    end)
 
     local installer = require "mason-tool-installer"
     installer.setup {
