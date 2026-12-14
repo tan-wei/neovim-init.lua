@@ -24,7 +24,7 @@ M.config = function()
     "undotree",
     "alpha",
     "trouble",
-    "dapui_breakpoint",
+    "dapui_breakpoints",
     "dapui_stacks",
     "dapui_scopes",
     "dapui_console",
@@ -60,7 +60,7 @@ M.config = function()
         link = "DiagnosticUnnecessary",
       },
     },
-    hl_priority = 10000,
+    hl_priority = 115,
     excluded_argnames = {
       declarations = {},
       usages = {
