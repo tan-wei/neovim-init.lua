@@ -209,7 +209,7 @@ return {
       {
         mode = "n",
         lhs = "[g",
-        rhs = "<cmd>lua require 'gitsigns'.prev_hunk()<cr>",
+        rhs = "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>",
         opts = default_opts,
         symbol = {
           family = "bracket",
@@ -223,7 +223,7 @@ return {
       {
         mode = "n",
         lhs = "]g",
-        rhs = "<cmd>lua require 'gitsigns'.next_hunk()<cr>",
+        rhs = "<cmd>lua require('gitsigns').nav_hunk('next')<cr>",
         opts = default_opts,
         symbol = {
           family = "bracket",
