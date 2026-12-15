@@ -1,6 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "tiagovla/scope.nvim",
+  event = "VeryLazy",
   cmd = { "ScopeLoadState", "ScopeSaveState" },
 }
 
