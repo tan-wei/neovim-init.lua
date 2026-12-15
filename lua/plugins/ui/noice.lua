@@ -45,6 +45,8 @@ local M = {
 }
 
 M.config = function()
+  local use_cmp = require("user.config").completion_engine == "cmp"
+
   require("noice").setup {
     lsp = {
       progress = {
@@ -53,7 +55,7 @@ M.config = function()
       override = {
         ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
         ["vim.lsp.util.stylize_markdown"] = true,
-        ["cmp.entry.get_documentation"] = true,
+        ["cmp.entry.get_documentation"] = use_cmp,
       },
       signature = {
         enabled = false,
@@ -65,7 +67,9 @@ M.config = function()
           event = { "msg_show", "notify" },
           cond = function(message)
             local content = message:content()
-            return content:find("UnhandledPromiseRejection", 1, true) and content:find("not indexed", 1, true)
+            return type(content) == "string"
+              and content:find("UnhandledPromiseRejection", 1, true) ~= nil
+              and content:find("not indexed", 1, true) ~= nil
           end,
         },
         opts = { skip = true },
@@ -82,7 +86,7 @@ M.config = function()
       bottom_search = true,
       command_palette = true,
       long_message_to_split = true,
-      inc_rename = true,
+      inc_rename = false,
       lsp_doc_border = false,
     },
   }
