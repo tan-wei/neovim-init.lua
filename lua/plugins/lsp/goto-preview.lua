@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "rmagatti/goto-preview",
-  event = "VeryLazy",
+  lazy = true,
 }
 
 M.config = function()
