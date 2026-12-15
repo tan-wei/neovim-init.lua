@@ -16,8 +16,8 @@ M.opts = {
   mappings = {
     operator = "go",
     textobject = {
-      inner = "io",
-      around = "ao",
+      inner = "iO",
+      around = "aO",
     },
     motion = false,
   },
