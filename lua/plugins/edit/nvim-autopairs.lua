@@ -434,7 +434,7 @@ M.config = function()
       "undotree",
       "alpha",
       "trouble",
-      "dapui_breakpoint",
+      "dapui_breakpoints",
       "dapui_stacks",
       "dapui_scopes",
       "dapui_console",

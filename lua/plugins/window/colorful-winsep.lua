@@ -144,7 +144,7 @@ M.opts = {
     "atone",
     "undotree",
     "fzflua_backdrop",
-    "dapui_breakpoint",
+    "dapui_breakpoints",
     "dapui_stacks",
     "dapui_scopes",
     "dapui_console",

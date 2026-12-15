@@ -23,7 +23,7 @@ M.opts = {
     "trouble",
     "fzf",
     "fzflua_backdrop",
-    "dapui_breakpoint",
+    "dapui_breakpoints",
     "dapui_stacks",
     "dapui_scopes",
     "dapui_console",
