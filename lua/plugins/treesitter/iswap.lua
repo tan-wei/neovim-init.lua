@@ -4,7 +4,24 @@ local M = {
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
   },
-  event = "VeryLazy",
+  cmd = {
+    "ISwap",
+    "ISwapWith",
+    "ISwapWithRight",
+    "ISwapWithLeft",
+    "IMove",
+    "IMoveWith",
+    "IMoveWithRight",
+    "IMoveWithLeft",
+    "ISwapNode",
+    "ISwapNodeWith",
+    "ISwapNodeWithRight",
+    "ISwapNodeWithLeft",
+    "IMoveNode",
+    "IMoveNodeWith",
+    "IMoveNodeWithRight",
+    "IMoveNodeWithLeft",
+  },
 }
 
 M.config = function()
