@@ -381,7 +381,7 @@ Scope notes:
 | `<leader>g` | `gB`, `gb`, `gc`, `gd`, `gl`, `gj`, `gk`, `gp`, `gr`, `gR`, `gs`, `gu`, `go`, `gv` | Git blame, branches, commits, diff, LazyGit, hunk operations, status, VGit previews | No | Git namespace; `gv` opens the VGit group |
 | `<leader>gv` | `gvd`, `gvf`, `gvb`, `gvh`, `gvl`, `gvc`, `gvs` | VGit project/file diff, blame, file history, commit log/overview, stashes | No | Read-only view entry points; staging/resetting stays with Gitsigns |
 | `<leader>h` | `h` | Clear search highlight | No | Standalone action |
-| `<leader>H` | `H` | Clear search highlight and export last search to quickfix | No | Standalone action |
+| `<leader>H` | `Hs`, `He`, `Hc`, `Hl`, `Hf`, `Hn`, `Hp`, `H]`, `H[`, `H}`, `H{`, `Hq` | vim-highlighter word/selection/position highlights, pattern/color/nearest jumps, and search-to-quickfix export (`Hq`) | No | Highlight namespace; prefix `Hs` with a count to pick a specific color slot |
 | `<leader>j` | `jj`, `jk`, `jcj`, `jck`, `jgj`, `jgk`, `jhj`, `jhk`, `jqj`, `jqk`, `jv`, `jl` | Portal jumplist / changelist / grapple / harpoon / quickfix jumps, mini.jump2d visible word / line | No | Jump namespace; `jv` / `jl` from mini.jump2d |
 | `<leader>L` | `Ld`, `Lr` | Linediff and reset | No | Line-diff namespace |
 | `<leader>l` | `la`, `ld`, `lD`, `lf`, `lF`, `lh`, `li`, `lI`, `lj`, `lk`, `ll`, `lo`, `lq`, `lr`, `ls`, `lS` | LSP code actions, diagnostics, symbols, format, hover, rename, signature, outline | No | LSP namespace |

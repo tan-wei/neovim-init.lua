@@ -23,6 +23,42 @@ local function portal_jump(builtin_name, forward)
   end
 end
 
+local function load_vim_highlighter()
+  require("lazy").load { plugins = { "vim-highlighter" } }
+end
+
+local function highlighter_cmd(cmd)
+  return function()
+    local count = vim.v.count
+    load_vim_highlighter()
+    if vim.fn["highlighter#Command"](cmd, count) ~= 0 then
+      vim.cmd.nohlsearch()
+    end
+  end
+end
+
+local function highlighter_visual_cmd(cmd)
+  return function()
+    local count = vim.v.count
+    vim.api.nvim_feedkeys(vim.keycode "<Esc>", "nx", false)
+    load_vim_highlighter()
+    if vim.fn["highlighter#Command"](cmd, count) ~= 0 then
+      vim.cmd.nohlsearch()
+    end
+  end
+end
+
+local function highlighter_find(arg)
+  return function()
+    if arg == "/x" then
+      vim.api.nvim_feedkeys(vim.keycode "<Esc>", "nx", false)
+    end
+    load_vim_highlighter()
+    local cmd = vim.fn["highlighter#Find"](arg)
+    vim.api.nvim_feedkeys(":" .. cmd, "n", false)
+  end
+end
+
 function M.entries()
   -- Keep leader families grouped by letter so available slots stay obvious.
   return {
@@ -232,8 +268,24 @@ function M.entries()
     { "<leader>gvs", "<cmd>VGit project_stash_preview<cr>", desc = "Stashes", mode = "n" },
 
     -- H --
+    { "<leader>H", group = "highlight", mode = { "n", "x" } },
+    { "<leader>Hs", highlighter_cmd "+", desc = "Highlight word (count = color)", mode = "n" },
+    { "<leader>Hs", highlighter_visual_cmd "+x", desc = "Highlight selection (count = color)", mode = "x" },
+    { "<leader>He", highlighter_cmd "-", desc = "Erase word highlight / one-time", mode = "n" },
+    { "<leader>He", highlighter_visual_cmd "-x", desc = "Erase selection highlight / one-time", mode = "x" },
+    { "<leader>Hc", highlighter_cmd "clear", desc = "Clear all highlights", mode = "n" },
+    { "<leader>Hl", highlighter_cmd "+%", desc = "Highlight line position", mode = "n" },
+    { "<leader>Hl", highlighter_visual_cmd "+x%", desc = "Highlight selection position", mode = "x" },
+    { "<leader>Hf", highlighter_find "/", desc = "Find highlighted pattern", mode = "n" },
+    { "<leader>Hf", highlighter_find "/x", desc = "Find selected pattern", mode = "x" },
+    { "<leader>Hn", highlighter_cmd ">", desc = "Next same-pattern highlight", mode = "n" },
+    { "<leader>Hp", highlighter_cmd "<", desc = "Prev same-pattern highlight", mode = "n" },
+    { "<leader>H]", highlighter_cmd "]", desc = "Next same-color highlight", mode = "n" },
+    { "<leader>H[", highlighter_cmd "[", desc = "Prev same-color highlight", mode = "n" },
+    { "<leader>H}", highlighter_cmd "}", desc = "Next nearest highlight", mode = "n" },
+    { "<leader>H{", highlighter_cmd "{", desc = "Prev nearest highlight", mode = "n" },
     {
-      "<leader>H",
+      "<leader>Hq",
       function()
         vim.schedule(function()
           if require("hlslens").exportLastSearchToQuickfix() then
@@ -242,7 +294,7 @@ function M.entries()
         end)
         vim.cmd.nohlsearch()
       end,
-      desc = "no Highlight search and export to quickfix",
+      desc = "Clear search & export to quickfix",
       mode = "n",
     },
 
