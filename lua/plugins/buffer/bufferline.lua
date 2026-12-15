@@ -24,9 +24,9 @@ M.config = function()
       return str
     end
 
-    -- pathshorten(path, 1) keeps the last component and reduces every other
-    -- directory to its first character, e.g. /home/u/p/foo/bar -> ~/u/p/f/bar
-    str = vim.fn.pathshorten(path, 1)
+    -- pathshorten(str, 1) keeps the last component and reduces every other
+    -- directory to its first character, e.g. ~/projects/foo/bar -> ~/p/f/bar
+    str = vim.fn.pathshorten(str, 1)
     if vim.fn.strwidth(str) <= max_len then
       return str
     end
@@ -44,7 +44,6 @@ M.config = function()
 
   bufferline.setup {
     options = {
-      mod = "tabs",
       style_preset = bufferline.style_preset.default,
       themable = true,
       numbers = function(opts)
