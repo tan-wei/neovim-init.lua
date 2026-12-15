@@ -123,6 +123,22 @@ local function rhs_summary(rhs)
   return "<" .. rhs_type .. ">"
 end
 
+local DATA_DIR = normalize_path(vim.fn.stdpath "data")
+local VIMRUNTIME = normalize_path(vim.env.VIMRUNTIME or "")
+
+local function is_external_path(path)
+  if path == "" or path:sub(1, 1) == "[" or path == "=[C]" then
+    return true
+  end
+  if DATA_DIR ~= "" and path:sub(1, #DATA_DIR) == DATA_DIR then
+    return true
+  end
+  if VIMRUNTIME ~= "" and path:sub(1, #VIMRUNTIME) == VIMRUNTIME then
+    return true
+  end
+  return false
+end
+
 local function first_repo_frame()
   local fallback
 
@@ -140,10 +156,10 @@ local function first_repo_frame()
     local relative = relpath(source)
     if relative ~= "scripts/keymap_audit.lua" then
       fallback = fallback or { source = relative, line = info.currentline or 0 }
-      if relative:sub(1, 4) ~= "/hom" and relative:sub(1, 1) ~= "[" then
+      if relative:match "^lua/" or relative:match "^init%.lua$" then
         return relative, info.currentline or 0
       end
-      if relative:match "^lua/" or relative:match "^init%.lua$" then
+      if not is_external_path(relative) then
         return relative, info.currentline or 0
       end
     end
@@ -258,6 +274,9 @@ local MAPPING_PATTERNS = {
   "nvim_buf_set_keymap",
   "M%.keys%s*=",
   "wk%.add%s*{",
+  "mappings%s*=",
+  "keymaps%s*=",
+  "keymap%s*=",
   "open_mapping%s*=",
   "toggle_option_prefix%s*=",
   "previous_option_prefix%s*=",
@@ -331,12 +350,12 @@ local function logical_owner_key(record)
   end
 
   local scope = record.buffer and ("buffer:" .. tostring(record.buffer)) or "global"
-  return table.concat({ scope, record.mode, record.lhs, record.source, record.desc }, "\0")
+  return table.concat({ scope, record.mode, record.lhs, record.desc }, "\0")
 end
 
 local function record_score(record)
   local score = 0
-  if record.source ~= "=[C]" then
+  if record.source ~= "=[C]" and record.source ~= "lua/user/lazy.lua" then
     score = score + 2
   end
   if record.rhs ~= "<lua function>" then
@@ -798,10 +817,230 @@ local function format_record(record, registry_index)
   return string.format("    - %s (%s)", location, table.concat(suffix, "; "))
 end
 
-local function print_report(conflicts, metadata_issues, registry_index)
+local AUDIT_MODES = { "n", "x", "v", "o", "i", "s", "c", "t" }
+
+local function normalize_lhs_raw(lhs)
+  if type(lhs) ~= "string" or lhs == "" then
+    return ""
+  end
+  local ok, raw = pcall(vim.keycode, lhs)
+  return ok and raw or lhs
+end
+
+local function is_internal_lhs(lhs)
+  if type(lhs) ~= "string" or lhs == "" then
+    return true
+  end
+  local lowered = lhs:lower()
+  if
+    lowered:find("<plug>", 1, true)
+    or lowered:find("<snr>", 1, true)
+    or lowered:find("<sid>", 1, true)
+    or lowered:find("mouse", 1, true)
+    or lowered:find("scrollwheel", 1, true)
+    or lowered:find("drag", 1, true)
+    or lowered:find("release", 1, true)
+  then
+    return true
+  end
+  return false
+end
+
+local function recorded_global_index()
+  local index = {}
+  for _, record in ipairs(effective_records()) do
+    if not record.buffer then
+      local raw = normalize_lhs_raw(record.lhs)
+      if raw ~= "" then
+        local key = record.mode .. "\0" .. raw
+        index[key] = record
+      end
+    end
+  end
+  return index
+end
+
+local function declared_buffer_entries_by_mode()
+  local by_mode = {}
+  local ok, registry = pcall(require, "user.keymap.registry")
+  if not ok then
+    return by_mode
+  end
+
+  for _, entry in ipairs(registry.buffer_entries()) do
+    local raw = normalize_lhs_raw(entry.lhs)
+    if raw ~= "" and not is_internal_lhs(entry.lhs) then
+      for _, mode in ipairs(normalize_modes(entry.mode)) do
+        by_mode[mode] = by_mode[mode] or {}
+        by_mode[mode][#by_mode[mode] + 1] = {
+          mode = mode,
+          lhs = entry.lhs,
+          raw = raw,
+          desc = entry.desc or "",
+          source = string.format("lua/user/keymap/buffer.lua [%s]", entry.plugin or "<buffer>"),
+          intentional = type(entry.conflict) == "table"
+            and type(entry.conflict.note) == "string"
+            and entry.conflict.note ~= "",
+        }
+      end
+    end
+  end
+
+  return by_mode
+end
+
+local function runtime_map_summary(map, recorded)
+  local desc = (map.desc and map.desc ~= "" and map.desc)
+    or (recorded and recorded.desc and recorded.desc ~= "" and recorded.desc)
+    or (map.rhs and map.rhs ~= "" and map.rhs)
+    or "<lua function>"
+  local source = recorded and recorded.source or "<neovim/plugin default>"
+  return string.format("%s (%s)", desc, source)
+end
+
+local function is_which_key_trigger(map, rec)
+  local desc = (map and map.desc) or (rec and rec.desc) or ""
+  return desc:find("which-key-trigger", 1, true) ~= nil
+end
+
+local function declared_which_key_actions_by_mode()
+  local by_mode = {}
+  local ok, registry = pcall(require, "user.keymap.registry")
+  if not ok then
+    return by_mode
+  end
+
+  for _, item in ipairs(registry.which_key_entries()) do
+    local lhs = item[1] or item.lhs
+    local rhs = item[2] or item.rhs
+    if item.group == nil and type(lhs) == "string" and lhs ~= "" and rhs ~= nil and not is_internal_lhs(lhs) then
+      local raw = normalize_lhs_raw(lhs)
+      if raw ~= "" then
+        for _, mode in ipairs(normalize_modes(item.mode or "n")) do
+          by_mode[mode] = by_mode[mode] or {}
+          by_mode[mode][#by_mode[mode] + 1] = {
+            mode = mode,
+            lhs = lhs,
+            raw = raw,
+            desc = item.desc or "",
+            source = "lua/user/keymap/which_key.lua",
+          }
+        end
+      end
+    end
+  end
+
+  return by_mode
+end
+
+local function collect_runtime_prefix_and_buffer_conflicts()
+  local recorded = recorded_global_index()
+  local buffer_by_mode = declared_buffer_entries_by_mode()
+  local wk_by_mode = declared_which_key_actions_by_mode()
+  local prefix_conflicts = {}
+  local buffer_shadows = {}
+
+  for _, mode in ipairs(AUDIT_MODES) do
+    local entries = {}
+    local seen = {}
+
+    for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+      local lhs = map.lhs or ""
+      local raw = normalize_lhs_raw(lhs)
+      local rec = raw ~= "" and recorded[mode .. "\0" .. raw] or nil
+      if not is_internal_lhs(lhs) and not is_which_key_trigger(map, rec) and raw ~= "" and not seen[raw] then
+        seen[raw] = true
+        entries[#entries + 1] = {
+          scope = "global",
+          mode = mode,
+          lhs = lhs,
+          raw = raw,
+          from_repo = rec ~= nil,
+          source = rec and rec.source or "<builtin/default>",
+          summary = runtime_map_summary(map, rec),
+        }
+      end
+    end
+
+    for _, wk_entry in ipairs(wk_by_mode[mode] or {}) do
+      if not seen[wk_entry.raw] then
+        seen[wk_entry.raw] = true
+        entries[#entries + 1] = {
+          scope = "which-key",
+          mode = mode,
+          lhs = wk_entry.lhs,
+          raw = wk_entry.raw,
+          from_repo = true,
+          source = wk_entry.source,
+          summary = string.format("%s (%s)", wk_entry.desc, wk_entry.source),
+        }
+      end
+    end
+
+    for _, buf_entry in ipairs(buffer_by_mode[mode] or {}) do
+      if seen[buf_entry.raw] then
+        if not buf_entry.intentional then
+          local global_entry
+          for _, item in ipairs(entries) do
+            if item.raw == buf_entry.raw then
+              global_entry = item
+              break
+            end
+          end
+          if global_entry then
+            buffer_shadows[#buffer_shadows + 1] = {
+              mode = mode,
+              lhs = buf_entry.lhs,
+              buffer_entry = buf_entry,
+              global_entry = global_entry,
+            }
+          end
+        end
+      else
+        entries[#entries + 1] = {
+          scope = "buffer",
+          mode = mode,
+          lhs = buf_entry.lhs,
+          raw = buf_entry.raw,
+          from_repo = true,
+          source = buf_entry.source,
+          summary = string.format("%s (%s)", buf_entry.desc, buf_entry.source),
+        }
+      end
+    end
+
+    table.sort(entries, function(a, b)
+      if #a.raw == #b.raw then
+        return a.raw < b.raw
+      end
+      return #a.raw < #b.raw
+    end)
+
+    for i = 1, #entries do
+      local short = entries[i]
+      for j = i + 1, #entries do
+        local long = entries[j]
+        if #long.raw > #short.raw and long.raw:sub(1, #short.raw) == short.raw then
+          local same_source = short.source == long.source
+          if (short.from_repo or long.from_repo) and not same_source then
+            prefix_conflicts[#prefix_conflicts + 1] = {
+              mode = mode,
+              short = short,
+              long = long,
+            }
+          end
+        end
+      end
+    end
+  end
+
+  return prefix_conflicts, buffer_shadows
+end
+
+local function print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, registry_index)
   print(string.format("keymap audit: recorded %d registrations", #state.records))
 
-  if #conflicts == 0 and #metadata_issues == 0 then
+  if #conflicts == 0 and #metadata_issues == 0 and #prefix_conflicts == 0 and #buffer_shadows == 0 then
     print "keymap audit: no duplicate repo registrations or keymap metadata issues detected"
     return
   end
@@ -820,6 +1059,38 @@ local function print_report(conflicts, metadata_issues, registry_index)
       for _, record in ipairs(conflict.records) do
         print(format_record(record, registry_index))
       end
+    end
+  end
+
+  if #buffer_shadows > 0 then
+    print(string.format("keymap audit: found %d buffer-local vs global shadow(s)", #buffer_shadows))
+    for _, shadow in ipairs(buffer_shadows) do
+      print(
+        string.format(
+          "- [%s] %s: buffer %s (%s) shadows global %s",
+          shadow.mode,
+          shadow.lhs,
+          shadow.buffer_entry.desc,
+          shadow.buffer_entry.source,
+          shadow.global_entry.summary
+        )
+      )
+    end
+  end
+
+  if #prefix_conflicts > 0 then
+    print(string.format("keymap audit: found %d prefix conflict(s)", #prefix_conflicts))
+    for _, conflict in ipairs(prefix_conflicts) do
+      print(
+        string.format(
+          "- [%s] %s (%s) is a prefix of %s (%s)",
+          conflict.mode,
+          conflict.short.lhs,
+          conflict.short.summary,
+          conflict.long.lhs,
+          conflict.long.summary
+        )
+      )
     end
   end
 
@@ -844,9 +1115,10 @@ function _G.__keymap_audit_finalize()
   local registry_index = declared_registry_index(registry_entries)
   local conflicts = group_conflicts(registry_index)
   local metadata_issues = registry_metadata_issues()
-  print_report(conflicts, metadata_issues, registry_index)
+  local prefix_conflicts, buffer_shadows = collect_runtime_prefix_and_buffer_conflicts()
+  print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, registry_index)
 
-  if #conflicts > 0 or #metadata_issues > 0 then
+  if #conflicts > 0 or #metadata_issues > 0 or #buffer_shadows > 0 then
     if fail_on_conflict() then
       vim.cmd "cquit 1"
       return
