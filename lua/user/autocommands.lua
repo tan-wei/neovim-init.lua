@@ -99,7 +99,7 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   end,
 })
 
-vim.api.nvim_create_autocmd("BufWinEnter", {
+vim.api.nvim_create_autocmd("FileType", {
   group = general_group,
   desc = "Avoid continuing comments on new lines",
   callback = function()
@@ -125,13 +125,17 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+local saved_alpha_showtabline = nil
+
 vim.api.nvim_create_autocmd("User", {
   group = augroup "alpha",
   pattern = "AlphaReady",
   desc = "Hide the tabline while Alpha is visible",
   callback = function(args)
     local buffer = args.buf ~= 0 and args.buf or vim.api.nvim_get_current_buf()
-    local previous_showtabline = vim.o.showtabline
+    if saved_alpha_showtabline == nil then
+      saved_alpha_showtabline = vim.o.showtabline
+    end
 
     vim.o.showtabline = 0
 
@@ -141,7 +145,10 @@ vim.api.nvim_create_autocmd("User", {
       once = true,
       desc = "Restore the tabline after Alpha closes",
       callback = function()
-        vim.o.showtabline = previous_showtabline
+        if saved_alpha_showtabline ~= nil then
+          vim.o.showtabline = saved_alpha_showtabline
+          saved_alpha_showtabline = nil
+        end
       end,
     })
   end,
