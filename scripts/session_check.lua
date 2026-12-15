@@ -33,7 +33,9 @@ local function run_worker(name, directory, extra_env)
 end
 
 if not case then
-  local sandbox = vim.fn.tempname()
+  local raw_sandbox = vim.fn.tempname()
+  vim.fn.mkdir(raw_sandbox, "p")
+  local sandbox = vim.uv.fs_realpath(raw_sandbox) or raw_sandbox
   local failures = {}
   for _, name in ipairs(case_names) do
     local result = run_worker(name, sandbox .. "/" .. name)
