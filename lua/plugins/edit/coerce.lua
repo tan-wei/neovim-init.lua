@@ -43,13 +43,13 @@ M.config = function()
   end
 
   vim.keymap.set("n", "cr", show_or_fallback("cr", "n", normal_action), { desc = "Coerce word" })
-  vim.keymap.set("n", "gcr", show_or_fallback("gcr", "n", motion_action), { desc = "Coerce motion" })
-  vim.keymap.set("x", "gcr", show_or_fallback("gcr", "x", visual_action), { desc = "Coerce visual" })
+  vim.keymap.set("n", "gCr", show_or_fallback("gCr", "n", motion_action), { desc = "Coerce motion" })
+  vim.keymap.set("x", "gCr", show_or_fallback("gCr", "x", visual_action), { desc = "Coerce visual" })
 
   wk.add {
     { "cr", group = "+Coerce word", expand = wke.normal_mode, mode = "n" },
-    { "gcr", group = "+Coerce motion", expand = wke.motion_mode, mode = "n" },
-    { "gcr", group = "+Coerce visual", expand = wke.visual_mode, mode = "x" },
+    { "gCr", group = "+Coerce motion", expand = wke.motion_mode, mode = "n" },
+    { "gCr", group = "+Coerce visual", expand = wke.visual_mode, mode = "x" },
   }
 end
 
