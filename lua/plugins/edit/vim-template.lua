@@ -95,7 +95,7 @@ function M.build_header_guard_from_prefix_and_path()
 end
 
 M.init = function()
-  vim.g.templates_no_autocmd = 0
+  vim.g.templates_no_autocmd = 1
   vim.g.templates_directory = { vim.fn.stdpath "config" .. "/templates/vim-template/" }
   vim.g.templates_name_prefix = ".vim-template:"
   vim.g.templates_global_name_prefix = "=template="
