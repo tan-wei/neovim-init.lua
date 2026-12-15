@@ -69,7 +69,7 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>dp",
+          lhs = "<leader>Dp",
           rhs = function()
             local condition = vim.fn.input "Breakpoint condition: "
             if condition == "" then
@@ -81,7 +81,7 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>dP",
+          lhs = "<leader>DP",
           rhs = function()
             local message = vim.fn.input "Log point message: "
             if message == "" then
@@ -93,7 +93,7 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>dR",
+          lhs = "<leader>DR",
           rhs = function()
             require("dap").repl.toggle()
           end,
@@ -101,7 +101,7 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>dl",
+          lhs = "<leader>Dl",
           rhs = function()
             require("dap").run_last()
           end,

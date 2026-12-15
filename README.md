@@ -373,8 +373,8 @@ Scope notes:
 | `<leader>b` | `bb`, `bn`, `bi`, `bI`, `bc`, `bp`, `bP`, `bf`, `bh`, `bl`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, close, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
 | `<leader>C` | `Cs`, `Ci`, `CI`, `Ca`, `CS`, `Ct`, `Cm`, `CD`, `Cf`, `Cc`, `C3`, `C5` | clangd / C++ helper actions | No | C++ namespace |
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
-| `<leader>d` | `d` | Dropbar pick | No | Plain `d` is a standalone action, but `d*` also hosts DAP keys |
-| `<leader>d*` | `dp`, `dP`, `dR`, `dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace piggybacks on `<leader>d` |
+| `<leader>D` | `Dp`, `DP`, `DR`, `Dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace |
+| `<leader>d` | `d` | Dropbar pick | No | Standalone action |
 | `<leader>e` | `e` | Toggle NvimTree | No | Standalone action |
 | `<leader>F` | `F` | Live grep with args | No | Standalone action |
 | `<leader>f` | `f` | Find files | No | Standalone action |
@@ -413,7 +413,6 @@ Scope notes:
 
 ### Known drift and conditional precedence
 
-- `<leader>d` is both a standalone Dropbar action and the parent prefix for DAP leaf keys.
 - `<leader>w` mixes workspace/session actions with MoveWord (`wf`, `wb`), so the namespace is not semantically pure.
 
 ### Conflict detection workflow

@@ -169,6 +169,7 @@ function M.entries()
     { "<leader>c", "<cmd>BdeleteOrClose<cr>", desc = "Close current buffer", mode = "n" },
 
     -- D --
+    { "<leader>D", group = "debug", mode = "n" },
 
     -- d --
     { "<leader>d", "<cmd>lua require('dropbar.api').pick()<cr>", desc = "Dropbar pick", mode = "n" },
