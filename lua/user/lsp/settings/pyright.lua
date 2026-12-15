@@ -8,7 +8,6 @@ local M = {
         useLibraryCodeForTypes = true,
       },
     },
-    single_file_support = true,
   },
 }
 
