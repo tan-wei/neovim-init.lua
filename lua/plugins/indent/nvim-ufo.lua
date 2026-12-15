@@ -20,7 +20,7 @@ M.config = function()
   }
 
   local close_fold_kinds_for_ft = {
-    default = { "imports", "comment" },
+    default = {},
   }
 
   local ufo = require "ufo"
