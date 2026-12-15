@@ -289,12 +289,17 @@ end
 -- Check if a position is inside a comment using Tree-sitter captures.
 -- Mirrors VS Code's includeComments option (default: false in trusted workspace).
 local function is_comment(bufnr, row, col)
-  local ok, captures = pcall(vim.treesitter.get_captures_at_pos, bufnr, row, col)
-  if not ok then
+  local ok, captures
+  if vim.treesitter.get_captures then
+    ok, captures = pcall(vim.treesitter.get_captures, bufnr, { row, col })
+  else
+    ok, captures = pcall(vim.treesitter.get_captures_at_pos, bufnr, row, col)
+  end
+  if not ok or type(captures) ~= "table" then
     return false
   end
   for _, capture in ipairs(captures) do
-    if capture.capture:find("comment", 1, true) ~= nil then
+    if capture.capture and capture.capture:find("comment", 1, true) ~= nil then
       return true
     end
   end

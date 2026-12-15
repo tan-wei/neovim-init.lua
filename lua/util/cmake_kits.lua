@@ -1385,7 +1385,7 @@ function M.read_user_local_kits()
 end
 
 function M.read_effective_kits(cwd)
-  local project_path = get_project_local_kits_path(cwd or vim.loop.cwd())
+  local project_path = get_project_local_kits_path(cwd or vim.uv.cwd())
   if project_path then
     return read_json_file(project_path), project_path
   end

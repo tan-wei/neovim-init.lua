@@ -228,9 +228,9 @@ end
 local function find_scan_base(start_path)
   -- Scan the enclosing repository, or the outermost CMake root when there is
   -- no VCS root, so sibling projects can be offered in one selection list.
-  local start_dir = as_directory(start_path or vim.loop.cwd())
+  local start_dir = as_directory(start_path or vim.uv.cwd())
   if not start_dir then
-    return normalize_path(vim.loop.cwd())
+    return normalize_path(vim.uv.cwd())
   end
 
   local repo_root = vim.fs.root(start_dir, { ".git", ".hg", ".svn" })
@@ -440,7 +440,7 @@ function M.get_scan_base(start_path)
 end
 
 function M.get_preferred_root(start_path)
-  local scan_base = find_scan_base(start_path or vim.loop.cwd())
+  local scan_base = find_scan_base(start_path or vim.uv.cwd())
   if not scan_base then
     return nil
   end

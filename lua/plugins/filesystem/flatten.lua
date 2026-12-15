@@ -9,7 +9,7 @@ local try_address = function(addr, startserver)
   if not addr:find "/" then
     addr = ("%s/%s"):format(vim.fn.stdpath "run", addr)
   end
-  if vim.loop.fs_stat(addr) then
+  if vim.uv.fs_stat(addr) then
     local ok, sock = require("flatten.guest").sockconnect(addr)
     if ok then
       return sock

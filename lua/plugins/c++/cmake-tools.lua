@@ -675,7 +675,7 @@ M.config = function(_, opts)
     end
 
     local current_path = vim.api.nvim_buf_get_name(0)
-    local scan_target = current_path ~= "" and current_path or vim.loop.cwd()
+    local scan_target = current_path ~= "" and current_path or vim.uv.cwd()
 
     if list_all then
       local entries = cmake_project.scan_entries(scan_target)

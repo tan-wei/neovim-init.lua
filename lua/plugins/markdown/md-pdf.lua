@@ -5,7 +5,7 @@ local M = {
   ft = { "markdown" },
 }
 local function directory_exists(path)
-  local stat = vim.loop.fs_stat(path)
+  local stat = vim.uv.fs_stat(path)
   return stat and stat.type == "directory"
 end
 
