@@ -37,12 +37,16 @@ M.config = function()
   vim.keymap.set({ "i", "s" }, "<C-n>", function()
     if luasnip.choice_active() then
       luasnip.change_choice(1)
+    else
+      vim.api.nvim_feedkeys(vim.keycode "<C-n>", "n", false)
     end
   end, { silent = true, desc = "LuaSnip next choice" })
 
   vim.keymap.set({ "i", "s" }, "<C-p>", function()
     if luasnip.choice_active() then
       luasnip.change_choice(-1)
+    else
+      vim.api.nvim_feedkeys(vim.keycode "<C-p>", "n", false)
     end
   end, { silent = true, desc = "LuaSnip previous choice" })
 
