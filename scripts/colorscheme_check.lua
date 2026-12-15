@@ -22,14 +22,13 @@ end
 
 local repo_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 
----@type table<string, string[]>
-local errors = {
-  not_found = {},
-  no_colors_name = {},
-  duplicate = {},
-}
-
 function M.check()
+  ---@type table<string, string[]>
+  local errors = {
+    not_found = {},
+    no_colors_name = {},
+    duplicate = {},
+  }
   local ok_registry, registry = pcall(require, "util.colorschemes")
   local available = (ok_registry and #registry.all() > 0) and vim.deepcopy(registry.all())
     or vim.g.available_colorschemes
@@ -50,7 +49,7 @@ function M.check()
   if #errors.duplicate > 0 then
     print "  FAIL  Duplicate colorscheme name(s) found — the later one would shadow the earlier:"
     for _, name in ipairs(errors.duplicate) do
-      print(string.format("    " .. name))
+      print("    " .. name)
     end
   end
 

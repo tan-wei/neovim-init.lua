@@ -351,14 +351,14 @@ function M.check()
       print(string.format("::error::%s", msg))
     end
     print(msg)
-    os.exit(1)
+    vim.cmd "cquit 1"
+    return
   end
 
   if vim.env.CI then
     print "::notice::Treesitter parser audit: PASS — All parsers are properly configured and installed."
   end
   print "  PASS: All parsers are properly configured and installed."
-  os.exit(0)
 end
 
 return M

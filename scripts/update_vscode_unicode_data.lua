@@ -27,6 +27,7 @@ local function extract_json_parse_strings(source)
     end
 
     local index = quote_start + 1
+    local closed = false
     while index <= #source do
       local char = source:sub(index, index)
       if char == "\\" then
@@ -34,10 +35,15 @@ local function extract_json_parse_strings(source)
       elseif char == "'" then
         table.insert(strings, source:sub(quote_start + 1, index - 1))
         search_from = index + 1
+        closed = true
         break
       else
         index = index + 1
       end
+    end
+
+    if not closed then
+      break
     end
   end
 
@@ -45,7 +51,14 @@ local function extract_json_parse_strings(source)
 end
 
 local function decode_js_string_literal(value)
-  return (value:gsub("\\'", "'"):gsub('\\"', '"'):gsub("\\\\", "\\"))
+  return (
+    value:gsub("\\(.)", function(char)
+      if char == "'" or char == '"' or char == "\\" then
+        return char
+      end
+      return "\\" .. char
+    end)
+  )
 end
 
 local function sorted_keys(tbl)
