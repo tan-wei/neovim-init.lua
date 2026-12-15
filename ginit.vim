@@ -45,7 +45,7 @@ if exists(':GuiAdaptiveFont')
     GuiAdaptiveFont 1
 endif
 
-if exists(':GuiScrollBar')
+if exists('*GuiShowContextMenu')
     " Right Click Context Menu (Copy-Cut-Paste)
     nnoremap <silent><RightMouse> :call GuiShowContextMenu()<CR>
     inoremap <silent><RightMouse> <Esc>:call GuiShowContextMenu()<CR>
