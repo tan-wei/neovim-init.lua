@@ -228,6 +228,118 @@ local function move_dir(src, dst)
   vim.fn.delete(src, "rf")
 end
 
+local function read_file_trimmed(path)
+  local fh = io.open(path, "rb")
+  if not fh then
+    return nil
+  end
+  local content = fh:read "*a"
+  fh:close()
+  if not content then
+    return nil
+  end
+  return (content:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function read_git_head(plugin_dir)
+  local git_dir = vim.fs.joinpath(plugin_dir, ".git")
+  local head = read_file_trimmed(vim.fs.joinpath(git_dir, "HEAD"))
+  if not head or head == "" then
+    return "nogit"
+  end
+
+  local ref = head:match "^ref:%s*(.+)$"
+  if not ref then
+    return head
+  end
+
+  local loose = read_file_trimmed(vim.fs.joinpath(git_dir, ref))
+  if loose and loose ~= "" then
+    return loose
+  end
+
+  local packed = read_file_trimmed(vim.fs.joinpath(git_dir, "packed-refs"))
+  if packed then
+    for line in packed:gmatch "[^\r\n]+" do
+      if line:sub(1, 1) ~= "#" and line:sub(1, 1) ~= "^" then
+        local sha, name = line:match "^(%S+)%s+(.+)$"
+        if sha and name == ref then
+          return sha
+        end
+      end
+    end
+  end
+
+  return ref
+end
+
+local function native_artifact_signature(plugin_dir)
+  local items = {}
+  local stack = { { dir = plugin_dir, rel = "" } }
+
+  while #stack > 0 do
+    local current = table.remove(stack)
+    local fs = uv.fs_scandir(current.dir)
+    if fs then
+      while true do
+        local name, entry_type = uv.fs_scandir_next(fs)
+        if not name then
+          break
+        end
+        if name ~= ".git" and name ~= "node_modules" then
+          local full_path = vim.fs.joinpath(current.dir, name)
+          local rel_path = current.rel == "" and name or (current.rel .. "/" .. name)
+          if not entry_type then
+            local lstat = uv.fs_lstat(full_path)
+            entry_type = lstat and lstat.type or nil
+          end
+          if entry_type == "directory" then
+            if name ~= "build" and name ~= "deps" and name ~= ".fingerprint" and name ~= "incremental" then
+              table.insert(stack, { dir = full_path, rel = rel_path })
+            end
+          elseif entry_type == "file" then
+            local ext = file_extension(name)
+            local in_target_release = current.rel == "target/release" or current.rel:match "/target/release$" ~= nil
+            local in_bin = current.rel == "bin" or current.rel:match "/bin$" ~= nil
+            if (ext and NATIVE_EXTENSIONS[ext]) or in_target_release or in_bin then
+              local stat = uv.fs_stat(full_path)
+              table.insert(items, string.format("%s=%d", rel_path, stat and stat.size or 0))
+            end
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(items)
+  return table.concat(items, ",")
+end
+
+local function cmd_fingerprint(lazy_dir, prefix)
+  local native_lines = {}
+  local shared_lines = {}
+
+  for _, entry in ipairs(list_child_dirs(lazy_dir)) do
+    local head = read_git_head(entry.path)
+    local reason = detect_native_reason(entry.path)
+    if reason then
+      local sig = native_artifact_signature(entry.path)
+      table.insert(native_lines, string.format("%s=%s|%s|%s", entry.name, head, reason, sig))
+    else
+      table.insert(shared_lines, string.format("%s=%s", entry.name, head))
+    end
+  end
+
+  local native_hash = #native_lines > 0 and vim.fn.sha256(table.concat(native_lines, "\n")) or "empty"
+  local shared_hash = #shared_lines > 0 and vim.fn.sha256(table.concat(shared_lines, "\n")) or "empty"
+  local p = (prefix and prefix ~= "") and (prefix .. "_") or ""
+
+  print(string.format("%snative_hash=%s", p, native_hash))
+  print(string.format("%sshared_hash=%s", p, shared_hash))
+  print(string.format("%snative_count=%d", p, #native_lines))
+  print(string.format("%sshared_count=%d", p, #shared_lines))
+end
+
 local function cmd_classify(lazy_dir)
   local native = {}
   local shared = {}
@@ -303,6 +415,9 @@ local action = _G.arg and _G.arg[1]
 if action == "classify" then
   assert(_G.arg[2], "Usage: classify <lazy_dir>")
   cmd_classify(_G.arg[2])
+elseif action == "fingerprint" then
+  assert(_G.arg[2], "Usage: fingerprint <lazy_dir> [prefix]")
+  cmd_fingerprint(_G.arg[2], _G.arg[3])
 elseif action == "unpack" then
   assert(_G.arg[2] and _G.arg[3], "Usage: unpack <src_dir> <lazy_dir>")
   cmd_unpack(_G.arg[2], _G.arg[3])

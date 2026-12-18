@@ -104,19 +104,14 @@ jobs:
         with:
           tool: jj-cli
 
-      - name: 🔑 Compute cache week
-        id: lazy-week
-        shell: bash
-        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-
       - name: 💾 Restore shared lazy.nvim plugins (read-only)
         if: inputs.bypass_cache != true
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v3-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v4-restore
           restore-keys: |
-            lazy-shared-unix-v3-
+            lazy-shared-unix-v4-
           enableCrossOsArchive: true
 
       - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
@@ -124,9 +119,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-native
-          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-week.outputs.week }}
+          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
           restore-keys: |
-            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Bootstrap plugins
         shell: bash
@@ -199,19 +194,14 @@ jobs:
           set +x
           echo "::endgroup::"
 
-      - name: 🔑 Compute cache week
-        id: lazy-week
-        shell: bash
-        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-
       - name: 💾 Restore shared lazy.nvim plugins (read-only)
         if: inputs.bypass_cache != true
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v3-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v4-restore
           restore-keys: |
-            lazy-shared-unix-v3-
+            lazy-shared-unix-v4-
           enableCrossOsArchive: true
 
       - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
@@ -219,9 +209,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-native
-          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-week.outputs.week }}
+          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
           restore-keys: |
-            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         shell: bash
@@ -359,7 +349,7 @@ jobs:
         with:
           tool: jj-cli
 
-      - name: 🔑 Compute plugin cache keys
+      - name: 🔑 Compute plugin cache paths
         id: lazy-cache-key
         shell: bash
         run: |
@@ -369,11 +359,7 @@ jobs:
               "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
               +qa! | tr -d '\r'
           )
-          week=$(date -u +%G-W%V)
-          {
-            echo "lazy_dir=$lazy_dir"
-            echo "week=$week"
-          } >> "$GITHUB_OUTPUT"
+          echo "lazy_dir=$lazy_dir" >> "$GITHUB_OUTPUT"
 
       - name: 💾 Restore shared lazy.nvim plugins (read-only)
         id: lazy-shared-restore
@@ -381,9 +367,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v3-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-unix-v4-restore
           restore-keys: |
-            lazy-shared-unix-v3-
+            lazy-shared-unix-v4-
           enableCrossOsArchive: true
 
       - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
@@ -392,9 +378,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-native
-          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
           restore-keys: |
-            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Unpack cached lazy.nvim plugins
         shell: bash
@@ -811,7 +797,7 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just keymap-docs-check
 
-      - name: 🔑 Compute plugin cache keys
+      - name: 🔑 Compute plugin cache paths
         id: lazy-cache-key
         shell: bash
         run: |
@@ -825,11 +811,9 @@ jobs:
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             os_family="windows"
           fi
-          week=$(date -u +%G-W%V)
           {
             echo "lazy_dir=$lazy_dir"
             echo "os_family=$os_family"
-            echo "week=$week"
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Restore shared lazy.nvim plugins
@@ -838,9 +822,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-restore
           restore-keys: |
-            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-
+            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
 
       - name: 💾 Restore platform-native lazy.nvim plugins
@@ -849,16 +833,19 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-native
-          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
           restore-keys: |
-            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: 📦 Unpack cached lazy.nvim plugins
+      - name: 📦 Unpack and fingerprint cached lazy.nvim plugins
+        id: lazy-before
         shell: bash
         run: |
+          set -euo pipefail
           lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
           nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
           nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua fingerprint "$lazy_dir" before | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -956,32 +943,56 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just bootstrap-smoke
 
-      - name: 📦 Classify and stage lazy.nvim plugins for cache
-        if: inputs.bypass_cache != true && (steps.lazy-native-restore.outputs.cache-hit != 'true' || ((matrix.os_name == 'Linux' || matrix.os_name == 'Windows') && matrix.arch == 'x86_64' && steps.lazy-shared-restore.outputs.cache-hit != 'true'))
+      - name: 📦 Detect plugin updates and stage lazy.nvim caches
+        id: lazy-after
+        if: inputs.bypass_cache != true
         shell: bash
         run: |
+          set -euo pipefail
           lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
+          fp=$(nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua fingerprint "$lazy_dir" after | tr -d '\r')
+          echo "$fp" | tee -a "$GITHUB_OUTPUT"
+          after_native=$(echo "$fp" | awk -F= '$1=="after_native_hash"{print $2}')
+          after_shared=$(echo "$fp" | awk -F= '$1=="after_shared_hash"{print $2}')
+          before_native="${{ steps.lazy-before.outputs.before_native_hash }}"
+          before_shared="${{ steps.lazy-before.outputs.before_shared_hash }}"
+
+          native_changed="false"
+          shared_changed="false"
           native_stage="-"
           shared_stage="-"
-          if [[ "${{ steps.lazy-native-restore.outputs.cache-hit }}" != "true" ]]; then
+
+          if [[ "$after_native" != "empty" && "$after_native" != "$before_native" ]]; then
+            native_changed="true"
             native_stage=".ci-cache/lazy-native"
           fi
-          if [[ ("${{ matrix.os_name }}" == "Linux" || "${{ matrix.os_name }}" == "Windows") && "${{ matrix.arch }}" == "x86_64" && "${{ steps.lazy-shared-restore.outputs.cache-hit }}" != "true" ]]; then
+          if [[ ("${{ matrix.os_name }}" == "Linux" || "${{ matrix.os_name }}" == "Windows") && "${{ matrix.arch }}" == "x86_64" && "$after_shared" != "empty" && "$after_shared" != "$before_shared" ]]; then
+            shared_changed="true"
             shared_stage=".ci-cache/lazy-shared"
           fi
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua stage "$lazy_dir" "$native_stage" "$shared_stage"
+
+          echo "native_changed=$native_changed" | tee -a "$GITHUB_OUTPUT"
+          echo "shared_changed=$shared_changed" | tee -a "$GITHUB_OUTPUT"
+
+          if [[ "$native_changed" == "true" || "$shared_changed" == "true" ]]; then
+            nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua stage "$lazy_dir" "$native_stage" "$shared_stage"
+          else
+            echo "Lazy plugins unchanged after sync; skipping cache upload."
+          fi
 
       - name: 💾 Save platform-native lazy.nvim plugins
-        if: inputs.bypass_cache != true && steps.lazy-native-restore.outputs.cache-hit != 'true'
+        id: lazy-native-save
+        if: inputs.bypass_cache != true && steps.lazy-after.outputs.native_changed == 'true'
         uses: actions/cache/save@v6
         with:
           path: .ci-cache/lazy-native
-          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-after.outputs.after_native_hash }}
 
       - name: 💾 Save shared lazy.nvim plugins
-        if: (matrix.os_name == 'Linux' || matrix.os_name == 'Windows') && matrix.arch == 'x86_64' && inputs.bypass_cache != true && steps.lazy-shared-restore.outputs.cache-hit != 'true'
+        id: lazy-shared-save
+        if: inputs.bypass_cache != true && steps.lazy-after.outputs.shared_changed == 'true'
         uses: actions/cache/save@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
