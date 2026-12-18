@@ -17,6 +17,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   stylua:
     name: Stylua
@@ -411,10 +415,10 @@ jobs:
             echo "ts_sha=$ts_sha"
           } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache Tree-sitter parsers
+      - name: 💾 Restore Tree-sitter parsers (read-only)
         id: ts-cache
         if: inputs.bypass_cache != true
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
           key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
@@ -867,10 +871,10 @@ jobs:
             echo "ts_sha=$ts_sha"
           } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache Tree-sitter parsers
+      - name: 💾 Restore Tree-sitter parsers
         id: ts-cache
         if: inputs.bypass_cache != true
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
           key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
@@ -882,6 +886,14 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-treesitter
+
+      - name: 💾 Save Tree-sitter parsers
+        id: ts-save
+        if: inputs.bypass_cache != true && steps.ts-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.ts-cache-key.outputs.site_dir }}
+          key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
 
       - name: 🌳 Audit cached tree-sitter parsers
         if: steps.ts-cache.outputs.cache-hit == 'true'
@@ -1026,3 +1038,43 @@ jobs:
           path: .ci-cache/lazy-shared
           key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
+
+      - name: 🧹 Prune superseded caches
+        if: github.event_name != 'pull_request' && inputs.bypass_cache != true && (steps.ts-save.outcome == 'success' || steps.mason-save.outcome == 'success' || steps.lazy-native-save.outcome == 'success' || steps.lazy-shared-save.outcome == 'success')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          prune_prefix() {
+            local prefix="$1"
+            local keep_key="$2"
+            local ids
+            ids=$(gh api "repos/${GITHUB_REPOSITORY}/actions/caches?key=${prefix}&per_page=100" \
+              --jq ".actions_caches[] | select(.key != \"${keep_key}\") | .id" 2>/dev/null || true)
+            for id in $ids; do
+              [ -n "$id" ] || continue
+              echo "Deleting superseded cache ${id} (prefix: ${prefix})"
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/caches/${id}" >/dev/null 2>&1 || true
+            done
+          }
+
+          if [[ "${{ steps.ts-save.outcome }}" == "success" ]]; then
+            prune_prefix \
+              "treesitter-v1-${{ runner.os }}-${{ runner.arch }}-" \
+              "treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}"
+          fi
+          if [[ "${{ steps.mason-save.outcome }}" == "success" ]]; then
+            prune_prefix \
+              "mason-v2-${{ runner.os }}-${{ runner.arch }}-" \
+              "mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}"
+          fi
+          if [[ "${{ steps.lazy-native-save.outcome }}" == "success" ]]; then
+            prune_prefix \
+              "lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-" \
+              "lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-after.outputs.after_native_hash }}"
+          fi
+          if [[ "${{ steps.lazy-shared-save.outcome }}" == "success" ]]; then
+            prune_prefix \
+              "lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-" \
+              "lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}"
+          fi
