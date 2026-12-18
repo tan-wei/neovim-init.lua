@@ -114,9 +114,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v1-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v2-${{ steps.lazy-week.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v1-
+            lazy-shared-unix-v2-
           enableCrossOsArchive: true
 
       - name: 📦 Bootstrap plugins
@@ -204,9 +204,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v1-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v2-${{ steps.lazy-week.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v1-
+            lazy-shared-unix-v2-
           enableCrossOsArchive: true
 
       - name: 📦 Sync plugins (lazy.nvim)
@@ -372,6 +372,8 @@ jobs:
               git ls-remote https://github.com/tomblind/local-lua-debugger-vscode.git HEAD
               git ls-remote https://github.com/junegunn/fzf.git HEAD
               git ls-remote https://github.com/kkoomen/vim-doge.git HEAD
+              git ls-remote --tags --refs https://github.com/saghen/blink.cmp.git 'v1.*'
+              git ls-remote https://github.com/clabby/difftastic.nvim.git HEAD
             } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
           )
           {
@@ -386,9 +388,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v1-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-unix-v2-${{ steps.lazy-cache-key.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v1-
+            lazy-shared-unix-v2-
           enableCrossOsArchive: true
 
       - name: 📦 Unpack shared lazy.nvim plugins
@@ -414,9 +416,11 @@ jobs:
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/local-lua-debugger-vscode
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/fzf
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/vim-doge
-          key: native-plugins-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
+            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/blink.cmp
+            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/difftastic.nvim
+          key: native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
           restore-keys: |
-            native-plugins-v2-${{ runner.os }}-${{ runner.arch }}-
+            native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -853,6 +857,8 @@ jobs:
               git ls-remote https://github.com/tomblind/local-lua-debugger-vscode.git HEAD
               git ls-remote https://github.com/junegunn/fzf.git HEAD
               git ls-remote https://github.com/kkoomen/vim-doge.git HEAD
+              git ls-remote --tags --refs https://github.com/saghen/blink.cmp.git 'v1.*'
+              git ls-remote https://github.com/clabby/difftastic.nvim.git HEAD
             } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
           )
           {
@@ -868,9 +874,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v1-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-${{ steps.lazy-cache-key.outputs.week }}
           restore-keys: |
-            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v1-
+            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
 
       - name: 📦 Unpack shared lazy.nvim plugins
@@ -896,9 +902,11 @@ jobs:
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/local-lua-debugger-vscode
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/fzf
             ${{ steps.lazy-cache-key.outputs.lazy_dir }}/vim-doge
-          key: native-plugins-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
+            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/blink.cmp
+            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/difftastic.nvim
+          key: native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
           restore-keys: |
-            native-plugins-v2-${{ runner.os }}-${{ runner.arch }}-
+            native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -1007,7 +1015,7 @@ jobs:
             [ -e "$p" ] || continue
             name=$(basename "$p")
             case "$name" in
-              sniprun|LuaSnip|codediff.nvim|local-lua-debugger-vscode|fzf|vim-doge) ;;
+              sniprun|LuaSnip|codediff.nvim|local-lua-debugger-vscode|fzf|vim-doge|blink.cmp|difftastic.nvim) ;;
               *) mv "$p" .ci-cache/lazy-shared/ ;;
             esac
           done
@@ -1017,5 +1025,5 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v1-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-${{ steps.lazy-cache-key.outputs.week }}
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
