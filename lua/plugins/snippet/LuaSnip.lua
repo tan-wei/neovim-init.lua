@@ -2,16 +2,18 @@
 local M = {
   "L3MON4D3/LuaSnip",
   version = "v2.*",
-  build = function()
+  build = function(plugin)
     if not require("util.os").is_windows() then
-      local job = require "plenary.job"
-      job
-        :new({
-          command = "make",
-          args = { "install_jsregexp" },
-          cwd = vim.fn.stdpath "data" .. "/lazy/LuaSnip",
+      local result = vim
+        .system({ "make", "install_jsregexp" }, {
+          cwd = (plugin and plugin.dir) or (vim.fn.stdpath "data" .. "/lazy/LuaSnip"),
+          text = true,
         })
-        :sync()
+        :wait()
+      if result.code ~= 0 then
+        local details = result.stderr ~= "" and result.stderr or result.stdout
+        error("LuaSnip make install_jsregexp failed: " .. (details ~= "" and details or ("exit code " .. result.code)))
+      end
     end
   end,
   dependencies = {

@@ -357,6 +357,21 @@ M.config = function()
     end,
   }
 
+  local is_windows = require("util.os").is_windows()
+
+  local function make_relative_path(path, root)
+    if not root or root == "" or path:match "^%a+://" then
+      return path
+    end
+    local normalized_path = vim.fs.normalize(path)
+    local normalized_root = vim.fs.normalize(root)
+    local relative = vim.fs.relpath(normalized_root, normalized_path) or normalized_path
+    if is_windows then
+      relative = relative:gsub("/", "\\")
+    end
+    return relative
+  end
+
   local get_harpoon_state = memo_per_tick(function()
     if not package.loaded["harpoon"] then
       return nil
@@ -388,7 +403,7 @@ M.config = function()
     end
 
     local root = list.config.get_root_dir()
-    local relative = require("plenary.path"):new(name):make_relative(root)
+    local relative = make_relative_path(name, root)
     local _, index = list:get_by_value(relative)
 
     return {
