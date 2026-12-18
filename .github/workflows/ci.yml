@@ -99,6 +99,14 @@ jobs:
         with:
           tool: jj-cli
 
+      - name: 💾 Restore plugin cache (read-only)
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.XDG_DATA_HOME }}/nvim/lazy
+          key: lazy-v1-${{ runner.os }}-${{ runner.arch }}-restore
+          restore-keys: |
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-
+
       - name: 📦 Bootstrap plugins
         shell: bash
         run: |
@@ -166,6 +174,14 @@ jobs:
           echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
           set +x
           echo "::endgroup::"
+
+      - name: 💾 Restore plugin cache (read-only)
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.XDG_DATA_HOME }}/nvim/lazy
+          key: lazy-v1-${{ runner.os }}-${{ runner.arch }}-restore
+          restore-keys: |
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -299,34 +315,43 @@ jobs:
         with:
           tool: jj-cli
 
-      - name: 🔑 Compute native plugin cache key
-        id: native-plugin-key
+      - name: 🔑 Compute lazy.nvim cache key
+        id: lazy-cache-key
         shell: bash
         run: |
           set -euo pipefail
+          lazy_dir=$(
+            nvim --headless -u NONE -i NONE --noplugin \
+              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
+              +qa! | tr -d '\r'
+          )
+          week=$(date -u +%G-W%V)
           hash_cmd="sha256sum"
           if ! command -v sha256sum >/dev/null 2>&1; then
             hash_cmd="shasum -a 256"
           fi
-          hash=$(
+          native_hash=$(
             {
               git ls-remote https://github.com/michaelb/sniprun.git HEAD
               git ls-remote --tags --refs https://github.com/L3MON4D3/LuaSnip.git 'v2.*'
               git ls-remote https://github.com/esmuellert/codediff.nvim.git HEAD
             } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
           )
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          {
+            echo "lazy_dir=$lazy_dir"
+            echo "week=$week"
+            echo "native_hash=$native_hash"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache compiled native plugins
+      - name: 💾 Cache lazy.nvim plugins
+        id: lazy-cache
         uses: actions/cache@v6
         with:
-          path: |
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/LuaSnip
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/codediff.nvim
-          key: native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-plugin-key.outputs.hash }}
+          path: ${{ steps.lazy-cache-key.outputs.lazy_dir }}
+          key: lazy-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}-${{ hashFiles('xdg/nvim/lua/plugins/**/*.lua', 'xdg/nvim/lua/user/lazy.lua') }}
           restore-keys: |
-            native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -688,36 +713,43 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just keymap-docs-check
 
-      - name: 🔑 Compute native plugin cache key (Unix)
-        id: native-plugin-key
-        if: runner.os != 'Windows'
+      - name: 🔑 Compute lazy.nvim cache key
+        id: lazy-cache-key
         shell: bash
         run: |
           set -euo pipefail
+          lazy_dir=$(
+            nvim --headless -u NONE -i NONE --noplugin \
+              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
+              +qa! | tr -d '\r'
+          )
+          week=$(date -u +%G-W%V)
           hash_cmd="sha256sum"
           if ! command -v sha256sum >/dev/null 2>&1; then
             hash_cmd="shasum -a 256"
           fi
-          hash=$(
+          native_hash=$(
             {
               git ls-remote https://github.com/michaelb/sniprun.git HEAD
               git ls-remote --tags --refs https://github.com/L3MON4D3/LuaSnip.git 'v2.*'
               git ls-remote https://github.com/esmuellert/codediff.nvim.git HEAD
             } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
           )
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          {
+            echo "lazy_dir=$lazy_dir"
+            echo "week=$week"
+            echo "native_hash=$native_hash"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache compiled native plugins (Unix)
-        if: runner.os != 'Windows'
+      - name: 💾 Cache lazy.nvim plugins
+        id: lazy-cache
         uses: actions/cache@v6
         with:
-          path: |
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/LuaSnip
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/codediff.nvim
-          key: native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-plugin-key.outputs.hash }}
+          path: ${{ steps.lazy-cache-key.outputs.lazy_dir }}
+          key: lazy-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}-${{ hashFiles('xdg/nvim/lua/plugins/**/*.lua', 'xdg/nvim/lua/user/lazy.lua') }}
           restore-keys: |
-            native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-
+            lazy-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
