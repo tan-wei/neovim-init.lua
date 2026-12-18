@@ -114,21 +114,26 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v2-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v3-${{ steps.lazy-week.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v2-
+            lazy-shared-unix-v3-
           enableCrossOsArchive: true
+
+      - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
+        if: inputs.bypass_cache != true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ci-cache/lazy-native
+          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-week.outputs.week }}
+          restore-keys: |
+            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Bootstrap plugins
         shell: bash
         run: |
           lazy_dir="$XDG_DATA_HOME/nvim/lazy"
-          mkdir -p "$lazy_dir"
-          if [ -d ".ci-cache/lazy-shared" ]; then
-            for p in .ci-cache/lazy-shared/*; do
-              [ -e "$p" ] && mv "$p" "$lazy_dir/"
-            done
-          fi
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
           cd "${{ github.workspace }}/xdg/nvim"
           echo "::group::Sync plugins (lazy.nvim)"
           set -x
@@ -204,21 +209,26 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v2-${{ steps.lazy-week.outputs.week }}
+          key: lazy-shared-unix-v3-${{ steps.lazy-week.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v2-
+            lazy-shared-unix-v3-
           enableCrossOsArchive: true
+
+      - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
+        if: inputs.bypass_cache != true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ci-cache/lazy-native
+          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-week.outputs.week }}
+          restore-keys: |
+            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: 📦 Sync plugins (lazy.nvim)
         shell: bash
         run: |
           lazy_dir="$XDG_DATA_HOME/nvim/lazy"
-          mkdir -p "$lazy_dir"
-          if [ -d ".ci-cache/lazy-shared" ]; then
-            for p in .ci-cache/lazy-shared/*; do
-              [ -e "$p" ] && mv "$p" "$lazy_dir/"
-            done
-          fi
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
           cd "${{ github.workspace }}/xdg/nvim"
           just bootstrap-lazy
 
@@ -360,26 +370,9 @@ jobs:
               +qa! | tr -d '\r'
           )
           week=$(date -u +%G-W%V)
-          hash_cmd="sha256sum"
-          if ! command -v sha256sum >/dev/null 2>&1; then
-            hash_cmd="shasum -a 256"
-          fi
-          native_hash=$(
-            {
-              git ls-remote https://github.com/michaelb/sniprun.git HEAD
-              git ls-remote --tags --refs https://github.com/L3MON4D3/LuaSnip.git 'v2.*'
-              git ls-remote https://github.com/esmuellert/codediff.nvim.git HEAD
-              git ls-remote https://github.com/tomblind/local-lua-debugger-vscode.git HEAD
-              git ls-remote https://github.com/junegunn/fzf.git HEAD
-              git ls-remote https://github.com/kkoomen/vim-doge.git HEAD
-              git ls-remote --tags --refs https://github.com/saghen/blink.cmp.git 'v1.*'
-              git ls-remote https://github.com/clabby/difftastic.nvim.git HEAD
-            } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
-          )
           {
             echo "lazy_dir=$lazy_dir"
             echo "week=$week"
-            echo "native_hash=$native_hash"
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Restore shared lazy.nvim plugins (read-only)
@@ -388,39 +381,27 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v2-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-unix-v3-${{ steps.lazy-cache-key.outputs.week }}
           restore-keys: |
-            lazy-shared-unix-v2-
+            lazy-shared-unix-v3-
           enableCrossOsArchive: true
 
-      - name: 📦 Unpack shared lazy.nvim plugins
+      - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
+        id: lazy-native-restore
+        if: inputs.bypass_cache != true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ci-cache/lazy-native
+          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
+          restore-keys: |
+            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: 📦 Unpack cached lazy.nvim plugins
         shell: bash
         run: |
           lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
-          mkdir -p "$lazy_dir"
-          if [ -d ".ci-cache/lazy-shared" ]; then
-            for p in .ci-cache/lazy-shared/*; do
-              [ -e "$p" ] && mv "$p" "$lazy_dir/"
-            done
-          fi
-
-      - name: 💾 Cache native plugins
-        id: native-cache
-        if: inputs.bypass_cache != true
-        uses: actions/cache@v6
-        with:
-          path: |
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/sniprun
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/LuaSnip
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/codediff.nvim
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/local-lua-debugger-vscode
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/fzf
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/vim-doge
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/blink.cmp
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/difftastic.nvim
-          key: native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
-          restore-keys: |
-            native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -845,27 +826,10 @@ jobs:
             os_family="windows"
           fi
           week=$(date -u +%G-W%V)
-          hash_cmd="sha256sum"
-          if ! command -v sha256sum >/dev/null 2>&1; then
-            hash_cmd="shasum -a 256"
-          fi
-          native_hash=$(
-            {
-              git ls-remote https://github.com/michaelb/sniprun.git HEAD
-              git ls-remote --tags --refs https://github.com/L3MON4D3/LuaSnip.git 'v2.*'
-              git ls-remote https://github.com/esmuellert/codediff.nvim.git HEAD
-              git ls-remote https://github.com/tomblind/local-lua-debugger-vscode.git HEAD
-              git ls-remote https://github.com/junegunn/fzf.git HEAD
-              git ls-remote https://github.com/kkoomen/vim-doge.git HEAD
-              git ls-remote --tags --refs https://github.com/saghen/blink.cmp.git 'v1.*'
-              git ls-remote https://github.com/clabby/difftastic.nvim.git HEAD
-            } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
-          )
           {
             echo "lazy_dir=$lazy_dir"
             echo "os_family=$os_family"
             echo "week=$week"
-            echo "native_hash=$native_hash"
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Restore shared lazy.nvim plugins
@@ -874,39 +838,27 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-${{ steps.lazy-cache-key.outputs.week }}
           restore-keys: |
-            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-
+            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
 
-      - name: 📦 Unpack shared lazy.nvim plugins
+      - name: 💾 Restore platform-native lazy.nvim plugins
+        id: lazy-native-restore
+        if: inputs.bypass_cache != true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ci-cache/lazy-native
+          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
+          restore-keys: |
+            lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: 📦 Unpack cached lazy.nvim plugins
         shell: bash
         run: |
           lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
-          mkdir -p "$lazy_dir"
-          if [ -d ".ci-cache/lazy-shared" ]; then
-            for p in .ci-cache/lazy-shared/*; do
-              [ -e "$p" ] && mv "$p" "$lazy_dir/"
-            done
-          fi
-
-      - name: 💾 Cache native plugins
-        id: native-cache
-        if: inputs.bypass_cache != true
-        uses: actions/cache@v6
-        with:
-          path: |
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/sniprun
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/LuaSnip
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/codediff.nvim
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/local-lua-debugger-vscode
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/fzf
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/vim-doge
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/blink.cmp
-            ${{ steps.lazy-cache-key.outputs.lazy_dir }}/difftastic.nvim
-          key: native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}-${{ steps.lazy-cache-key.outputs.native_hash }}
-          restore-keys: |
-            native-plugins-v3-${{ runner.os }}-${{ runner.arch }}-
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -1004,26 +956,32 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just bootstrap-smoke
 
-      - name: 📦 Stage shared lazy.nvim plugins for cache
-        if: (matrix.os_name == 'Linux' || matrix.os_name == 'Windows') && matrix.arch == 'x86_64' && inputs.bypass_cache != true && steps.lazy-shared-restore.outputs.cache-hit != 'true'
+      - name: 📦 Classify and stage lazy.nvim plugins for cache
+        if: inputs.bypass_cache != true && (steps.lazy-native-restore.outputs.cache-hit != 'true' || ((matrix.os_name == 'Linux' || matrix.os_name == 'Windows') && matrix.arch == 'x86_64' && steps.lazy-shared-restore.outputs.cache-hit != 'true'))
         shell: bash
         run: |
           lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
-          rm -rf .ci-cache/lazy-shared
-          mkdir -p .ci-cache/lazy-shared
-          for p in "$lazy_dir"/*; do
-            [ -e "$p" ] || continue
-            name=$(basename "$p")
-            case "$name" in
-              sniprun|LuaSnip|codediff.nvim|local-lua-debugger-vscode|fzf|vim-doge|blink.cmp|difftastic.nvim) ;;
-              *) mv "$p" .ci-cache/lazy-shared/ ;;
-            esac
-          done
+          native_stage="-"
+          shared_stage="-"
+          if [[ "${{ steps.lazy-native-restore.outputs.cache-hit }}" != "true" ]]; then
+            native_stage=".ci-cache/lazy-native"
+          fi
+          if [[ ("${{ matrix.os_name }}" == "Linux" || "${{ matrix.os_name }}" == "Windows") && "${{ matrix.arch }}" == "x86_64" && "${{ steps.lazy-shared-restore.outputs.cache-hit }}" != "true" ]]; then
+            shared_stage=".ci-cache/lazy-shared"
+          fi
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua stage "$lazy_dir" "$native_stage" "$shared_stage"
+
+      - name: 💾 Save platform-native lazy.nvim plugins
+        if: inputs.bypass_cache != true && steps.lazy-native-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .ci-cache/lazy-native
+          key: lazy-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.lazy-cache-key.outputs.week }}
 
       - name: 💾 Save shared lazy.nvim plugins
         if: (matrix.os_name == 'Linux' || matrix.os_name == 'Windows') && matrix.arch == 'x86_64' && inputs.bypass_cache != true && steps.lazy-shared-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v2-${{ steps.lazy-cache-key.outputs.week }}
+          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v3-${{ steps.lazy-cache-key.outputs.week }}
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
