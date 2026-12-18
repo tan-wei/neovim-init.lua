@@ -433,7 +433,7 @@ jobs:
         shell: bash
         run: just treesitter-audit
 
-      - name: 🔑 Compute Mason cache key
+      - name: 🔑 Compute Mason cache paths
         id: mason-cache-key
         shell: bash
         run: |
@@ -443,7 +443,6 @@ jobs:
               "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'mason')) .. '\n')" \
               +qa! | tr -d '\r'
           )
-          week=$(date -u +%G-W%V)
           hash_cmd="sha256sum"
           if ! command -v sha256sum >/dev/null 2>&1; then
             hash_cmd="shasum -a 256"
@@ -458,21 +457,20 @@ jobs:
           )
           {
             echo "mason_dir=$mason_dir"
-            echo "week=$week"
             echo "runtime_hash=$runtime_hash"
           } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache Mason packages
+      - name: 💾 Restore Mason packages (read-only)
         id: mason-cache
         if: inputs.bypass_cache != true
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.mason-cache-key.outputs.mason_dir }}
-          key: mason-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.week }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ hashFiles('xdg/nvim/lua/user/mason_packages.lua', 'xdg/nvim/lua/plugins/lsp/mason.lua') }}
+          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-restore
           restore-keys: |
-            mason-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.week }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
+            mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
 
-      - name: 🔧 Install Mason packages
+      - name: 🔧 Install and update Mason packages
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-mason
@@ -891,7 +889,7 @@ jobs:
         shell: bash
         run: just treesitter-audit
 
-      - name: 🔑 Compute Mason cache key
+      - name: 🔑 Compute Mason cache paths
         id: mason-cache-key
         shell: bash
         run: |
@@ -901,7 +899,6 @@ jobs:
               "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'mason')) .. '\n')" \
               +qa! | tr -d '\r'
           )
-          week=$(date -u +%G-W%V)
           hash_cmd="sha256sum"
           if ! command -v sha256sum >/dev/null 2>&1; then
             hash_cmd="shasum -a 256"
@@ -916,24 +913,57 @@ jobs:
           )
           {
             echo "mason_dir=$mason_dir"
-            echo "week=$week"
             echo "runtime_hash=$runtime_hash"
           } >> "$GITHUB_OUTPUT"
 
-      - name: 💾 Cache Mason packages
-        id: mason-cache
+      - name: 💾 Restore Mason packages
+        id: mason-restore
         if: inputs.bypass_cache != true
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.mason-cache-key.outputs.mason_dir }}
-          key: mason-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.week }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ hashFiles('xdg/nvim/lua/user/mason_packages.lua', 'xdg/nvim/lua/plugins/lsp/mason.lua') }}
+          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-restore
           restore-keys: |
-            mason-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.week }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
+            mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
 
-      - name: 🔧 Install Mason packages
+      - name: 📦 Fingerprint cached Mason packages
+        id: mason-before
+        if: inputs.bypass_cache != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint "${{ steps.mason-cache-key.outputs.mason_dir }}" before | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
+
+      - name: 🔧 Install and update Mason packages
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-mason
+
+      - name: 📦 Detect Mason package updates
+        id: mason-after
+        if: inputs.bypass_cache != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          fp=$(nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint "${{ steps.mason-cache-key.outputs.mason_dir }}" after | tr -d '\r')
+          echo "$fp" | tee -a "$GITHUB_OUTPUT"
+          after_hash=$(echo "$fp" | awk -F= '$1=="after_hash"{print $2}')
+          before_hash="${{ steps.mason-before.outputs.before_hash }}"
+          changed="false"
+          if [[ "$after_hash" != "empty" && "$after_hash" != "$before_hash" ]]; then
+            changed="true"
+          else
+            echo "Mason packages unchanged after update check; skipping cache upload."
+          fi
+          echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
+
+      - name: 💾 Save Mason packages
+        id: mason-save
+        if: inputs.bypass_cache != true && steps.mason-after.outputs.changed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.mason-cache-key.outputs.mason_dir }}
+          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}
 
       - name: 📋 Run keymap audit
         working-directory: ${{ github.workspace }}/xdg/nvim

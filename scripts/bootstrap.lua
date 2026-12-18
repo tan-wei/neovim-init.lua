@@ -325,13 +325,13 @@ function M.mason_sync()
     local installer = require "mason-tool-installer"
     installer.setup {
       ensure_installed = installable_ensure,
-      auto_update = false,
+      auto_update = true,
       run_on_start = false,
       start_delay = 0,
       debounce_hours = nil,
     }
 
-    vim.cmd "MasonToolsInstallSync"
+    vim.cmd "MasonToolsUpdateSync"
 
     local missing = {}
     for _, package in ipairs(expected_packages) do
