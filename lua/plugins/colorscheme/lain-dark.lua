@@ -5,9 +5,9 @@ local M = {
 }
 
 M.init = function()
-  require("util.colorschemes").register "lain-dark"
-  require("util.colorschemes").register "lain-dark-cold"
-  require("util.colorschemes").register "lain-dark-soft"
+  require("util.colorschemes").register "laindark"
+  require("util.colorschemes").register "laindark-cold"
+  require("util.colorschemes").register "laindark-soft"
 end
 
 return M
