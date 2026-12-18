@@ -2,15 +2,24 @@
 local M = {
   "nvim-neotest/neotest",
   dependencies = {
-    "nvim-lua/plenary.nvim",
     "nvim-treesitter/nvim-treesitter",
     "stevearc/overseer.nvim",
     "vim-test/vim-test",
-    "nvim-neotest/neotest-vim-test",
+    {
+      "nvim-neotest/neotest-vim-test",
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+      },
+    },
     -- Alternative Rust adapter (Tree-sitter discovery without waiting for rust-analyzer, cargo-nextest-based):
     -- "rouge8/neotest-rust",
     "nvim-neotest/nvim-nio",
-    "orjangj/neotest-ctest",
+    {
+      "orjangj/neotest-ctest",
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+      },
+    },
   },
   event = "VeryLazy",
 }
