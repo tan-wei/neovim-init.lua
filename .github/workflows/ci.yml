@@ -376,6 +376,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache Tree-sitter parsers
+        id: ts-cache
         uses: actions/cache@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
@@ -384,9 +385,16 @@ jobs:
             treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
 
       - name: 🌳 Install tree-sitter parsers
+        if: steps.ts-cache.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-treesitter
+
+      - name: 🌳 Audit cached tree-sitter parsers
+        if: steps.ts-cache.outputs.cache-hit == 'true'
+        working-directory: ${{ github.workspace }}/xdg/nvim
+        shell: bash
+        run: just treesitter-audit
 
       - name: 🔧 Install Mason packages
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -774,6 +782,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💾 Cache Tree-sitter parsers
+        id: ts-cache
         uses: actions/cache@v6
         with:
           path: ${{ steps.ts-cache-key.outputs.site_dir }}
@@ -782,9 +791,16 @@ jobs:
             treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
 
       - name: 🌳 Install tree-sitter parsers
+        if: steps.ts-cache.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-treesitter
+
+      - name: 🌳 Audit cached tree-sitter parsers
+        if: steps.ts-cache.outputs.cache-hit == 'true'
+        working-directory: ${{ github.workspace }}/xdg/nvim
+        shell: bash
+        run: just treesitter-audit
 
       - name: 🔧 Install Mason packages
         working-directory: ${{ github.workspace }}/xdg/nvim
