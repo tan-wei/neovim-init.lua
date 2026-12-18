@@ -147,45 +147,7 @@ jobs:
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake curl fd-find gzip just ripgrep tar unzip
-          sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
-          set +x
-          echo "::endgroup::"
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
-          check-latest: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'latest'
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: 'stable'
-          check-latest: true
-          cache: false
-
-      - name: Set up Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: 🔧 Install tools & Neovim
-        shell: bash
-        run: |
-          echo "::group::Install tree-sitter-cli"
-          set -x
-          archive="$RUNNER_TEMP/tree-sitter-linux-x64.gz"
-          install_dir="$RUNNER_TEMP/tree-sitter"
-          curl -fsSLo "$archive" \
-            "https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-x64.gz"
-          mkdir -p "$install_dir"
-          gunzip -c "$archive" > "$install_dir/tree-sitter"
-          chmod +x "$install_dir/tree-sitter"
-          echo "$install_dir" >> "$GITHUB_PATH"
+          sudo apt-get install -y curl just tar
           set +x
           echo "::endgroup::"
 
@@ -205,79 +167,10 @@ jobs:
           set +x
           echo "::endgroup::"
 
-      - name: Install Jujutsu
-        uses: taiki-e/install-action@v2
-        with:
-          tool: jj-cli
-
-      - name: 🔑 Compute native plugin cache key
-        id: native-plugin-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          hash_cmd="sha256sum"
-          if ! command -v sha256sum >/dev/null 2>&1; then
-            hash_cmd="shasum -a 256"
-          fi
-          hash=$(
-            {
-              git ls-remote https://github.com/michaelb/sniprun.git HEAD
-              git ls-remote --tags --refs https://github.com/L3MON4D3/LuaSnip.git 'v2.*'
-              git ls-remote https://github.com/esmuellert/codediff.nvim.git HEAD
-            } | LC_ALL=C sort | $hash_cmd | awk '{print $1}'
-          )
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Cache compiled native plugins
-        uses: actions/cache@v6
-        with:
-          path: |
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/sniprun
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/LuaSnip
-            ${{ env.XDG_DATA_HOME }}/nvim/lazy/codediff.nvim
-          key: native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-plugin-key.outputs.hash }}
-          restore-keys: |
-            native-plugins-v1-${{ runner.os }}-${{ runner.arch }}-
-
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-lazy
-
-      - name: 🔑 Compute Tree-sitter cache key
-        id: ts-cache-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          IFS=$'\t' read -r site_dir ts_dir abi < <(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua local data = vim.fs.normalize(vim.fn.stdpath('data')); io.stdout:write(vim.fs.joinpath(data, 'site') .. '\t' .. vim.fs.joinpath(data, 'lazy', 'nvim-treesitter') .. '\t' .. tostring(vim.treesitter.language_version) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          ts_sha=$(git -C "$ts_dir" rev-parse HEAD)
-          {
-            echo "site_dir=$site_dir"
-            echo "abi=$abi"
-            echo "ts_sha=$ts_sha"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Cache Tree-sitter parsers
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.ts-cache-key.outputs.site_dir }}
-          key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
-          restore-keys: |
-            treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
-
-      - name: 🌳 Install tree-sitter parsers
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-treesitter
-
-      - name: 🔧 Install Mason packages
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-mason
 
       - name: 🎨 Run colorscheme check
         working-directory: ${{ github.workspace }}/xdg/nvim
