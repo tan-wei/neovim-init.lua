@@ -278,6 +278,7 @@ Scope notes:
 | `n`, `v` | `<C-a>`, `<C-x>` | dial.nvim increment / decrement | Yes | Replaces core numeric increment / decrement with dial logic |
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |
 | `i`, `s` | `<C-n>`, `<C-p>` | LuaSnip next / previous choice | Yes | Replaces insert/select completion-style navigation |
+| `i` | `<C-g>s`, `<C-g>S` | nvim-surround insert pair / insert pair on new lines | No | Repo-owned explicit `<Plug>` mappings for nvim-surround |
 | `n`, `v`, `x` | `<A-j>`, `<A-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
 | `n`, `v` | `<A-h>`, `<A-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
 | `n`, `o`, `x` | `<A-w>`, `<A-e>`, `<A-b>` | Spider subword motions | No | Repo-owned alternative word motions |
@@ -351,6 +352,8 @@ Scope notes:
 | `n` | `g*`, `g#` | hlslens-enhanced next / previous partial-word match | Yes | Replaces builtin `g*` / `g#` with hlslens overlay |
 | `n`, `x`, `o` | `f`, `F`, `t`, `T` | Flash character motions | Yes | Replaces builtin character motions; repeats through demicolon |
 | `n` | `cr` | coerce current word | No | Repo-owned transform entrypoint |
+| `n` | `ys`, `yss`, `yS`, `ySS`, `ds`, `cs`, `cS` | nvim-surround add / delete / change surrounding pair | No | Explicit `<Plug>` mappings (`nvim_surround_no_mappings = true`); visual `gS` left free for `mini.splitjoin` |
+| `x` | `S` | nvim-surround add pair around visual selection | Yes | Replaces builtin visual `S` (substitute lines) |
 | `n` | `co`, `ct`, `cb`, `c0` | Resolve conflict with ours / theirs / both / neither | No | diffs.nvim buffer-local maps in conflicted files |
 | `i` | `jk`, `kj` | Exit insert mode | No | Repo-owned insert escape shortcuts |
 | `v` | `<`, `>` | Reindent and keep selection | Yes | Extends core indent behavior to preserve selection |

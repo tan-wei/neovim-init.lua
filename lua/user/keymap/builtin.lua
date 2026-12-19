@@ -34,6 +34,7 @@ local OVERRIDES = {
   [key("n", "K")] = "Run keywordprg / help for word under cursor",
   [key("x", "J")] = "Join / move in visual block",
   [key("x", "K")] = "Move in visual block",
+  [key("x", "S")] = "Substitute selected lines",
   [key("n", "n")] = "Repeat last search forward",
   [key("n", "N")] = "Repeat last search backward",
   [key("n", "*")] = "Search forward for word under cursor",
