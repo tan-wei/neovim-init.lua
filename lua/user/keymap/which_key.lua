@@ -194,6 +194,7 @@ function M.entries()
     { "<leader>b", group = "[b]uffer", mode = "n" },
     { "<leader>bb", demicolon_call("bufferline_jump", false), desc = "[b]uffer [b]ack (prev)", mode = "n" },
     { "<leader>bn", demicolon_call("bufferline_jump", true), desc = "[b]uffer [n]ext", mode = "n" },
+    -- Transition: also mapped to yoi / [oi / ]oi; can be removed once familiar
     {
       "<leader>bi",
       "<cmd>lua require 'ibl'.setup_buffer(0, { enabled = false })<cr>",
@@ -201,6 +202,7 @@ function M.entries()
       mode = "n",
     },
     { "<leader>bc", "<cmd>BdeleteOrClose<cr>", desc = "[b]uffer [c]lose", mode = "n" },
+    -- Transition: also mapped to yoi / [oi / ]oi; can be removed once familiar
     {
       "<leader>bI",
       "<cmd>lua require 'ibl'.setup_buffer(0, { enabled = true })<cr>",
@@ -239,6 +241,7 @@ function M.entries()
     -- C --
     { "<leader>C", group = "[C]pp", mode = "n" },
     { "<leader>Cs", "<cmd>ClangdSwitchSourceHeader<cr>", desc = "[C]pp [s]witch source/header", mode = "n" },
+    -- Transition: also mapped to yoh / [oh / ]oh; can be removed once familiar
     {
       "<leader>Ci",
       function()
@@ -247,6 +250,7 @@ function M.entries()
       desc = "[C]pp [i]nlay hints off",
       mode = "n",
     },
+    -- Transition: also mapped to yoh / [oh / ]oh; can be removed once familiar
     {
       "<leader>CI",
       function()
@@ -462,7 +466,9 @@ function M.entries()
     },
     { "<leader>ld", "<cmd>FzfLua diagnostics_document<cr>", desc = "[l]sp [d]ocument diagnostics", mode = "n" },
     { "<leader>lD", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "[l]sp [D]ocument symbols", mode = "n" },
+    -- Transition: also mapped to yof / [of / ]of (and yoF global); can be removed once familiar
     { "<leader>lf", "<cmd>FormatEnable<cr>", desc = "[l]sp [f]ormat on", mode = "n" },
+    -- Transition: also mapped to yof / [of / ]of (and yoF global); can be removed once familiar
     { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "[l]sp [F]ormat off", mode = "n" },
     { "<leader>lh", "<cmd>lua vim.lsp.buf.hover({ border = 'rounded' })<cr>", desc = "[l]sp [h]over", mode = "n" },
     { "<leader>li", "<cmd>LspInfo<cr>", desc = "[l]sp [i]nfo", mode = "n" },
@@ -936,6 +942,7 @@ function M.entries()
     { "<leader>wl", "<cmd>AutoSession search<cr>", desc = "[w]orkspace [l]oad session", mode = "n" },
     { "<leader>ws", "<cmd>AutoSession save<cr>", desc = "[w]orkspace [s]ave session", mode = "n" },
     { "<leader>wd", "<cmd>AutoSession deletePicker<cr>", desc = "[w]orkspace [d]elete session", mode = "n" },
+    -- Transition: also mapped to yoa / [oa / ]oa; can be removed once familiar
     { "<leader>wt", "<cmd>AutoSession toggle<cr>", desc = "[w]orkspace [t]oggle autosave", mode = "n" },
 
     -- X --

@@ -371,7 +371,7 @@ Scope notes:
 | `x` | `J`, `K` | Move selected block down / up | Yes | Replaces core visual/block behavior |
 | `n` | `-` | Open Oil float | Yes | Replaces core first-nonblank line motion |
 | `n` | `q` in `qf`, `help`, `man`, `lspinfo` buffers | Close auxiliary window | Yes | Buffer-local override of macro recording key |
-| `n` | `yo{option}`, `yos` | toggle.nvim toggle option / dashboard | No | Plugin-generated option prefix family |
+| `n` | `yo{option}`, `[o{option}`, `]o{option}`, `yos` | toggle.nvim toggle / off / on option & status dashboard | No | Built-ins: `b` (bg), `cl` (conceal), `d`/`D` (diff), `l` (list), `n` (number), `r` (relnumber), `w` (wrap), `-` (cursorline); custom: `a` (autosave), `f`/`F` (buffer/global autoformat), `g` (git blame), `h` (inlay hints), `H` (hardtime), `i` (indent-blankline), `p` (pin buffer), `S` (spell), `t` (twilight), `x` (diagnostics) |
 | `o`, `x` | `ii`, `ai`, `aI`, `iI`, `R`, `ag`, `ig`, `iS`, `aS`, `C`, `io`, `ao`, `iq`, `aq`, `Q`, `r`, `gG`, `i_`, `a_`, `\|`, `a\|`, `iv`, `av`, `ik`, `ak`, `L`, `in`, `an`, `!`, `iz`, `az`, `im`, `am`, `gw`, `gW`, `g;`, `iN`, `aN`, `.`, `i,`, `a,`, `iF`, `aF`, `i#`, `a#`, `iD`, `aD` | Extra text objects (indentation, subword, brackets, quotes, values, keys, numbers, diagnostics, folds, chain members, notebook cells, filepaths, colors, etc.) | Mixed | Managed via [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for `nvim-various-textobjs` |
 
 ### `<leader>` families
