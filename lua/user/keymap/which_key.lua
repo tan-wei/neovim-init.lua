@@ -250,6 +250,7 @@ function M.entries()
     { "<leader>gc", "<cmd>FzfLua git_commits<cr>", desc = "checkout Commit", mode = "n" },
     { "<leader>gd", "<cmd>Gitsigns diffthis HEAD<cr>", desc = "Diff", mode = "n" },
     { "<leader>gl", "<cmd>LazyGit<cr>", desc = "Lazygit", mode = "n" },
+    { "<leader>gm", "<cmd>GitMessenger<cr>", desc = "[g]it [m]essenger", mode = "n" },
     { "<leader>gj", "<cmd>lua require('gitsigns').nav_hunk('next')<cr>", desc = "next hunk", mode = "n" },
     { "<leader>gk", "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>", desc = "previous hunk", mode = "n" },
     { "<leader>gp", "<cmd>lua require 'gitsigns'.preview_hunk()<cr>", desc = "Preview hunk", mode = "n" },
