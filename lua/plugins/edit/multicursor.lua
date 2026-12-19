@@ -52,7 +52,7 @@ M.config = function()
   set("n", "<c-leftrelease>", mc.handleMouseRelease)
 
   -- Disable and enable cursors.
-  set({ "n", "x" }, "<A-q>", mc.toggleCursor)
+  set({ "n", "x" }, "<M-q>", mc.toggleCursor)
 
   -- Mappings defined in a keymap layer only apply when there are
   -- multiple cursors. This lets you have overlapping mappings.

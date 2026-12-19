@@ -30,7 +30,7 @@ M.opts = {
   },
   keymaps = {
     show_help = "<F1>",
-    grep_under_cursor = "<a-g>",
+    grep_under_cursor = "<M-g>",
     open_file_in_vertical_split = "<c-v>",
     open_file_in_horizontal_split = "<c-x>",
     open_file_in_tab = "<c-t>",

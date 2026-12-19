@@ -280,11 +280,11 @@ Scope notes:
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |
 | `i`, `s` | `<C-n>`, `<C-p>` | LuaSnip next / previous choice | Yes | Replaces insert/select completion-style navigation |
 | `i` | `<C-g>s`, `<C-g>S` | nvim-surround insert pair / insert pair on new lines | No | Repo-owned explicit `<Plug>` mappings for nvim-surround |
-| `n`, `v`, `x` | `<A-j>`, `<A-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
-| `n`, `v` | `<A-h>`, `<A-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
+| `n`, `v`, `x` | `<M-j>`, `<M-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
+| `n`, `v` | `<M-h>`, `<M-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
 | `n`, `o`, `x` | `<M-w>`, `<M-e>`, `<M-b>` | Spider subword motions | No | Repo-owned alternative word motions |
-| `n`, `x` | `<A-q>` | Toggle multicursor | No | Repo-owned multicursor entrypoint |
-| `i` | `<A-e>` | nvim-autopairs fast-wrap | No | Repo-owned insert helper |
+| `n`, `x` | `<M-q>` | Toggle multicursor | No | Repo-owned multicursor entrypoint |
+| `i` | `<M-e>` | nvim-autopairs fast-wrap | No | Repo-owned insert helper |
 | `n`, `x` | `<Up>`, `<Down>` | Add cursor above / below | Yes | Replaces plain cursor movement with multicursor actions |
 | `n` | `<C-LeftMouse>`, `<C-LeftDrag>`, `<C-LeftRelease>` | Multicursor mouse interactions | Yes | Replaces core mouse selection behavior |
 | `n` | `<S-h>`, `<S-l>` | Previous / next buffer | Yes | Replaces `H` / `L` screen-line motions |
