@@ -39,6 +39,7 @@ M.config = function()
       "NvimTree",
       "alpha",
     },
+    disable_keymaps = true,
   }
 end
 
