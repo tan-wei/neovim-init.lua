@@ -70,6 +70,43 @@ local function coerce_expand(mode_name)
   end
 end
 
+local function is_buffer_pinned(bufnr)
+  local ok, val = pcall(vim.api.nvim_buf_get_var, bufnr, "ignore_early_retirement")
+  if ok and val then
+    return true
+  end
+  if package.loaded["bufferline.groups"] then
+    return require("bufferline.groups")._is_pinned { id = bufnr }
+  end
+  return false
+end
+
+local function close_unpinned_buffers()
+  local bufdelete = require("snacks").bufdelete
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if
+      vim.api.nvim_buf_is_valid(bufnr)
+      and vim.bo[bufnr].buflisted
+      and vim.bo[bufnr].buftype == ""
+      and not is_buffer_pinned(bufnr)
+    then
+      bufdelete.delete(bufnr)
+    end
+  end
+end
+
+local function yank_buffer_path(modifier)
+  return function()
+    local path = vim.fn.expand(modifier)
+    if path == "" then
+      vim.notify("Current buffer has no file path", vim.log.levels.WARN)
+      return
+    end
+    vim.fn.setreg("+", path)
+    vim.notify("Copied path: " .. path)
+  end
+end
+
 function M.entries()
   -- Keep leader families grouped by letter so available slots stay obvious.
   return {
@@ -219,6 +256,23 @@ function M.entries()
       mode = "n",
     },
     { "<leader>bo", "<cmd>BufferLineCloseOthers<cr>", desc = "[b]uffer close [o]thers", mode = "n" },
+    { "<leader>bu", close_unpinned_buffers, desc = "[b]uffer close [u]npinned", mode = "n" },
+    { "<leader>be", "<cmd>enew<cr>", desc = "[b]uffer [e]mpty new", mode = "n" },
+    { "<leader>br", "<cmd>edit!<cr>", desc = "[b]uffer [r]eload", mode = "n" },
+    { "<leader>by", yank_buffer_path "%:.", desc = "[b]uffer [y]ank relative path", mode = "n" },
+    { "<leader>bY", yank_buffer_path "%:p", desc = "[b]uffer [Y]ank full path", mode = "n" },
+    {
+      "<leader>b<Tab>",
+      function()
+        if vim.fn.bufnr "#" == -1 then
+          vim.notify("No alternate buffer", vim.log.levels.WARN)
+          return
+        end
+        vim.cmd "buffer #"
+      end,
+      desc = "[b]uffer alternate ([<Tab>])",
+      mode = "n",
+    },
     -- Transition: also mapped to yoi / [oi / ]oi; can be removed once familiar
     {
       "<leader>bI",

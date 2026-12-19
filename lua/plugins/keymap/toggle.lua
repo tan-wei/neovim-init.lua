@@ -107,12 +107,31 @@ M.config = function()
     require("ibl").setup_buffer(0, { enabled = new_value })
   end)
 
-  -- Pin buffer (vim-early-retirement: ignore_early_retirement)
+  -- Pin buffer (syncs nvim-early-retirement + bufferline pin)
   register_on_off("p", "pin buffer", function()
     local ok, val = pcall(vim.api.nvim_buf_get_var, 0, "ignore_early_retirement")
-    return ok and val or false
+    if ok and val then
+      return true
+    end
+    if package.loaded["bufferline.groups"] then
+      return require("bufferline.groups")._is_pinned { id = vim.api.nvim_get_current_buf() }
+    end
+    return false
   end, function(new_value)
-    vim.api.nvim_buf_set_var(0, "ignore_early_retirement", new_value)
+    local bufnr = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_var(bufnr, "ignore_early_retirement", new_value)
+    if package.loaded["bufferline.groups"] then
+      local groups = require "bufferline.groups"
+      local element = { id = bufnr }
+      local is_pinned = groups._is_pinned(element)
+      if new_value and not is_pinned then
+        groups.add_element("pinned", element)
+        require("bufferline.ui").refresh()
+      elseif not new_value and is_pinned then
+        groups.remove_element("pinned", element)
+        require("bufferline.ui").refresh()
+      end
+    end
   end)
 
   -- Spell check (window)

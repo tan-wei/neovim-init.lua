@@ -52,8 +52,10 @@ M.config = function()
       name_formatter = function(buf)
         local is_set, set_true = pcall(vim.api.nvim_buf_get_var, buf.bufnr, "ignore_early_retirement")
         local is_pin = is_set and set_true
+        local is_bl_pinned = package.loaded["bufferline.groups"]
+          and require("bufferline.groups")._is_pinned { id = buf.bufnr }
 
-        if is_pin then
+        if is_pin and not is_bl_pinned then
           return "📌" .. buf.name
         end
 

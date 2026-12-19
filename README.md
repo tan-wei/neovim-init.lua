@@ -387,7 +387,7 @@ Scope notes:
 | `<leader>[`, `<leader>]` | `[`, `]` | Swap syntax sibling left / right | No | sibling-swap.nvim; repeatable with `.` |
 | `<leader>A` | `A` | Alpha dashboard | No | Standalone action |
 | `<leader>n` | `na` | `NodeAction` | No | Tree-sitter node actions |
-| `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, close (current/force/others/all/left/right), move left/right, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
+| `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bu`, `be`, `br`, `by`, `bY`, `b<Tab>`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, alternate, close (current/force/others/unpinned/all/left/right), move left/right, new/reload/yank path, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
 | `<leader>C` | `Cs`, `Ci`, `CI`, `Ca`, `CS`, `Ct`, `Cm`, `CD`, `Cf`, `Cc`, `C3`, `C5` | clangd / C++ helper actions | No | C++ namespace |
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
 | `<leader>D` | `Dp`, `DP`, `DR`, `Dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace |
