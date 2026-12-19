@@ -9,6 +9,9 @@ local M = {
 }
 
 M.init = function()
+  -- Keep global mappings disabled; doge_buffer_mappings = 1 dynamically attaches
+  -- <M-n>/<M-p> only during active interactive docblock editing and unmaps them
+  -- automatically when leaving the docblock, avoiding permanent C/C++ shadowing.
   vim.g.doge_enable_mappings = 0
   vim.g.doge_buffer_mappings = 1
   vim.g.doge_mapping_comment_jump_forward = "<M-n>"

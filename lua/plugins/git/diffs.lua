@@ -12,6 +12,8 @@ M.init = function()
       neojj = false,
       gitsigns = true,
     },
+    -- Conflict mappings are dynamically attached by diffs.nvim only in buffers
+    -- containing Git merge conflict markers, so they stay scoped here.
     conflict = {
       keymaps = {
         ours = "co",

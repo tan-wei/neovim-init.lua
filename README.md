@@ -431,7 +431,9 @@ Scope notes:
 
 | Scope | Key | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
+| C/C++ interactive docblock | `<M-n>`, `<M-p>` | Jump to next / previous TODO item in generated docblock (`vim-doge`) | No | Dynamically attached and unmapped by [lua/plugins/treesitter/vim-doge.lua](lua/plugins/treesitter/vim-doge.lua) (`doge_buffer_mappings = 1`) |
 | CSV/TSV buffer | `<localleader>ta`, `<localleader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
+| Git conflict buffers | `co`, `ct`, `cb`, `c0`, `[x`, `]x` | Resolve conflict (ours / theirs / both / none) or jump conflicts (`diffs.nvim`) | No | Dynamically attached by [lua/plugins/git/diffs.lua](lua/plugins/git/diffs.lua) only when conflict markers are present |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
