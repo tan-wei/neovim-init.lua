@@ -31,6 +31,62 @@ function M.portal_jump(builtin_name, forward)
   end, { forward = forward })
 end
 
+function M.gitsigns_hunk_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("gitsigns").nav_hunk(repeat_opts.forward and "next" or "prev")
+  end, { forward = forward })
+end
+
+function M.diagnostic_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    vim.diagnostic.jump { count = repeat_opts.forward and vim.v.count1 or -vim.v.count1 }
+  end, { forward = forward })
+end
+
+function M.highlighter_jump(next_cmd, prev_cmd, forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    local count = vim.v.count
+    require("lazy").load { plugins = { "vim-highlighter" } }
+    local cmd = repeat_opts.forward and next_cmd or prev_cmd
+    if vim.fn["highlighter#Command"](cmd, count) ~= 0 then
+      vim.cmd.nohlsearch()
+    end
+  end, { forward = forward })
+end
+
+function M.marks_jump(next_method, prev_method, forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("marks")[repeat_opts.forward and next_method or prev_method]()
+  end, { forward = forward })
+end
+
+function M.harpoon_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    local ok, harpoon = pcall(require, "harpoon")
+    if not ok then
+      return
+    end
+    local list = harpoon:list()
+    if repeat_opts.forward then
+      list:next { ui_nav_wrap = true }
+    else
+      list:prev { ui_nav_wrap = true }
+    end
+  end, { forward = forward })
+end
+
+function M.visits_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("mini.visits").iterate_paths(repeat_opts.forward and "forward" or "backward")
+  end, { forward = forward })
+end
+
+function M.bufferline_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    vim.cmd(repeat_opts.forward and "BufferLineCycleNext" or "BufferLineCyclePrev")
+  end, { forward = forward })
+end
+
 -- Credit: https://github.com/mawkler/demicolon.nvim/issues/11#issuecomment-2821882735
 function M.flash_jump(options)
   require("demicolon.jump").repeatably_do(function(repeat_opts)
@@ -64,11 +120,7 @@ end
 M.opts = {
   keymaps = {
     horizontal_motions = false,
-    diagnostic_motions = true,
     repeat_motions = "stateful",
-    list_motions = true,
-    spell_motions = true,
-    fold_motions = true,
     disabled_keys = { "p", "I", "A", "f", "i", "[", "]" },
   },
 }

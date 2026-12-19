@@ -112,11 +112,43 @@ local function marks_maps()
     },
     { mode = "n", lhs = "m,", rhs = call "set_next", desc = "marks: set next", opts = default_opts },
     { mode = "n", lhs = "m;", rhs = call "toggle", desc = "marks: toggle", opts = default_opts },
-    { mode = "n", lhs = "m]", rhs = call "next", desc = "marks: next", opts = default_opts },
-    { mode = "n", lhs = "m[", rhs = call "prev", desc = "marks: prev", opts = default_opts },
+    {
+      mode = "n",
+      lhs = "m]",
+      rhs = function()
+        require("plugins.keymap.demicolon").marks_jump("next", "prev", true)
+      end,
+      desc = "marks: next",
+      opts = default_opts,
+    },
+    {
+      mode = "n",
+      lhs = "m[",
+      rhs = function()
+        require("plugins.keymap.demicolon").marks_jump("next", "prev", false)
+      end,
+      desc = "marks: prev",
+      opts = default_opts,
+    },
     { mode = "n", lhs = "m:", rhs = call "preview", desc = "marks: preview", opts = default_opts },
-    { mode = "n", lhs = "m}", rhs = call "next_bookmark", desc = "marks: next bookmark", opts = default_opts },
-    { mode = "n", lhs = "m{", rhs = call "prev_bookmark", desc = "marks: prev bookmark", opts = default_opts },
+    {
+      mode = "n",
+      lhs = "m}",
+      rhs = function()
+        require("plugins.keymap.demicolon").marks_jump("next_bookmark", "prev_bookmark", true)
+      end,
+      desc = "marks: next bookmark",
+      opts = default_opts,
+    },
+    {
+      mode = "n",
+      lhs = "m{",
+      rhs = function()
+        require("plugins.keymap.demicolon").marks_jump("next_bookmark", "prev_bookmark", false)
+      end,
+      desc = "marks: prev bookmark",
+      opts = default_opts,
+    },
     { mode = "n", lhs = "dm", rhs = call "delete", desc = "marks: delete", opts = default_opts },
     { mode = "n", lhs = "dm-", rhs = call "delete_line", desc = "marks: delete line", opts = default_opts },
     { mode = "n", lhs = "dm=", rhs = call "delete_bookmark", desc = "marks: delete bookmark", opts = default_opts },

@@ -17,10 +17,15 @@ local function feed_normal(keys)
   end
 end
 
-local function portal_jump(builtin_name, forward)
+local function demicolon_call(method, ...)
+  local args = { ... }
   return function()
-    require("plugins.keymap.demicolon").portal_jump(builtin_name, forward)
+    require("plugins.keymap.demicolon")[method](unpack(args))
   end
+end
+
+local function portal_jump(builtin_name, forward)
+  return demicolon_call("portal_jump", builtin_name, forward)
 end
 
 local function load_vim_highlighter()
@@ -187,8 +192,8 @@ function M.entries()
 
     -- b --
     { "<leader>b", group = "[b]uffer", mode = "n" },
-    { "<leader>bb", "<cmd>BufferLineCyclePrev<cr>", desc = "[b]uffer [b]ack (prev)", mode = "n" },
-    { "<leader>bn", "<cmd>BufferLineCycleNext<cr>", desc = "[b]uffer [n]ext", mode = "n" },
+    { "<leader>bb", demicolon_call("bufferline_jump", false), desc = "[b]uffer [b]ack (prev)", mode = "n" },
+    { "<leader>bn", demicolon_call("bufferline_jump", true), desc = "[b]uffer [n]ext", mode = "n" },
     {
       "<leader>bi",
       "<cmd>lua require 'ibl'.setup_buffer(0, { enabled = false })<cr>",
@@ -315,8 +320,8 @@ function M.entries()
     { "<leader>gd", "<cmd>Gitsigns diffthis HEAD<cr>", desc = "[g]it [d]iff HEAD", mode = "n" },
     { "<leader>gl", "<cmd>LazyGit<cr>", desc = "[g]it [l]azygit", mode = "n" },
     { "<leader>gm", "<cmd>GitMessenger<cr>", desc = "[g]it [m]essenger", mode = "n" },
-    { "<leader>gj", "<cmd>lua require('gitsigns').nav_hunk('next')<cr>", desc = "[g]it next hunk ([j])", mode = "n" },
-    { "<leader>gk", "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>", desc = "[g]it prev hunk ([k])", mode = "n" },
+    { "<leader>gj", demicolon_call("gitsigns_hunk_jump", true), desc = "[g]it next hunk ([j])", mode = "n" },
+    { "<leader>gk", demicolon_call("gitsigns_hunk_jump", false), desc = "[g]it prev hunk ([k])", mode = "n" },
     { "<leader>gp", "<cmd>lua require 'gitsigns'.preview_hunk()<cr>", desc = "[g]it [p]review hunk", mode = "n" },
     { "<leader>gr", "<cmd>lua require 'gitsigns'.reset_hunk()<cr>", desc = "[g]it [r]eset hunk", mode = "n" },
     { "<leader>gR", "<cmd>lua require 'gitsigns'.reset_buffer()<cr>", desc = "[g]it [R]eset buffer", mode = "n" },
@@ -343,12 +348,42 @@ function M.entries()
     { "<leader>Hl", highlighter_visual_cmd "+x%", desc = "[H]ighlight [l]ine selection position", mode = "x" },
     { "<leader>Hf", highlighter_find "/", desc = "[H]ighlight [f]ind pattern", mode = "n" },
     { "<leader>Hf", highlighter_find "/x", desc = "[H]ighlight [f]ind selected pattern", mode = "x" },
-    { "<leader>Hn", highlighter_cmd ">", desc = "[H]ighlight [n]ext same-pattern", mode = "n" },
-    { "<leader>Hp", highlighter_cmd "<", desc = "[H]ighlight [p]rev same-pattern", mode = "n" },
-    { "<leader>H]", highlighter_cmd "]", desc = "[H]ighlight next same-color []]", mode = "n" },
-    { "<leader>H[", highlighter_cmd "[", desc = "[H]ighlight prev same-color [[]", mode = "n" },
-    { "<leader>H}", highlighter_cmd "}", desc = "[H]ighlight next nearest [}]", mode = "n" },
-    { "<leader>H{", highlighter_cmd "{", desc = "[H]ighlight prev nearest [{]", mode = "n" },
+    {
+      "<leader>Hn",
+      demicolon_call("highlighter_jump", ">", "<", true),
+      desc = "[H]ighlight [n]ext same-pattern",
+      mode = "n",
+    },
+    {
+      "<leader>Hp",
+      demicolon_call("highlighter_jump", ">", "<", false),
+      desc = "[H]ighlight [p]rev same-pattern",
+      mode = "n",
+    },
+    {
+      "<leader>H]",
+      demicolon_call("highlighter_jump", "]", "[", true),
+      desc = "[H]ighlight next same-color []]",
+      mode = "n",
+    },
+    {
+      "<leader>H[",
+      demicolon_call("highlighter_jump", "]", "[", false),
+      desc = "[H]ighlight prev same-color [[]",
+      mode = "n",
+    },
+    {
+      "<leader>H}",
+      demicolon_call("highlighter_jump", "}", "{", true),
+      desc = "[H]ighlight next nearest [}]",
+      mode = "n",
+    },
+    {
+      "<leader>H{",
+      demicolon_call("highlighter_jump", "}", "{", false),
+      desc = "[H]ighlight prev nearest [{]",
+      mode = "n",
+    },
     {
       "<leader>Hq",
       function()
@@ -434,13 +469,13 @@ function M.entries()
     { "<leader>lI", "<cmd>Mason<cr>", desc = "[l]sp [I]nstall (Mason)", mode = "n" },
     {
       "<leader>lj",
-      "<cmd>lua vim.diagnostic.jump({ count = 1 })<cr>",
+      demicolon_call("diagnostic_jump", true),
       desc = "[l]sp next diagnostic ([j])",
       mode = "n",
     },
     {
       "<leader>lk",
-      "<cmd>lua vim.diagnostic.jump({ count = -1 })<cr>",
+      demicolon_call("diagnostic_jump", false),
       desc = "[l]sp prev diagnostic ([k])",
       mode = "n",
     },
@@ -529,17 +564,13 @@ function M.entries()
     },
     {
       "<leader>mn",
-      with_harpoon(function(_, list)
-        list:next { ui_nav_wrap = true }
-      end),
+      demicolon_call("harpoon_jump", true),
       desc = "[m]ark [n]ext file",
       mode = "n",
     },
     {
       "<leader>mp",
-      with_harpoon(function(_, list)
-        list:prev { ui_nav_wrap = true }
-      end),
+      demicolon_call("harpoon_jump", false),
       desc = "[m]ark [p]rev file",
       mode = "n",
     },
@@ -864,13 +895,13 @@ function M.entries()
     },
     {
       "<leader>tj",
-      "<cmd>lua require('neotest').jump.next({ status = 'failed' })<cr>",
+      demicolon_call("neotest_jump", true, { status = "failed" }),
       desc = "[t]est next failed ([j])",
       mode = "n",
     },
     {
       "<leader>tk",
-      "<cmd>lua require('neotest').jump.prev({ status = 'failed' })<cr>",
+      demicolon_call("neotest_jump", false, { status = "failed" }),
       desc = "[t]est prev failed ([k])",
       mode = "n",
     },
@@ -887,13 +918,13 @@ function M.entries()
     { "<leader>vl", "<cmd>lua require('mini.visits').select_label()<cr>", desc = "[v]isit [l]abels", mode = "n" },
     {
       "<leader>vj",
-      "<cmd>lua require('mini.visits').iterate_paths('forward')<cr>",
+      demicolon_call("visits_jump", true),
       desc = "[v]isit next path ([j])",
       mode = "n",
     },
     {
       "<leader>vk",
-      "<cmd>lua require('mini.visits').iterate_paths('backward')<cr>",
+      demicolon_call("visits_jump", false),
       desc = "[v]isit prev path ([k])",
       mode = "n",
     },
