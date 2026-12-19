@@ -380,6 +380,7 @@ Scope notes:
 
 | Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
+| `<leader><leader>` | `a`, `b`, `g`, `o`, `r`, `s`, `S`, `t` | Quick L2 shortcuts: code actions, buffer menu, grug-far, outline, rename, Flash, Trouble diagnostics | No | High-frequency quick namespace; existing `<leader>` equivalents kept during transition |
 | `<leader>[`, `<leader>]` | `[`, `]` | Swap syntax sibling left / right | No | sibling-swap.nvim; repeatable with `.` |
 | `<leader>A` | `A` | Alpha dashboard | No | Standalone action |
 | `<leader>n` | `na` | `NodeAction` | No | Tree-sitter node actions |

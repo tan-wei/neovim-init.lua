@@ -232,7 +232,14 @@ local function documented_ids()
           end
         elseif header_key == "prefix|leaf keys|current meaning|overrides builtin|notes" then
           local prefix_cell = strip_ticks(row[1]):lower()
-          local leader_prefix = prefix_cell:find "^<localleader>" and "<localleader>" or "<leader>"
+          local leader_prefix = "<leader>"
+          if prefix_cell:find "^<localleader><localleader>" then
+            leader_prefix = "<localleader><localleader>"
+          elseif prefix_cell:find "^<localleader>" then
+            leader_prefix = "<localleader>"
+          elseif prefix_cell:find "^<leader><leader>" then
+            leader_prefix = "<leader><leader>"
+          end
           for _, lhs in ipairs(split_csv(row[2])) do
             documented[wildcard_key_id(leader_prefix .. lhs)] = true
           end

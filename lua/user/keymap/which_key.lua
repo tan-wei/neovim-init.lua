@@ -126,6 +126,58 @@ function M.entries()
     { "gCr", group = "+Coerce motion", expand = coerce_expand "motion_mode", mode = "n" },
     { "gCr", group = "+Coerce visual", expand = coerce_expand "visual_mode", mode = "x" },
 
+    -- <leader><leader> (quick) --
+    -- High-frequency L2 quick shortcuts. Existing <leader> equivalents are kept
+    -- with transition comments below and can be removed once these feel natural.
+    { "<leader><leader>", group = "quick", mode = { "n", "x" } },
+    {
+      "<leader><leader>a",
+      "<cmd>lua require('actions-preview').code_actions()<cr>",
+      desc = "quick code [a]ction",
+      mode = "n",
+    },
+    {
+      "<leader><leader>b",
+      "<cmd>lua require('buffer_manager.ui').toggle_quick_menu()<cr>",
+      desc = "quick [b]uffer menu",
+      mode = "n",
+    },
+    {
+      "<leader><leader>g",
+      function()
+        require("grug-far").open()
+      end,
+      desc = "quick [g]rug-far search & replace",
+      mode = "n",
+    },
+    {
+      "<leader><leader>g",
+      function()
+        require("grug-far").with_visual_selection()
+      end,
+      desc = "quick [g]rug-far search & replace selection",
+      mode = "x",
+    },
+    { "<leader><leader>o", "<cmd>Outline<cr>", desc = "quick [o]utline", mode = "n" },
+    { "<leader><leader>r", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "quick [r]ename", mode = "n" },
+    {
+      "<leader><leader>s",
+      function()
+        require("flash").jump()
+      end,
+      desc = "quick [s]earch (flash)",
+      mode = "n",
+    },
+    {
+      "<leader><leader>S",
+      function()
+        require("flash").treesitter()
+      end,
+      desc = "quick [S]earch treesitter (flash)",
+      mode = "n",
+    },
+    { "<leader><leader>t", "<cmd>Trouble diagnostics toggle<cr>", desc = "quick [t]rouble diagnostics", mode = "n" },
+
     -- A --
     { "<leader>A", "<cmd>Alpha<cr>", desc = "[A]lpha dashboard", mode = "n" },
 
@@ -155,6 +207,7 @@ function M.entries()
     { "<leader>bf", "<cmd>FzfLua buffers<cr>", desc = "[b]uffer [f]ind", mode = "n" },
     { "<leader>bh", "<cmd>BufferLineCloseLeft<cr>", desc = "[b]uffer close left ([h])", mode = "n" },
     { "<leader>bl", "<cmd>BufferLineCloseRight<cr>", desc = "[b]uffer close right ([l])", mode = "n" },
+    -- Transition: also mapped to <leader><leader>b; can be removed once familiar
     {
       "<leader>bm",
       "<cmd>lua require('buffer_manager.ui').toggle_quick_menu()<cr>",
@@ -365,6 +418,7 @@ function M.entries()
 
     -- l --
     { "<leader>l", group = "[l]sp", mode = "n" },
+    -- Transition: also mapped to <leader><leader>a; can be removed once familiar
     {
       "<leader>la",
       "<cmd>lua require('actions-preview').code_actions()<cr>",
@@ -391,8 +445,10 @@ function M.entries()
       mode = "n",
     },
     { "<leader>ll", "<cmd>lua vim.lsp.codelens.run()<cr>", desc = "[l]sp code[l]ens", mode = "n" },
+    -- Transition: also mapped to <leader><leader>o; can be removed once familiar
     { "<leader>lo", "<cmd>Outline<cr>", desc = "[l]sp [o]utline", mode = "n" },
     { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "[l]sp [q]uickfix diagnostics", mode = "n" },
+    -- Transition: also mapped to <leader><leader>r; can be removed once familiar
     { "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "[l]sp [r]ename", mode = "n" },
     {
       "<leader>ls",
@@ -660,6 +716,7 @@ function M.entries()
 
     -- s --
     { "<leader>s", group = "[s]earch", mode = "n" },
+    -- Transition: also mapped to <leader><leader>s; can be removed once familiar
     {
       "<leader>ss",
       function()
@@ -668,6 +725,7 @@ function M.entries()
       desc = "[s]earch fla[s]h",
       mode = "n",
     },
+    -- Transition: also mapped to <leader><leader>S; can be removed once familiar
     {
       "<leader>sS",
       function()
@@ -682,6 +740,7 @@ function M.entries()
       desc = "[s]earch [y]ank history",
       mode = { "n", "x" },
     },
+    -- Transition: also mapped to <leader><leader>g; can be removed once familiar
     {
       "<leader>sg",
       function()
@@ -690,6 +749,7 @@ function M.entries()
       desc = "[s]earch & replace ([g]rug-far)",
       mode = "n",
     },
+    -- Transition: also mapped to <leader><leader>g; can be removed once familiar
     {
       "<leader>sg",
       function()
