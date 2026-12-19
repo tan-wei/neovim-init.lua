@@ -362,7 +362,7 @@ Scope notes:
 | `n` | `-` | Open Oil float | Yes | Replaces core first-nonblank line motion |
 | `n` | `q` in `qf`, `help`, `man`, `lspinfo` buffers | Close auxiliary window | Yes | Buffer-local override of macro recording key |
 | `n` | `yo{option}`, `yos` | toggle.nvim toggle option / dashboard | No | Plugin-generated option prefix family |
-| `o`, `x` | various-textobjs family | Extra text objects for indentation, subword, brackets, quotes, values, keys, numbers, diagnostics, folds, chain members, notebook cells, filepaths, colors, and more | Mixed | Exact leaf list lives in [lua/plugins/edit/nvim-various-textobjs.lua](lua/plugins/edit/nvim-various-textobjs.lua) |
+| `o`, `x` | `ii`, `ai`, `aI`, `iI`, `R`, `ag`, `ig`, `iS`, `aS`, `C`, `io`, `ao`, `iq`, `aq`, `Q`, `r`, `gG`, `i_`, `a_`, `\|`, `a\|`, `iv`, `av`, `ik`, `ak`, `L`, `in`, `an`, `!`, `iz`, `az`, `im`, `am`, `gw`, `gW`, `g;`, `iN`, `aN`, `.`, `i,`, `a,`, `iF`, `aF`, `i#`, `a#`, `iD`, `aD` | Extra text objects (indentation, subword, brackets, quotes, values, keys, numbers, diagnostics, folds, chain members, notebook cells, filepaths, colors, etc.) | Mixed | Managed via [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for `nvim-various-textobjs` |
 
 ### `<leader>` families
 

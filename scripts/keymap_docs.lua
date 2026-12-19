@@ -46,12 +46,31 @@ end
 
 local function split_csv(value)
   local items = {}
-  for part in (value or ""):gmatch "[^,]+" do
-    local item = strip_ticks(part)
-    if item ~= "" then
-      items[#items + 1] = item
+  local current = {}
+  local in_ticks = false
+  local text = value or ""
+
+  for i = 1, #text do
+    local ch = text:sub(i, i)
+    if ch == "`" then
+      in_ticks = not in_ticks
+      current[#current + 1] = ch
+    elseif ch == "," and not in_ticks then
+      local item = strip_ticks(table.concat(current))
+      if item ~= "" then
+        items[#items + 1] = item
+      end
+      current = {}
+    else
+      current[#current + 1] = ch
     end
   end
+
+  local tail = strip_ticks(table.concat(current))
+  if tail ~= "" then
+    items[#items + 1] = tail
+  end
+
   return items
 end
 
