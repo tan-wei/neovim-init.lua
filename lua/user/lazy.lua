@@ -55,6 +55,7 @@ local spec = {
   { import = "plugins.test" },
   { import = "plugins.tool" },
   { import = "plugins.treesitter" },
+  { import = "plugins.typst" },
   { import = "plugins.ui" },
   { import = "plugins.window" },
 }

@@ -1107,6 +1107,7 @@ function M.entries()
     -- P --
 
     -- p --
+    { "<localleader>p", group = "[p]review (typst)", mode = "n" },
 
     -- Q --
 

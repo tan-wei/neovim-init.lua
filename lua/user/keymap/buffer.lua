@@ -248,4 +248,54 @@ return {
       },
     },
   },
+  ["typst-preview.nvim"] = {
+    {
+      plugin = "typst-preview.nvim",
+      family = "buffer",
+      maps = {
+        {
+          mode = "n",
+          lhs = "<localleader>pt",
+          rhs = "<cmd>TypstPreviewToggle<CR>",
+          desc = "[p]review [t]oggle",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>ps",
+          rhs = "<cmd>TypstPreviewSyncCursor<CR>",
+          desc = "[p]review [s]ync cursor",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>pf",
+          rhs = "<cmd>TypstPreviewFollowCursorToggle<CR>",
+          desc = "[p]review [f]ollow cursor toggle",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>pm",
+          rhs = "<cmd>TypstPinMain<CR>",
+          desc = "[p]review pin [m]ain file",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>pM",
+          rhs = "<cmd>TypstUnpinMain<CR>",
+          desc = "[p]review unpin [M]ain file",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>pe",
+          rhs = "<cmd>TypstExportPdf<CR>",
+          desc = "[p]review [e]xport PDF",
+          opts = silent_opts,
+        },
+      },
+    },
+  },
 }

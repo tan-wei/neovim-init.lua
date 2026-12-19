@@ -424,6 +424,7 @@ Scope notes:
 
 | Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
+| `<localleader>p` | `pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Typst live preview toggle, cursor sync, follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local in `typst` buffers |
 | `<localleader>T` | `Tt`, `Tc`, `Tu`, `T=`, `T-`, `Tn`, `Tr`, `TR`, `Ta`, `TF`, `Tv`, `T]`, `T[` | Checkmate todo toggle, check/uncheck, cycle, create, remove, archive, select, metadata | No | Buffer-local in `todo.md` (replaces upstream `<leader>T*`) |
 | `<localleader>t` | `ta`, `tA` | Align / clear CSV virtual column spacing (`decisive.nvim`) | No | Buffer-local in CSV/TSV buffers |
 | `<localleader>x` | `x` | Toggle Markdown checkbox (`bullets.vim`) | No | Buffer-local in `bullets_enabled_file_types` (replaces upstream `<leader>x`) |
@@ -438,6 +439,7 @@ Scope notes:
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
+| Typst buffers | `<localleader>pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Toggle live preview, sync/follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/typst/typst-preview.lua](lua/plugins/typst/typst-preview.lua) |
 | Table Mode active buffer | `\|` (`i`), `{\|`, `}\|`, `[\|`, `]\|`, `i\|`, `a\|`, `<localleader>tr`/`tdd`/`tdc`/`tic`/`tiC`/`tfa`/`tfe`/`t?`/`ts` | Auto-align on `\|`, cell motions/textobjs, realign, row/col edit, formulas, sort (`vim-table-mode`) | No | Dynamically attached while Table Mode is active and unmapped on disable via [lua/plugins/markdown/vim-table-mode.lua](lua/plugins/markdown/vim-table-mode.lua) (`table_mode_map_prefix = "<localleader>t"`) |
 | NvimTree buffer | `P`, `<Esc>`, `<C-f>`, `<C-b>`, `<Tab>` | Preview, close preview, preview scroll, smart expand / preview | Mixed | Repo-local additions only; upstream `default_on_attach()` maps are not expanded here |
 
