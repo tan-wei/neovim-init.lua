@@ -21,7 +21,7 @@ config.adjust_window_size_when_changing_font_size = false
 
 local platform = "linux"
 
-if wezterm.running_under_wsl() then
+if wezterm.running_under_wsl() or wezterm.target_triple:find "windows" then
   platform = "wsl"
 elseif wezterm.target_triple:find "darwin" then
   platform = "macos"

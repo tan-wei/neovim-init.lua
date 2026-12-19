@@ -1,7 +1,8 @@
 # Alacritty starter config.
 #
 # To keep platform settings split out, copy one of linux.toml, macos.toml,
-# or wsl.toml to platform.toml in the same directory.
+# wsl.toml (WSLg), or windows.toml (Windows Alacritty -> WSL) to platform.toml
+# in the same directory.
 
 [general]
 import = ["platform.toml"]
