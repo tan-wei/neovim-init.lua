@@ -1,3 +1,6 @@
+local client = require "util.client"
+local os_util = require "util.os"
+
 ---@type table<string, any>
 local options = {
   backup = false, -- creates a backup file
@@ -19,7 +22,7 @@ local options = {
   splitbelow = true, -- force all horizontal splits to go below current window
   splitright = true, -- force all vertical splits to go to the right of current window
   swapfile = false, -- creates a swapfile
-  termguicolors = true, -- set term gui colors (most terminals support this)
+  termguicolors = client.supports_truecolor(), -- set term gui colors when terminal supports truecolor
   timeoutlen = 300, -- time to wait for a mapped sequence to complete (in milliseconds)
   undofile = true, -- enable persistent undo
   updatetime = 300, -- faster completion (4000ms default)
@@ -56,7 +59,7 @@ local options = {
   -- jumpoptions = "stack", -- make jump stack
 }
 
-if require("util.os").is_windows() then
+if os_util.is_windows() then
   -- NOTE: Make spellfile could contain ":"
   vim.o.isfname = vim.o.isfname .. ",:"
 end
@@ -75,9 +78,9 @@ vim.opt.runtimepath:remove "/usr/share/vim/vimfiles" -- separate vim plugins fro
 
 -- client related configure
 
-if require("util.client").is_neovide() then
+if client.is_neovide() then
   require("user.neovide").setup()
-elseif require("util.client").is_goneovim() then
+elseif client.is_goneovim() then
   require("user.goneovim").setup()
 end
 
@@ -89,6 +92,45 @@ vim.wo.foldmethod = "expr"
 vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 
 -- clipboard related configuration
-if require("util.client").is_ssh() then
-  vim.g.clipboard = "osc52"
+if client.is_ssh() then
+  -- Over SSH with `clipboard=unnamedplus`, use write-only OSC 52 so yanks sync to
+  -- the local clipboard while reads never hang on terminals that forbid OSC 52 paste
+  -- (e.g. Windows Terminal or Alacritty with `osc52 = "OnlyCopy"`).
+  local osc52 = require "vim.ui.clipboard.osc52"
+  local function paste_from_unnamed()
+    return { vim.fn.getreg('"', 1, true), vim.fn.getregtype '"' }
+  end
+
+  vim.g.clipboard = {
+    name = "OSC 52 (write-only)",
+    copy = {
+      ["+"] = osc52.copy "+",
+      ["*"] = osc52.copy "*",
+    },
+    paste = {
+      ["+"] = paste_from_unnamed,
+      ["*"] = paste_from_unnamed,
+    },
+  }
+elseif os_util.is_wsl() and vim.fn.executable "win32yank.exe" == 1 then
+  -- Prefer win32yank.exe over WSLg wl-copy/xclip across all WSL entry points
+  -- (Windows Terminal, Windows WezTerm/Alacritty, and WSLg terminals) to avoid
+  -- WSLg RDP clipboard bridge stalls and sync drops.
+  local win32yank = vim.fn.exepath "win32yank.exe"
+  if vim.fn.getftype(win32yank) == "link" then
+    win32yank = vim.fn.resolve(win32yank)
+  end
+
+  vim.g.clipboard = {
+    name = "win32yank-wsl",
+    copy = {
+      ["+"] = { win32yank, "-i", "--crlf" },
+      ["*"] = { win32yank, "-i", "--crlf" },
+    },
+    paste = {
+      ["+"] = { win32yank, "-o", "--lf" },
+      ["*"] = { win32yank, "-o", "--lf" },
+    },
+    cache_enabled = 0,
+  }
 end
