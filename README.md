@@ -274,6 +274,7 @@ Scope notes:
 | `n` | `<C-Up>`, `<C-Down>`, `<C-Left>`, `<C-Right>` | Resize splits | No | Repo-owned resize shortcuts |
 | `n` | `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Treewalker structural navigation | No | Uses nonstandard control slots for syntax-aware movement |
 | `n`, `i`, `t` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm |
+| `t` | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Exit terminal mode / move between windows | Yes | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
 | `n` | `<C-w>z`, `<C-w>_`, `<C-w>\|`, `<C-w>=` | windows.nvim maximize / equalize helpers | Yes | Replaces core window commands with plugin implementations |
 | `n`, `v` | `<C-a>`, `<C-x>` | dial.nvim increment / decrement | Yes | Replaces core numeric increment / decrement with dial logic |
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |
@@ -420,7 +421,7 @@ Scope notes:
 | CSV/TSV buffer | `<leader>ta`, `<leader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
-| Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local helpers from [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
+| Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
 | NvimTree buffer | `P`, `<Esc>`, `<C-f>`, `<C-b>`, `<Tab>` | Preview, close preview, preview scroll, smart expand / preview | Mixed | Repo-local additions only; upstream `default_on_attach()` maps are not expanded here |
 
 ### Known drift and conditional precedence

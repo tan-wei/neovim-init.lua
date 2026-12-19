@@ -204,4 +204,48 @@ return {
       },
     },
   },
+  ["toggleterm.nvim"] = {
+    {
+      plugin = "toggleterm.nvim",
+      family = "buffer",
+      maps = {
+        {
+          mode = "t",
+          lhs = "<Esc>",
+          rhs = [[<C-\><C-n>]],
+          desc = "Terminal: Exit terminal mode",
+        },
+        {
+          mode = "t",
+          lhs = "jk",
+          rhs = [[<C-\><C-n>]],
+          desc = "Terminal: Exit terminal mode",
+        },
+        {
+          mode = "t",
+          lhs = "<C-h>",
+          rhs = [[<C-\><C-n><C-W>h]],
+          desc = "Terminal: Move to left window",
+        },
+        {
+          mode = "t",
+          lhs = "<C-j>",
+          rhs = [[<C-\><C-n><C-W>j]],
+          desc = "Terminal: Move to lower window",
+        },
+        {
+          mode = "t",
+          lhs = "<C-k>",
+          rhs = [[<C-\><C-n><C-W>k]],
+          desc = "Terminal: Move to upper window",
+        },
+        {
+          mode = "t",
+          lhs = "<C-l>",
+          rhs = [[<C-\><C-n><C-W>l]],
+          desc = "Terminal: Move to right window",
+        },
+      },
+    },
+  },
 }
