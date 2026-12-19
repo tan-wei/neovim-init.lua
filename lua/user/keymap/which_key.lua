@@ -117,65 +117,66 @@ function M.entries()
     { "gCr", group = "+Coerce visual", expand = coerce_expand "visual_mode", mode = "x" },
 
     -- A --
-    { "<leader>A", "<cmd>Alpha<cr>", desc = "Alpha", mode = "n" },
+    { "<leader>A", "<cmd>Alpha<cr>", desc = "[A]lpha dashboard", mode = "n" },
 
     -- a --
 
     -- B --
 
     -- b --
-    { "<leader>b", group = "buffer", mode = "n" },
-    { "<leader>bb", "<cmd>BufferLineCyclePrev<cr>", desc = "previous buffer", mode = "n" },
-    { "<leader>bn", "<cmd>BufferLineCycleNext<cr>", desc = "next buffer", mode = "n" },
+    { "<leader>b", group = "[b]uffer", mode = "n" },
+    { "<leader>bb", "<cmd>BufferLineCyclePrev<cr>", desc = "[b]uffer [b]ack (prev)", mode = "n" },
+    { "<leader>bn", "<cmd>BufferLineCycleNext<cr>", desc = "[b]uffer [n]ext", mode = "n" },
     {
       "<leader>bi",
       "<cmd>lua require 'ibl'.setup_buffer(0, { enabled = false })<cr>",
-      desc = "disable Indent-blankline",
+      desc = "[b]uffer [i]ndent-blankline off",
       mode = "n",
     },
-    { "<leader>bc", "<cmd>BdeleteOrClose<cr>", desc = "Close buffer", mode = "n" },
+    { "<leader>bc", "<cmd>BdeleteOrClose<cr>", desc = "[b]uffer [c]lose", mode = "n" },
     {
       "<leader>bI",
       "<cmd>lua require 'ibl'.setup_buffer(0, { enabled = true })<cr>",
-      desc = "enable Indent-blankline",
+      desc = "[b]uffer [I]ndent-blankline on",
       mode = "n",
     },
-    { "<leader>bp", "<cmd>BufferLinePick<cr>", desc = "Pick buffer", mode = "n" },
-    { "<leader>bP", "<cmd>BufferLinePickClose<cr>", desc = "close Pick buffer", mode = "n" },
-    { "<leader>bf", "<cmd>FzfLua buffers<cr>", desc = "Find buffer", mode = "n" },
-    { "<leader>bh", "<cmd>BufferLineCloseLeft<cr>", desc = "close all to the left", mode = "n" },
-    { "<leader>bl", "<cmd>BufferLineCloseRight<cr>", desc = "close all to the right", mode = "n" },
+    { "<leader>bp", "<cmd>BufferLinePick<cr>", desc = "[b]uffer [p]ick", mode = "n" },
+    { "<leader>bP", "<cmd>BufferLinePickClose<cr>", desc = "[b]uffer [P]ick close", mode = "n" },
+    { "<leader>bf", "<cmd>FzfLua buffers<cr>", desc = "[b]uffer [f]ind", mode = "n" },
+    { "<leader>bh", "<cmd>BufferLineCloseLeft<cr>", desc = "[b]uffer close left ([h])", mode = "n" },
+    { "<leader>bl", "<cmd>BufferLineCloseRight<cr>", desc = "[b]uffer close right ([l])", mode = "n" },
     {
       "<leader>bm",
       "<cmd>lua require('buffer_manager.ui').toggle_quick_menu()<cr>",
-      desc = "toggle quick Menu",
+      desc = "[b]uffer [m]anager menu",
       mode = "n",
     },
     {
       "<leader>bM",
       "<cmd>lua require('snipe').open_buffer_menu()<cr>",
-      desc = "open buffer Menu",
+      desc = "[b]uffer snipe [M]enu",
       mode = "n",
     },
-    { "<leader>bsd", "<cmd>BufferLineSortByDirectory<cr>", desc = "buffer Sort by Directory", mode = "n" },
-    { "<leader>bsl", "<cmd>BufferLineSortByExtension<cr>", desc = "buffer Sort by Language", mode = "n" },
-    { "<leader>bst", "<cmd>BufferLineSortByTabs<cr>", desc = "buffer Sort by Tabs", mode = "n" },
+    { "<leader>bs", group = "[b]uffer [s]ort", mode = "n" },
+    { "<leader>bsd", "<cmd>BufferLineSortByDirectory<cr>", desc = "[b]uffer [s]ort by [d]irectory", mode = "n" },
+    { "<leader>bsl", "<cmd>BufferLineSortByExtension<cr>", desc = "[b]uffer [s]ort by [l]anguage", mode = "n" },
+    { "<leader>bst", "<cmd>BufferLineSortByTabs<cr>", desc = "[b]uffer [s]ort by [t]abs", mode = "n" },
     {
       "<leader>bsr",
       "<cmd>BufferLineSortByRelativeDirectory<cr>",
-      desc = "buffer Sort by Relative directory",
+      desc = "[b]uffer [s]ort by [r]elative directory",
       mode = "n",
     },
 
     -- C --
-    { "<leader>C", group = "cpp", mode = "n" },
-    { "<leader>Cs", "<cmd>ClangdSwitchSourceHeader<cr>", desc = "Switch between source/header", mode = "n" },
+    { "<leader>C", group = "[C]pp", mode = "n" },
+    { "<leader>Cs", "<cmd>ClangdSwitchSourceHeader<cr>", desc = "[C]pp [s]witch source/header", mode = "n" },
     {
       "<leader>Ci",
       function()
         vim.lsp.inlay_hint.enable(false, { bufnr = 0 })
       end,
-      desc = "disable Inlay hints",
+      desc = "[C]pp [i]nlay hints off",
       mode = "n",
     },
     {
@@ -183,53 +184,53 @@ function M.entries()
       function()
         vim.lsp.inlay_hint.enable(true, { bufnr = 0 })
       end,
-      desc = "enable Inlay hints",
+      desc = "[C]pp [I]nlay hints on",
       mode = "n",
     },
-    { "<leader>Ca", "<cmd>ClangdAST<cr>", desc = "view Abstract sytax tree", mode = "n" },
-    { "<leader>CS", "<cmd>ClangdSymbolInfo<cr>", desc = "view Symbol information", mode = "n" },
-    { "<leader>Ct", "<cmd>ClangdTypeHierarchy<cr>", desc = "view Type hierarchy information", mode = "n" },
-    { "<leader>Cm", "<cmd>ClangdMemoryUsage<cr>", desc = "view Memory usage", mode = "n" },
-    { "<leader>CD", "<cmd>DogeGenerate<cr>", desc = "Generate docblock", mode = "n" },
-    { "<leader>Cf", "<cmd>TSCppDefineClassFunc<cr>", desc = "implement out of class member Functions", mode = "n" },
+    { "<leader>Ca", "<cmd>ClangdAST<cr>", desc = "[C]pp view [a]bstract syntax tree", mode = "n" },
+    { "<leader>CS", "<cmd>ClangdSymbolInfo<cr>", desc = "[C]pp view [S]ymbol info", mode = "n" },
+    { "<leader>Ct", "<cmd>ClangdTypeHierarchy<cr>", desc = "[C]pp view [t]ype hierarchy", mode = "n" },
+    { "<leader>Cm", "<cmd>ClangdMemoryUsage<cr>", desc = "[C]pp view [m]emory usage", mode = "n" },
+    { "<leader>CD", "<cmd>DogeGenerate<cr>", desc = "[C]pp [D]oge docblock", mode = "n" },
+    { "<leader>Cf", "<cmd>TSCppDefineClassFunc<cr>", desc = "[C]pp define member [f]unctions", mode = "n" },
     {
       "<leader>Cc",
       "<cmd>TSCppMakeConcreteClass<cr>",
-      desc = "implement a concrete class implementing all the pure virtual functions",
+      desc = "[C]pp make [c]oncrete class",
       mode = "n",
     },
     {
       "<leader>C3",
       "<cmd>TSCppRuleOf3<cr>",
-      desc = "adds the missing function declarations to the class to boeth the rule of 3",
+      desc = "[C]pp rule of [3]",
       mode = "n",
     },
     {
       "<leader>C5",
       "<cmd>TSCppRuleOf5<cr>",
-      desc = "adds the missing function declarations to the class to boeth the rule of 5",
+      desc = "[C]pp rule of [5]",
       mode = "n",
     },
 
     -- c --
-    { "<leader>c", "<cmd>BdeleteOrClose<cr>", desc = "Close current buffer", mode = "n" },
+    { "<leader>c", "<cmd>BdeleteOrClose<cr>", desc = "[c]lose current buffer", mode = "n" },
 
     -- D --
-    { "<leader>D", group = "debug", mode = "n" },
+    { "<leader>D", group = "[D]ebug", mode = "n" },
 
     -- d --
-    { "<leader>d", "<cmd>lua require('dropbar.api').pick()<cr>", desc = "Dropbar pick", mode = "n" },
+    { "<leader>d", "<cmd>lua require('dropbar.api').pick()<cr>", desc = "[d]ropbar pick", mode = "n" },
 
     -- E --
 
     -- e --
-    { "<leader>e", "<cmd>NvimTreeToggle<cr>", desc = "toggle nvim-tree.lua Explorer", mode = "n" },
+    { "<leader>e", "<cmd>NvimTreeToggle<cr>", desc = "[e]xplorer (NvimTree)", mode = "n" },
 
     -- F --
     {
       "<leader>F",
       "<cmd>FzfLua live_grep<cr>",
-      desc = "Find text",
+      desc = "[F]ind text (grep)",
       mode = "n",
     },
 
@@ -237,64 +238,54 @@ function M.entries()
     {
       "<leader>f",
       "<cmd>FzfLua files<cr>",
-      desc = "Find files",
-      mode = "n",
-    },
-
-    -- O --
-    {
-      "<leader>o",
-      function()
-        require("fzf-lua-frecency").frecency { cwd_only = true }
-      end,
-      desc = "Smart open",
+      desc = "[f]ind files",
       mode = "n",
     },
 
     -- G --
 
     -- g --
-    { "<leader>g", group = "git", mode = "n" },
-    { "<leader>gB", "<cmd>lua require 'gitsigns'.blame_line()<cr>", desc = "Blame", mode = "n" },
-    { "<leader>gb", "<cmd>FzfLua git_branches<cr>", desc = "checkout Branch", mode = "n" },
-    { "<leader>gc", "<cmd>FzfLua git_commits<cr>", desc = "checkout Commit", mode = "n" },
-    { "<leader>gd", "<cmd>Gitsigns diffthis HEAD<cr>", desc = "Diff", mode = "n" },
-    { "<leader>gl", "<cmd>LazyGit<cr>", desc = "Lazygit", mode = "n" },
+    { "<leader>g", group = "[g]it", mode = "n" },
+    { "<leader>gB", "<cmd>lua require 'gitsigns'.blame_line()<cr>", desc = "[g]it [B]lame line", mode = "n" },
+    { "<leader>gb", "<cmd>FzfLua git_branches<cr>", desc = "[g]it [b]ranches", mode = "n" },
+    { "<leader>gc", "<cmd>FzfLua git_commits<cr>", desc = "[g]it [c]ommits", mode = "n" },
+    { "<leader>gd", "<cmd>Gitsigns diffthis HEAD<cr>", desc = "[g]it [d]iff HEAD", mode = "n" },
+    { "<leader>gl", "<cmd>LazyGit<cr>", desc = "[g]it [l]azygit", mode = "n" },
     { "<leader>gm", "<cmd>GitMessenger<cr>", desc = "[g]it [m]essenger", mode = "n" },
-    { "<leader>gj", "<cmd>lua require('gitsigns').nav_hunk('next')<cr>", desc = "next hunk", mode = "n" },
-    { "<leader>gk", "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>", desc = "previous hunk", mode = "n" },
-    { "<leader>gp", "<cmd>lua require 'gitsigns'.preview_hunk()<cr>", desc = "Preview hunk", mode = "n" },
-    { "<leader>gr", "<cmd>lua require 'gitsigns'.reset_hunk()<cr>", desc = "Reset hunk", mode = "n" },
-    { "<leader>gR", "<cmd>lua require 'gitsigns'.reset_buffer()<cr>", desc = "Reset buffer", mode = "n" },
-    { "<leader>gs", "<cmd>lua require 'gitsigns'.stage_hunk()<cr>", desc = "Stage hunk", mode = "n" },
-    { "<leader>gu", "<cmd>lua require 'gitsigns'.undo_stage_hunk()<cr>", desc = "Undo stage hunk", mode = "n" },
-    { "<leader>go", "<cmd>FzfLua git_status<cr>", desc = "Open changed file", mode = "n" },
-    { "<leader>gv", group = "VGit", mode = "n" },
-    { "<leader>gvd", "<cmd>VGit project_diff_preview<cr>", desc = "Project diff", mode = "n" },
-    { "<leader>gvf", "<cmd>VGit buffer_diff_preview<cr>", desc = "File diff", mode = "n" },
-    { "<leader>gvb", "<cmd>VGit buffer_blame_preview<cr>", desc = "Line blame", mode = "n" },
-    { "<leader>gvh", "<cmd>VGit buffer_history_preview<cr>", desc = "File history", mode = "n" },
-    { "<leader>gvl", "<cmd>VGit project_logs_preview<cr>", desc = "Commit log", mode = "n" },
-    { "<leader>gvc", "<cmd>VGit project_commits_preview<cr>", desc = "Browse commits", mode = "n" },
-    { "<leader>gvs", "<cmd>VGit project_stash_preview<cr>", desc = "Stashes", mode = "n" },
+    { "<leader>gj", "<cmd>lua require('gitsigns').nav_hunk('next')<cr>", desc = "[g]it next hunk ([j])", mode = "n" },
+    { "<leader>gk", "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>", desc = "[g]it prev hunk ([k])", mode = "n" },
+    { "<leader>gp", "<cmd>lua require 'gitsigns'.preview_hunk()<cr>", desc = "[g]it [p]review hunk", mode = "n" },
+    { "<leader>gr", "<cmd>lua require 'gitsigns'.reset_hunk()<cr>", desc = "[g]it [r]eset hunk", mode = "n" },
+    { "<leader>gR", "<cmd>lua require 'gitsigns'.reset_buffer()<cr>", desc = "[g]it [R]eset buffer", mode = "n" },
+    { "<leader>gs", "<cmd>lua require 'gitsigns'.stage_hunk()<cr>", desc = "[g]it [s]tage hunk", mode = "n" },
+    { "<leader>gu", "<cmd>lua require 'gitsigns'.undo_stage_hunk()<cr>", desc = "[g]it [u]ndo stage hunk", mode = "n" },
+    { "<leader>go", "<cmd>FzfLua git_status<cr>", desc = "[g]it [o]pen changed file", mode = "n" },
+    { "<leader>gv", group = "[g]it [v]git", mode = "n" },
+    { "<leader>gvd", "<cmd>VGit project_diff_preview<cr>", desc = "[g]it [v]git project [d]iff", mode = "n" },
+    { "<leader>gvf", "<cmd>VGit buffer_diff_preview<cr>", desc = "[g]it [v]git [f]ile diff", mode = "n" },
+    { "<leader>gvb", "<cmd>VGit buffer_blame_preview<cr>", desc = "[g]it [v]git line [b]lame", mode = "n" },
+    { "<leader>gvh", "<cmd>VGit buffer_history_preview<cr>", desc = "[g]it [v]git file [h]istory", mode = "n" },
+    { "<leader>gvl", "<cmd>VGit project_logs_preview<cr>", desc = "[g]it [v]git commit [l]og", mode = "n" },
+    { "<leader>gvc", "<cmd>VGit project_commits_preview<cr>", desc = "[g]it [v]git browse [c]ommits", mode = "n" },
+    { "<leader>gvs", "<cmd>VGit project_stash_preview<cr>", desc = "[g]it [v]git [s]tashes", mode = "n" },
 
     -- H --
-    { "<leader>H", group = "highlight", mode = { "n", "x" } },
-    { "<leader>Hs", highlighter_cmd "+", desc = "Highlight word (count = color)", mode = "n" },
-    { "<leader>Hs", highlighter_visual_cmd "+x", desc = "Highlight selection (count = color)", mode = "x" },
-    { "<leader>He", highlighter_cmd "-", desc = "Erase word highlight / one-time", mode = "n" },
-    { "<leader>He", highlighter_visual_cmd "-x", desc = "Erase selection highlight / one-time", mode = "x" },
-    { "<leader>Hc", highlighter_cmd "clear", desc = "Clear all highlights", mode = "n" },
-    { "<leader>Hl", highlighter_cmd "+%", desc = "Highlight line position", mode = "n" },
-    { "<leader>Hl", highlighter_visual_cmd "+x%", desc = "Highlight selection position", mode = "x" },
-    { "<leader>Hf", highlighter_find "/", desc = "Find highlighted pattern", mode = "n" },
-    { "<leader>Hf", highlighter_find "/x", desc = "Find selected pattern", mode = "x" },
-    { "<leader>Hn", highlighter_cmd ">", desc = "Next same-pattern highlight", mode = "n" },
-    { "<leader>Hp", highlighter_cmd "<", desc = "Prev same-pattern highlight", mode = "n" },
-    { "<leader>H]", highlighter_cmd "]", desc = "Next same-color highlight", mode = "n" },
-    { "<leader>H[", highlighter_cmd "[", desc = "Prev same-color highlight", mode = "n" },
-    { "<leader>H}", highlighter_cmd "}", desc = "Next nearest highlight", mode = "n" },
-    { "<leader>H{", highlighter_cmd "{", desc = "Prev nearest highlight", mode = "n" },
+    { "<leader>H", group = "[H]ighlight", mode = { "n", "x" } },
+    { "<leader>Hs", highlighter_cmd "+", desc = "[H]ighlight [s]et word (count = color)", mode = "n" },
+    { "<leader>Hs", highlighter_visual_cmd "+x", desc = "[H]ighlight [s]et selection (count = color)", mode = "x" },
+    { "<leader>He", highlighter_cmd "-", desc = "[H]ighlight [e]rase word / one-time", mode = "n" },
+    { "<leader>He", highlighter_visual_cmd "-x", desc = "[H]ighlight [e]rase selection / one-time", mode = "x" },
+    { "<leader>Hc", highlighter_cmd "clear", desc = "[H]ighlight [c]lear all", mode = "n" },
+    { "<leader>Hl", highlighter_cmd "+%", desc = "[H]ighlight [l]ine position", mode = "n" },
+    { "<leader>Hl", highlighter_visual_cmd "+x%", desc = "[H]ighlight [l]ine selection position", mode = "x" },
+    { "<leader>Hf", highlighter_find "/", desc = "[H]ighlight [f]ind pattern", mode = "n" },
+    { "<leader>Hf", highlighter_find "/x", desc = "[H]ighlight [f]ind selected pattern", mode = "x" },
+    { "<leader>Hn", highlighter_cmd ">", desc = "[H]ighlight [n]ext same-pattern", mode = "n" },
+    { "<leader>Hp", highlighter_cmd "<", desc = "[H]ighlight [p]rev same-pattern", mode = "n" },
+    { "<leader>H]", highlighter_cmd "]", desc = "[H]ighlight next same-color []]", mode = "n" },
+    { "<leader>H[", highlighter_cmd "[", desc = "[H]ighlight prev same-color [[]", mode = "n" },
+    { "<leader>H}", highlighter_cmd "}", desc = "[H]ighlight next nearest [}]", mode = "n" },
+    { "<leader>H{", highlighter_cmd "{", desc = "[H]ighlight prev nearest [{]", mode = "n" },
     {
       "<leader>Hq",
       function()
@@ -305,12 +296,12 @@ function M.entries()
         end)
         vim.cmd.nohlsearch()
       end,
-      desc = "Clear search & export to quickfix",
+      desc = "[H]ighlight export search to [q]uickfix",
       mode = "n",
     },
 
     -- h --
-    { "<leader>h", "<cmd>nohlsearch<cr>", desc = "no Highlight search", mode = "n" },
+    { "<leader>h", "<cmd>nohlsearch<cr>", desc = "no [h]ighlight search", mode = "n" },
 
     -- I --
 
@@ -489,6 +480,14 @@ function M.entries()
     -- O --
 
     -- o --
+    {
+      "<leader>o",
+      function()
+        require("fzf-lua-frecency").frecency { cwd_only = true }
+      end,
+      desc = "smart [o]pen",
+      mode = "n",
+    },
 
     -- p --
     { "<leader>p", group = "peek/popup", mode = "n" },

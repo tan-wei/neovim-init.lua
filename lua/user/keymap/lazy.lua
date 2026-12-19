@@ -77,7 +77,7 @@ return {
             end
             require("dap").set_breakpoint(condition)
           end,
-          desc = "Set condition breakpoint",
+          desc = "[D]ebug conditional [p]oint",
         },
         {
           mode = "n",
@@ -89,7 +89,7 @@ return {
             end
             require("dap").set_breakpoint(nil, nil, message)
           end,
-          desc = "Set log point",
+          desc = "[D]ebug log [P]oint",
         },
         {
           mode = "n",
@@ -97,7 +97,7 @@ return {
           rhs = function()
             require("dap").repl.toggle()
           end,
-          desc = "Toggle REPL",
+          desc = "[D]ebug [R]EPL",
         },
         {
           mode = "n",
@@ -105,7 +105,7 @@ return {
           rhs = function()
             require("dap").run_last()
           end,
-          desc = "Run last",
+          desc = "[D]ebug run [l]ast",
         },
       },
     },
