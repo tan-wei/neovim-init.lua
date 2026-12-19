@@ -136,6 +136,17 @@ M.config = function()
     end
   end)
 
+  -- Table Mode (vim-table-mode, buffer)
+  register_on_off("T", "table mode", function()
+    local ok, val = pcall(vim.api.nvim_buf_get_var, 0, "table_mode_active")
+    return ok and (val == 1 or val == true) or false
+  end, function(new_value)
+    if not new_value and vim.g.loaded_table_mode ~= 1 then
+      return
+    end
+    vim.cmd(new_value and "TableModeEnable" or "TableModeDisable")
+  end)
+
   -- LSP diagnostics (buffer)
   register_on_off("x", "diagnostics", function()
     return vim.diagnostic.is_enabled { bufnr = 0 }
