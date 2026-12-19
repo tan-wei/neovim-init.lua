@@ -42,6 +42,21 @@ local function hlslens_search_map(forward)
   end
 end
 
+local function toggle_profile()
+  local prof = require "profile"
+  if prof.is_recording() then
+    prof.stop()
+    vim.ui.input({ prompt = "Save profile to:", completion = "file", default = "profile.json" }, function(filename)
+      if filename then
+        prof.export(filename)
+        vim.notify(string.format("Wrote %s", filename))
+      end
+    end)
+  else
+    prof.start "*"
+  end
+end
+
 ---@type UserKeymapGroup[]
 return {
   {
@@ -806,6 +821,19 @@ return {
         end,
         opts = default_opts,
         conflict = { builtin = builtin.get("n", "<C-l>") },
+      },
+    },
+  },
+  {
+    plugin = "profile.nvim",
+    family = "plain",
+    maps = {
+      {
+        mode = "n",
+        lhs = "<F1>",
+        rhs = toggle_profile,
+        desc = "Toggle profiling",
+        opts = default_opts,
       },
     },
   },
