@@ -50,7 +50,13 @@ local sections = {
   {
     title = "LaTeX",
     fields = {
-      { name = "vimtex_view_method", default = "zathura" },
+      -- Empty string auto-selects by platform (Skim on macOS, Zathura on Linux,
+      -- SumatraPDF on Windows/WSL with WSLg Zathura fallback).
+      { name = "vimtex_view_method", default = "" },
+      -- Default latexmk engine for mixed EN/CJK TeX Live documents ("-xelatex", "-lualatex", "-pdf").
+      { name = "vimtex_compiler_engine", default = "-xelatex" },
+      -- Keep auxiliary and output build artifacts out of the source root ("" to write in place).
+      { name = "vimtex_out_dir", default = "build" },
     },
   },
   {
