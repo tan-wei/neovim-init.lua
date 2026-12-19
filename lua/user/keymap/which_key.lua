@@ -310,24 +310,28 @@ function M.entries()
     -- J --
 
     -- j --
-    { "<leader>j", group = "jump", mode = "n" },
-    { "<leader>jj", portal_jump("jumplist", true), desc = "jump forward", mode = "n" },
-    { "<leader>jk", portal_jump("jumplist", false), desc = "jump backward", mode = "n" },
-    { "<leader>jcj", portal_jump("changelist", true), desc = "jump Changelist forward", mode = "n" },
-    { "<leader>jck", portal_jump("changelist", false), desc = "jump Changelist backward", mode = "n" },
-    { "<leader>jgj", portal_jump("grapple", true), desc = "jump Grapple forward", mode = "n" },
-    { "<leader>jgk", portal_jump("grapple", false), desc = "jump Grapple backward", mode = "n" },
-    { "<leader>jhj", portal_jump("harpoon", true), desc = "jump Harpoon forward", mode = "n" },
-    { "<leader>jhk", portal_jump("harpoon", false), desc = "jump Harpoon backward", mode = "n" },
-    { "<leader>jqj", portal_jump("quickfix", true), desc = "jump Quickfix forward", mode = "n" },
-    { "<leader>jqk", portal_jump("quickfix", false), desc = "jump Quickfix backward", mode = "n" },
+    { "<leader>j", group = "[j]ump", mode = "n" },
+    { "<leader>jj", portal_jump("jumplist", true), desc = "[j]ump forward ([j])", mode = "n" },
+    { "<leader>jk", portal_jump("jumplist", false), desc = "[j]ump backward ([k])", mode = "n" },
+    { "<leader>jc", group = "[j]ump [c]hangelist", mode = "n" },
+    { "<leader>jcj", portal_jump("changelist", true), desc = "[j]ump [c]hangelist forward ([j])", mode = "n" },
+    { "<leader>jck", portal_jump("changelist", false), desc = "[j]ump [c]hangelist backward ([k])", mode = "n" },
+    { "<leader>jg", group = "[j]ump [g]rapple", mode = "n" },
+    { "<leader>jgj", portal_jump("grapple", true), desc = "[j]ump [g]rapple forward ([j])", mode = "n" },
+    { "<leader>jgk", portal_jump("grapple", false), desc = "[j]ump [g]rapple backward ([k])", mode = "n" },
+    { "<leader>jh", group = "[j]ump [h]arpoon", mode = "n" },
+    { "<leader>jhj", portal_jump("harpoon", true), desc = "[j]ump [h]arpoon forward ([j])", mode = "n" },
+    { "<leader>jhk", portal_jump("harpoon", false), desc = "[j]ump [h]arpoon backward ([k])", mode = "n" },
+    { "<leader>jq", group = "[j]ump [q]uickfix", mode = "n" },
+    { "<leader>jqj", portal_jump("quickfix", true), desc = "[j]ump [q]uickfix forward ([j])", mode = "n" },
+    { "<leader>jqk", portal_jump("quickfix", false), desc = "[j]ump [q]uickfix backward ([k])", mode = "n" },
     {
       "<leader>jv",
       function()
         local jump2d = require "mini.jump2d"
         jump2d.start(jump2d.builtin_opts.word_start)
       end,
-      desc = "jump to visible word",
+      desc = "[j]ump to [v]isible word",
       mode = { "n", "x" },
     },
     {
@@ -336,7 +340,7 @@ function M.entries()
         local jump2d = require "mini.jump2d"
         jump2d.start(jump2d.builtin_opts.line_start)
       end,
-      desc = "jump to visible line",
+      desc = "[j]ump to visible [l]ine",
       mode = { "n", "x" },
     },
 
@@ -345,26 +349,41 @@ function M.entries()
     -- k --
 
     -- L --
-    { "<leader>L", group = "line", mode = "n" },
-    { "<leader>Ld", ":Linediff<cr>", desc = "line Different selection", mode = { "n", "x" } },
-    { "<leader>Lr", "<cmd>LinediffReset<cr>", desc = "line different Reset", mode = "n" },
+    { "<leader>L", group = "[L]ine diff", mode = "n" },
+    { "<leader>Ld", ":Linediff<cr>", desc = "[L]ine [d]iff selection", mode = { "n", "x" } },
+    { "<leader>Lr", "<cmd>LinediffReset<cr>", desc = "[L]ine diff [r]eset", mode = "n" },
 
     -- l --
-    { "<leader>l", group = "lsp", mode = "n" },
-    { "<leader>la", "<cmd>lua require('actions-preview').code_actions()<cr>", desc = "code Action", mode = "n" },
-    { "<leader>ld", "<cmd>FzfLua diagnostics_document<cr>", desc = "Document diagnostics", mode = "n" },
-    { "<leader>lD", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "Document symbols", mode = "n" },
-    { "<leader>lf", "<cmd>FormatEnable<cr>", desc = "enable Format", mode = "n" },
-    { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "disable Format", mode = "n" },
-    { "<leader>lh", "<cmd>lua vim.lsp.buf.hover({ border = 'rounded' })<cr>", desc = "Hover", mode = "n" },
-    { "<leader>li", "<cmd>LspInfo<cr>", desc = "LSP Information", mode = "n" },
-    { "<leader>lI", "<cmd>Mason<cr>", desc = "LSP install Information", mode = "n" },
-    { "<leader>lj", "<cmd>lua vim.diagnostic.jump({ count = 1 })<cr>", desc = "next diagnostic", mode = "n" },
-    { "<leader>lk", "<cmd>lua vim.diagnostic.jump({ count = -1 })<cr>", desc = "previous diagnostic", mode = "n" },
-    { "<leader>ll", "<cmd>lua vim.lsp.codelens.run()<cr>", desc = "codeLens action", mode = "n" },
-    { "<leader>lo", "<cmd>Outline<cr>", desc = "Toggle outline", mode = "n" },
-    { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "Quickfix", mode = "n" },
-    { "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "Rename", mode = "n" },
+    { "<leader>l", group = "[l]sp", mode = "n" },
+    {
+      "<leader>la",
+      "<cmd>lua require('actions-preview').code_actions()<cr>",
+      desc = "[l]sp code [a]ctions",
+      mode = "n",
+    },
+    { "<leader>ld", "<cmd>FzfLua diagnostics_document<cr>", desc = "[l]sp [d]ocument diagnostics", mode = "n" },
+    { "<leader>lD", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "[l]sp [D]ocument symbols", mode = "n" },
+    { "<leader>lf", "<cmd>FormatEnable<cr>", desc = "[l]sp [f]ormat on", mode = "n" },
+    { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "[l]sp [F]ormat off", mode = "n" },
+    { "<leader>lh", "<cmd>lua vim.lsp.buf.hover({ border = 'rounded' })<cr>", desc = "[l]sp [h]over", mode = "n" },
+    { "<leader>li", "<cmd>LspInfo<cr>", desc = "[l]sp [i]nfo", mode = "n" },
+    { "<leader>lI", "<cmd>Mason<cr>", desc = "[l]sp [I]nstall (Mason)", mode = "n" },
+    {
+      "<leader>lj",
+      "<cmd>lua vim.diagnostic.jump({ count = 1 })<cr>",
+      desc = "[l]sp next diagnostic ([j])",
+      mode = "n",
+    },
+    {
+      "<leader>lk",
+      "<cmd>lua vim.diagnostic.jump({ count = -1 })<cr>",
+      desc = "[l]sp prev diagnostic ([k])",
+      mode = "n",
+    },
+    { "<leader>ll", "<cmd>lua vim.lsp.codelens.run()<cr>", desc = "[l]sp code[l]ens", mode = "n" },
+    { "<leader>lo", "<cmd>Outline<cr>", desc = "[l]sp [o]utline", mode = "n" },
+    { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "[l]sp [q]uickfix diagnostics", mode = "n" },
+    { "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "[l]sp [r]ename", mode = "n" },
     {
       "<leader>ls",
       function()
@@ -374,17 +393,17 @@ function M.entries()
           require("lsp_signature").toggle_float_win()
         end
       end,
-      desc = "toggle Signature",
+      desc = "[l]sp [s]ignature help",
       mode = "n",
     },
-    { "<leader>lS", "<cmd>FzfLua lsp_live_workspace_symbols<cr>", desc = "workspace Symbols", mode = "n" },
+    { "<leader>lS", "<cmd>FzfLua lsp_live_workspace_symbols<cr>", desc = "[l]sp workspace [S]ymbols", mode = "n" },
 
     -- M --
-    { "<leader>M", group = "marks", mode = "n" },
+    { "<leader>M", group = "[M]arks (grapple)", mode = "n" },
     {
       "<leader>Mg",
       "<cmd>lua require('grapple').toggle()<cr>",
-      desc = "toGgle grapple with annonymous tag",
+      desc = "[M]ark [g]rapple toggle (anonymous tag)",
       mode = "n",
     },
     {
@@ -402,19 +421,19 @@ function M.entries()
           end
         end)
       end,
-      desc = "select grapple tag",
+      desc = "[M]ark [j]ump grapple tag",
       mode = "n",
     },
     {
       "<leader>Ms",
       "<cmd>lua require('grapple').toggle_scopes()<cr>",
-      desc = "open the Scopes popup menu",
+      desc = "[M]ark [s]copes popup",
       mode = "n",
     },
-    { "<leader>Mt", "<cmd>lua require('grapple').toggle_tags()<cr>", desc = "open the Tags popup menu", mode = "n" },
+    { "<leader>Mt", "<cmd>lua require('grapple').toggle_tags()<cr>", desc = "[M]ark [t]ags popup", mode = "n" },
 
     -- m --
-    { "<leader>m", group = "harpoon", mode = "n" },
+    { "<leader>m", group = "[m]arks (harpoon)", mode = "n" },
     {
       "<leader>ma",
       with_harpoon(function(_, list)
@@ -431,7 +450,7 @@ function M.entries()
 
         list:add(item)
       end),
-      desc = "toggle current file",
+      desc = "[m]ark [a]dd / toggle current file",
       mode = "n",
     },
     {
@@ -439,7 +458,7 @@ function M.entries()
       with_harpoon(function(harpoon, list)
         harpoon.ui:toggle_quick_menu(list)
       end),
-      desc = "menu",
+      desc = "[m]ark [m]enu",
       mode = "n",
     },
     {
@@ -447,7 +466,7 @@ function M.entries()
       with_harpoon(function(_, list)
         list:next { ui_nav_wrap = true }
       end),
-      desc = "next file",
+      desc = "[m]ark [n]ext file",
       mode = "n",
     },
     {
@@ -455,27 +474,47 @@ function M.entries()
       with_harpoon(function(_, list)
         list:prev { ui_nav_wrap = true }
       end),
-      desc = "previous file",
+      desc = "[m]ark [p]rev file",
       mode = "n",
     },
-    { "<leader>m1", with_harpoon(function(_, list)
-      list:select(1)
-    end), desc = "select file 1", mode = "n" },
-    { "<leader>m2", with_harpoon(function(_, list)
-      list:select(2)
-    end), desc = "select file 2", mode = "n" },
-    { "<leader>m3", with_harpoon(function(_, list)
-      list:select(3)
-    end), desc = "select file 3", mode = "n" },
-    { "<leader>m4", with_harpoon(function(_, list)
-      list:select(4)
-    end), desc = "select file 4", mode = "n" },
+    {
+      "<leader>m1",
+      with_harpoon(function(_, list)
+        list:select(1)
+      end),
+      desc = "[m]ark file [1]",
+      mode = "n",
+    },
+    {
+      "<leader>m2",
+      with_harpoon(function(_, list)
+        list:select(2)
+      end),
+      desc = "[m]ark file [2]",
+      mode = "n",
+    },
+    {
+      "<leader>m3",
+      with_harpoon(function(_, list)
+        list:select(3)
+      end),
+      desc = "[m]ark file [3]",
+      mode = "n",
+    },
+    {
+      "<leader>m4",
+      with_harpoon(function(_, list)
+        list:select(4)
+      end),
+      desc = "[m]ark file [4]",
+      mode = "n",
+    },
 
     -- N --
 
     -- n --
-    { "<leader>n", group = "node", mode = "n" },
-    { "<leader>na", "<cmd>NodeAction<cr>", desc = "node action", mode = "n" },
+    { "<leader>n", group = "[n]ode", mode = "n" },
+    { "<leader>na", "<cmd>NodeAction<cr>", desc = "[n]ode [a]ction", mode = "n" },
 
     -- O --
 
@@ -489,14 +528,16 @@ function M.entries()
       mode = "n",
     },
 
+    -- P --
+
     -- p --
-    { "<leader>p", group = "peek/popup", mode = "n" },
+    { "<leader>p", group = "[p]opup (overlook)", mode = "n" },
     {
       "<leader>pd",
       function()
         require("overlook.api").peek_definition()
       end,
-      desc = "Overlook: Peek definition",
+      desc = "[p]opup peek [d]efinition",
       mode = "n",
     },
     {
@@ -504,7 +545,7 @@ function M.entries()
       function()
         require("overlook.api").close_all()
       end,
-      desc = "Overlook: Close all popups",
+      desc = "[p]opup [c]lose all",
       mode = "n",
     },
     {
@@ -512,7 +553,7 @@ function M.entries()
       function()
         require("overlook.api").restore_popup()
       end,
-      desc = "Overlook: Restore popup",
+      desc = "[p]opup [u]ndo close",
       mode = "n",
     },
     {
@@ -520,7 +561,7 @@ function M.entries()
       function()
         require("overlook.api").restore_all_popups()
       end,
-      desc = "Overlook: Restore all popups",
+      desc = "[p]opup [U]ndo close all",
       mode = "n",
     },
     {
@@ -528,7 +569,7 @@ function M.entries()
       function()
         require("overlook.api").switch_focus()
       end,
-      desc = "Overlook: Switch focus",
+      desc = "[p]opup switch [f]ocus",
       mode = "n",
     },
     {
@@ -536,7 +577,7 @@ function M.entries()
       function()
         require("overlook.api").open_in_split()
       end,
-      desc = "Overlook: Open popup in split",
+      desc = "[p]opup open in [s]plit",
       mode = "n",
     },
     {
@@ -544,7 +585,7 @@ function M.entries()
       function()
         require("overlook.api").open_in_vsplit()
       end,
-      desc = "Overlook: Open popup in vsplit",
+      desc = "[p]opup open in [v]split",
       mode = "n",
     },
     {
@@ -552,7 +593,7 @@ function M.entries()
       function()
         require("overlook.api").open_in_tab()
       end,
-      desc = "Overlook: Open popup in tab",
+      desc = "[p]opup open in [t]ab",
       mode = "n",
     },
     {
@@ -560,7 +601,7 @@ function M.entries()
       function()
         require("overlook.api").open_in_original_window()
       end,
-      desc = "Overlook: Open popup in current window",
+      desc = "[p]opup open in [o]riginal window",
       mode = "n",
     },
 
