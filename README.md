@@ -314,10 +314,11 @@ Scope notes:
 | `n` | `gcc` | Comment.nvim toggle current line comment | Yes | Replaces Neovim builtin `gcc` line commenting |
 | `n`, `x` | `gb` | Comment.nvim toggle blockwise comment | No | Explicit `<Plug>` mapping in `plain.lua` |
 | `n` | `gbc`, `gco`, `gcO`, `gcA` | Comment.nvim toggle block / insert comment below, above, EOL | No | Explicit mappings in `plain.lua` |
-| `n`, `x` | `gS` | mini.splitjoin toggle split/join | No | Split or join function arguments, arrays, dicts |
-| `n`, `x` | `g=` | mini.operators evaluate text | Yes | Replaces core `g=` format with Lua expression evaluation |
-| `n`, `x` | `gm` | mini.operators multiply (duplicate) text | No | Repo-owned duplicate operator |
-| `n`, `x` | `gs` | mini.operators sort text | Yes | Replaces core `gs` sleep with sort operator |
+| `n`, `x` | `gS` | mini.splitjoin toggle split/join | No | Explicit mappings in `plain.lua` (split or join function arguments, arrays, dicts) |
+| `n`, `x` | `g=` | mini.operators evaluate text | No | Explicit mappings in `plain.lua` (Lua expression evaluation; `g==` for line) |
+| `n` | `g==`, `gmm`, `gss` | mini.operators linewise evaluate / multiply / sort | No | Explicit line-operator mappings in `plain.lua` |
+| `n`, `x` | `gm` | mini.operators multiply (duplicate) text | Yes (`n`) | Replaces builtin `gm` (middle of screen line); explicit mappings in `plain.lua` |
+| `n`, `x` | `gs` | mini.operators sort text | Yes (`n`) | Replaces builtin `gs` (sleep); explicit mappings in `plain.lua` |
 
 ### `z*` and fold-related keys
 

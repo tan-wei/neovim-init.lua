@@ -36,8 +36,14 @@ M.config = function()
     },
   }
 
-  -- Split and join arguments (gS to toggle)
-  require("mini.splitjoin").setup()
+  -- Split and join arguments (managed explicitly via gS in lua/user/keymap/plain.lua)
+  require("mini.splitjoin").setup {
+    mappings = {
+      toggle = "",
+      split = "",
+      join = "",
+    },
+  }
 
   -- 2D cursor jump within visible lines (invoked explicitly via <leader>jv / <leader>jl)
   require("mini.jump2d").setup {
@@ -46,12 +52,15 @@ M.config = function()
     },
   }
 
-  -- Text edit operators (g= evaluate, gm multiply, gs sort)
+  -- Text edit operators (managed explicitly via g=, gm, gs in lua/user/keymap/plain.lua)
   -- gx (exchange) disabled: conflicts with gx.nvim
   -- gr (replace) disabled: conflicts with LSP references mapping
   require("mini.operators").setup {
+    evaluate = { prefix = "" },
     exchange = { prefix = "" },
+    multiply = { prefix = "" },
     replace = { prefix = "" },
+    sort = { prefix = "" },
   }
 
   -- Track and reuse file system visits

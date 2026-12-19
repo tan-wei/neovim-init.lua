@@ -1083,6 +1083,110 @@ return {
     },
   },
   {
+    plugin = "mini.splitjoin",
+    family = "g",
+    maps = {
+      {
+        mode = "n",
+        lhs = "gS",
+        rhs = function()
+          require("mini.splitjoin").toggle()
+        end,
+        desc = "Toggle split/join arguments",
+        opts = default_opts,
+        conflict = { note = "Reviewed normal-mode g-family slot for mini.splitjoin" },
+      },
+      {
+        mode = "x",
+        lhs = "gS",
+        rhs = ":<C-u>lua local sj = require('mini.splitjoin'); sj.toggle({ region = sj.get_visual_region() })<CR>",
+        desc = "Toggle split/join arguments",
+        opts = default_opts,
+      },
+    },
+  },
+  {
+    plugin = "mini.operators",
+    family = "g",
+    maps = {
+      {
+        mode = "n",
+        lhs = "g=",
+        rhs = function()
+          return require("mini.operators").evaluate()
+        end,
+        desc = "Evaluate text and replace with output",
+        opts = { expr = true, replace_keycodes = false },
+        conflict = { note = "Reviewed normal-mode g-family slot for mini.operators evaluate" },
+      },
+      {
+        mode = "n",
+        lhs = "g==",
+        rhs = "g=_",
+        desc = "Evaluate text and replace with output line",
+        opts = { remap = true, silent = true },
+        conflict = { note = "Reviewed normal-mode g-family slot for mini.operators evaluate line" },
+      },
+      {
+        mode = "x",
+        lhs = "g=",
+        rhs = "<Cmd>lua require('mini.operators').evaluate('visual')<CR>",
+        desc = "Evaluate text and replace with output selection",
+        opts = default_opts,
+      },
+      {
+        mode = "n",
+        lhs = "gm",
+        rhs = function()
+          return require("mini.operators").multiply()
+        end,
+        desc = "Multiply text",
+        opts = { expr = true, replace_keycodes = false },
+        conflict = { builtin = builtin.get("n", "gm") },
+      },
+      {
+        mode = "n",
+        lhs = "gmm",
+        rhs = "gm_",
+        desc = "Multiply text line",
+        opts = { remap = true, silent = true },
+        conflict = { note = "Reviewed normal-mode g-family slot for mini.operators multiply line" },
+      },
+      {
+        mode = "x",
+        lhs = "gm",
+        rhs = "<Cmd>lua require('mini.operators').multiply('visual')<CR>",
+        desc = "Multiply text selection",
+        opts = default_opts,
+      },
+      {
+        mode = "n",
+        lhs = "gs",
+        rhs = function()
+          return require("mini.operators").sort()
+        end,
+        desc = "Sort text",
+        opts = { expr = true, replace_keycodes = false },
+        conflict = { builtin = builtin.get("n", "gs") },
+      },
+      {
+        mode = "n",
+        lhs = "gss",
+        rhs = "^gsg_",
+        desc = "Sort text line",
+        opts = { remap = true, silent = true },
+        conflict = { note = "Reviewed normal-mode g-family slot for mini.operators sort line" },
+      },
+      {
+        mode = "x",
+        lhs = "gs",
+        rhs = "<Cmd>lua require('mini.operators').sort('visual')<CR>",
+        desc = "Sort text selection",
+        opts = default_opts,
+      },
+    },
+  },
+  {
     plugin = "Comment.nvim",
     family = "g",
     maps = {
