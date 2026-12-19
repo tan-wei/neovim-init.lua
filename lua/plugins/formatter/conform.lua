@@ -43,6 +43,10 @@ M.config = function()
     cmake = { "cmake_format" },
     json = { "jq" },
     just = { "just" },
+    tex = { "tex-fmt" },
+    plaintex = { "tex-fmt" },
+    bib = { "tex-fmt" },
+    typst = { "typstyle" },
     -- ["*"] = { "codespell" },
     ["_"] = { "trim_whitespace" },
   }

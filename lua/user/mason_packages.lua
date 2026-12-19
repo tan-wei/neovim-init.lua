@@ -19,6 +19,8 @@ local lsp_servers = {
   "neocmake",
   "pyright",
   "rust_analyzer",
+  "texlab",
+  "tinymist",
   "tombi",
   "yamlls",
 }
@@ -58,6 +60,8 @@ local M = {
     "prettierd",
     "shfmt",
     "taplo",
+    "tex-fmt",
+    "typstyle",
   },
   dap_adapters = dap_adapters,
 }

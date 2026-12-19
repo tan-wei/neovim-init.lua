@@ -35,6 +35,8 @@ local servers = {
   -- "cmake",
   "neocmake",
   "solargraph",
+  "texlab",
+  "tinymist",
   "tombi",
   "jqls",
   "just",
