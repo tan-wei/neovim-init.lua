@@ -471,6 +471,8 @@ M.config = function()
   npairs.add_rules {
     -- LaTeX: $$ only pairs inside strings/comments
     Rule("$", "$", "latex"):with_pair(ts_conds.is_ts_node { "string", "comment" }),
+    -- Typst: auto-pair $ in markup, but not inside raw code blocks, strings, or comments
+    Rule("$", "$", "typst"):with_pair(ts_conds.is_not_ts_node { "raw_blck", "raw_span", "string", "comment" }),
   }
 
   if vim.g.completion_engine ~= "blink" then
