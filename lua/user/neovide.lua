@@ -6,8 +6,16 @@
 local M = {}
 
 M.setup = function()
-  if require("util.os").is_macos() then
+  local os_util = require "util.os"
+
+  if os_util.is_macos() then
     vim.o.guifont = "DejaVuSansM Nerd Font:h14"
+    -- Match macOS terminal configs (left Option sends Meta/Alt for <M-*> keymaps,
+    -- while right Option keeps macOS composed character input).
+    vim.g.neovide_input_macos_option_key_is_meta = "only_left"
+  elseif os_util.is_windows() then
+    vim.o.guifont = "Hasklug Nerd Font:h10:#e-subpixelantialias"
+    vim.g.neovide_pixel_geometry = "RGBH"
   else
     vim.o.guifont = "Hasklug Nerd Font:h8:#e-subpixelantialias"
     -- Required for `#e-subpixelantialias` above to take effect: the default
