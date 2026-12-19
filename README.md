@@ -401,6 +401,14 @@ Scope notes:
 | `<leader>y` | `yc`, `yy`, `yt` | Yazi cwd / open / toggle | No | Yazi namespace |
 | `<leader><Up>`, `<leader><Down>` | `↑`, `↓` | Multicursor skip cursor above / below | No | Only meaningful for multicursor workflow |
 
+### `<localleader>` families
+
+`<localleader>` is `<Space>`. The table below lists buffer/filetype-local namespaces and leaf keys.
+
+| Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
+| --- | --- | --- | --- | --- |
+| `<localleader>x` | `x` | Toggle Markdown checkbox (`bullets.vim`) | No | Buffer-local in `bullets_enabled_file_types` (replaces upstream `<leader>x`) |
+
 ### Buffer-local and conditional mappings
 
 | Scope | Key | Current meaning | Overrides builtin | Notes |

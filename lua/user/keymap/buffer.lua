@@ -4,6 +4,21 @@ local silent_opts = { silent = true }
 
 ---@type table<string, UserKeymapGroup[]>
 return {
+  ["bullets.vim"] = {
+    {
+      plugin = "bullets.vim",
+      family = "buffer",
+      maps = {
+        {
+          mode = "n",
+          lhs = "<localleader>x",
+          rhs = "<Plug>(bullets-toggle-checkbox)",
+          desc = "toggle checkbo[x]",
+          opts = { remap = true, silent = true },
+        },
+      },
+    },
+  },
   ["decisive.nvim"] = {
     {
       plugin = "decisive.nvim",

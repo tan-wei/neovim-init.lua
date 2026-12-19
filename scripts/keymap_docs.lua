@@ -24,6 +24,16 @@ end
 vim.opt.runtimepath:prepend(ROOT)
 vim.fn.chdir(ROOT)
 
+local ok_config, user_config = pcall(require, "user.config")
+if ok_config and type(user_config) == "table" then
+  if user_config.mapleader ~= nil then
+    vim.g.mapleader = user_config.mapleader
+  end
+  if user_config.maplocalleader ~= nil then
+    vim.g.maplocalleader = user_config.maplocalleader
+  end
+end
+
 local FAIL_ON_MISSING = vim.env.KEYMAP_DOCS_FAIL_ON_MISSING == "1"
 
 local function trim(value)
@@ -188,8 +198,10 @@ local function documented_ids()
             end
           end
         elseif header_key == "prefix|leaf keys|current meaning|overrides builtin|notes" then
+          local prefix_cell = strip_ticks(row[1]):lower()
+          local leader_prefix = prefix_cell:find "^<localleader>" and "<localleader>" or "<leader>"
           for _, lhs in ipairs(split_csv(row[2])) do
-            documented[wildcard_key_id("<leader>" .. lhs)] = true
+            documented[wildcard_key_id(leader_prefix .. lhs)] = true
           end
         end
 

@@ -800,6 +800,116 @@ function M.entries()
     -- Z --
 
     -- z --
+
+    -- ==========================================================================
+    -- <localleader> (buffer / filetype-local, Space)
+    -- Keep localleader families grouped by letter so available slots stay obvious.
+    -- ==========================================================================
+
+    -- A --
+
+    -- a --
+
+    -- B --
+
+    -- b --
+
+    -- C --
+
+    -- c --
+
+    -- D --
+
+    -- d --
+
+    -- E --
+
+    -- e --
+
+    -- F --
+
+    -- f --
+
+    -- G --
+
+    -- g --
+
+    -- H --
+
+    -- h --
+
+    -- I --
+
+    -- i --
+
+    -- J --
+
+    -- j --
+
+    -- K --
+
+    -- k --
+
+    -- L --
+
+    -- l --
+
+    -- M --
+
+    -- m --
+
+    -- N --
+
+    -- n --
+
+    -- O --
+
+    -- o --
+
+    -- P --
+
+    -- p --
+
+    -- Q --
+
+    -- q --
+
+    -- R --
+
+    -- r --
+
+    -- S --
+
+    -- s --
+
+    -- T --
+
+    -- t --
+
+    -- U --
+
+    -- u --
+
+    -- V --
+
+    -- v --
+
+    -- W --
+
+    -- w --
+
+    -- X --
+
+    -- x --
+    -- <localleader>x: bullets.vim toggle checkbox (buffer-local in lua/user/keymap/buffer.lua)
+
+    -- Y --
+
+    -- y --
+
+    -- Z --
+
+    -- z --
   }
 end
 
