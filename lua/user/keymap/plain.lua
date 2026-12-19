@@ -57,6 +57,30 @@ local function toggle_profile()
   end
 end
 
+local function coerce_show_or_fallback(prefix, mode, mode_name)
+  return function()
+    local ok_wk, wk = pcall(require, "which-key")
+    local ok_config, wk_config = pcall(require, "which-key.config")
+    local ready = ok_wk
+      and ok_config
+      and wk.did_setup
+      and wk_config.loaded
+      and wk_config.triggers
+      and wk_config.triggers.modes
+    if ready then
+      local shown = pcall(wk.show, {
+        keys = prefix,
+        mode = mode,
+      })
+      if shown then
+        return
+      end
+    end
+
+    require("coerce.keymaps").action(require("coerce.mode")[mode_name])
+  end
+end
+
 ---@type UserKeymapGroup[]
 return {
   {
@@ -1020,6 +1044,31 @@ return {
         rhs = "<cmd>Browse<CR>",
         opts = default_opts,
         conflict = { builtin = builtin.get("x", "gx") },
+      },
+    },
+  },
+  {
+    plugin = "coerce.nvim",
+    family = "plain",
+    maps = {
+      {
+        mode = "n",
+        lhs = "cr",
+        rhs = coerce_show_or_fallback("cr", "n", "normal_mode"),
+        desc = "Coerce word",
+      },
+      {
+        mode = "n",
+        lhs = "gCr",
+        rhs = coerce_show_or_fallback("gCr", "n", "motion_mode"),
+        desc = "Coerce motion",
+        conflict = { note = "Reviewed normal-mode g-family slot for coerce motion" },
+      },
+      {
+        mode = "x",
+        lhs = "gCr",
+        rhs = coerce_show_or_fallback("gCr", "x", "visual_mode"),
+        desc = "Coerce visual",
       },
     },
   },

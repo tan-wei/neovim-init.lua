@@ -59,6 +59,12 @@ local function highlighter_find(arg)
   end
 end
 
+local function coerce_expand(mode_name)
+  return function()
+    return require("coerce.keymaps").which_key_expand[mode_name]()
+  end
+end
+
 function M.entries()
   -- Keep leader families grouped by letter so available slots stay obvious.
   return {
@@ -105,6 +111,10 @@ function M.entries()
       mode = "n",
     },
     { "gzP", "<cmd>lua require('goto-preview').close_all_win()<cr>", desc = "Close previews", mode = "n" },
+
+    { "cr", group = "+Coerce word", expand = coerce_expand "normal_mode", mode = "n" },
+    { "gCr", group = "+Coerce motion", expand = coerce_expand "motion_mode", mode = "n" },
+    { "gCr", group = "+Coerce visual", expand = coerce_expand "visual_mode", mode = "x" },
 
     -- A --
     { "<leader>A", "<cmd>Alpha<cr>", desc = "Alpha", mode = "n" },

@@ -308,7 +308,7 @@ Scope notes:
 | `n`, `x` | `ga` | EasyAlign | Yes | Replaces core character info display |
 | `n`, `x` | `gx` | `Browse` open under cursor | Yes | Replaces builtin open-under-cursor behavior with gx.nvim's `:Browse` |
 | `n`, `v` | `g<C-a>`, `g<C-x>` | dial.nvim gnormal / gvisual increment / decrement | Yes | Replaces core `g<C-a>` / `g<C-x>` numeric operations |
-| `n`, `x` | `gcr` | coerce motion / visual transform entrypoint | No | Repo-owned transform slot |
+| `n`, `x` | `gCr` | coerce motion / visual transform entrypoint | No | Repo-owned transform slot |
 | `n`, `x` | `gS` | mini.splitjoin toggle split/join | No | Split or join function arguments, arrays, dicts |
 | `n`, `x` | `g=` | mini.operators evaluate text | Yes | Replaces core `g=` format with Lua expression evaluation |
 | `n`, `x` | `gm` | mini.operators multiply (duplicate) text | No | Repo-owned duplicate operator |
