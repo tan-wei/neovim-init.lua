@@ -41,6 +41,7 @@ local OVERRIDES = {
   [key("v", ">")] = "Indent right",
   [key("v", "p")] = "Visual paste",
   [key("n", "K")] = "Run keywordprg / help for word under cursor",
+  [key("n", "m")] = "Set mark {a-zA-Z}",
   [key("x", "J")] = "Join / move in visual block",
   [key("x", "K")] = "Move in visual block",
   [key("x", "S")] = "Substitute selected lines",

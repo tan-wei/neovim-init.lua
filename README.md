@@ -358,6 +358,8 @@ Scope notes:
 | `n` | `g*`, `g#` | hlslens-enhanced next / previous partial-word match | Yes | Replaces builtin `g*` / `g#` with hlslens overlay |
 | `n`, `x`, `o` | `f`, `F`, `t`, `T` | Flash character motions | Yes | Replaces builtin character motions; repeats through demicolon |
 | `n` | `cr` | coerce current word | No | Repo-owned transform entrypoint |
+| `n` | `m` | marks.nvim set mark | Yes | Replaces builtin `m` mark command (`default_mappings = false` in `marks.lua`) |
+| `n` | `m,`, `m;`, `m]`, `m[`, `m:`, `m}`, `m{`, `dm`, `dm-`, `dm=`, `dm<Space>`, `m0`, `m1`, `m2`, `m3`, `m4`, `m5`, `m6`, `m7`, `m8`, `m9`, `dm0`, `dm1`, `dm2`, `dm3`, `dm4`, `dm5`, `dm6`, `dm7`, `dm8`, `dm9` | marks.nvim mark & bookmark navigation / deletion | No | Explicit mappings in `plain.lua` |
 | `n` | `ys`, `yss`, `yS`, `ySS`, `ds`, `cs`, `cS` | nvim-surround add / delete / change surrounding pair | No | Explicit `<Plug>` mappings (`nvim_surround_no_mappings = true`); visual `gS` left free for `mini.splitjoin` |
 | `x` | `S` | nvim-surround add pair around visual selection | Yes | Replaces builtin visual `S` (substitute lines) |
 | `n` | `co`, `ct`, `cb`, `c0` | Resolve conflict with ours / theirs / both / neither | No | diffs.nvim buffer-local maps in conflicted files |

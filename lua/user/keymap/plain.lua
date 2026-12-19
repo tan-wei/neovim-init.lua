@@ -94,6 +94,55 @@ local function luasnip_change_choice(step, fallback_key)
   end
 end
 
+local function marks_maps()
+  local function call(method)
+    return function()
+      require("marks")[method]()
+    end
+  end
+
+  local maps = {
+    {
+      mode = "n",
+      lhs = "m",
+      rhs = call "set",
+      desc = "marks: set",
+      opts = default_opts,
+      conflict = { builtin = builtin.get("n", "m") },
+    },
+    { mode = "n", lhs = "m,", rhs = call "set_next", desc = "marks: set next", opts = default_opts },
+    { mode = "n", lhs = "m;", rhs = call "toggle", desc = "marks: toggle", opts = default_opts },
+    { mode = "n", lhs = "m]", rhs = call "next", desc = "marks: next", opts = default_opts },
+    { mode = "n", lhs = "m[", rhs = call "prev", desc = "marks: prev", opts = default_opts },
+    { mode = "n", lhs = "m:", rhs = call "preview", desc = "marks: preview", opts = default_opts },
+    { mode = "n", lhs = "m}", rhs = call "next_bookmark", desc = "marks: next bookmark", opts = default_opts },
+    { mode = "n", lhs = "m{", rhs = call "prev_bookmark", desc = "marks: prev bookmark", opts = default_opts },
+    { mode = "n", lhs = "dm", rhs = call "delete", desc = "marks: delete", opts = default_opts },
+    { mode = "n", lhs = "dm-", rhs = call "delete_line", desc = "marks: delete line", opts = default_opts },
+    { mode = "n", lhs = "dm=", rhs = call "delete_bookmark", desc = "marks: delete bookmark", opts = default_opts },
+    { mode = "n", lhs = "dm<Space>", rhs = call "delete_buf", desc = "marks: delete buf", opts = default_opts },
+  }
+
+  for i = 0, 9 do
+    maps[#maps + 1] = {
+      mode = "n",
+      lhs = "m" .. i,
+      rhs = call("set_bookmark" .. i),
+      desc = "marks: set bookmark " .. i,
+      opts = default_opts,
+    }
+    maps[#maps + 1] = {
+      mode = "n",
+      lhs = "dm" .. i,
+      rhs = call("delete_bookmark" .. i),
+      desc = "marks: delete bookmark " .. i,
+      opts = default_opts,
+    }
+  end
+
+  return maps
+end
+
 ---@type UserKeymapGroup[]
 return {
   {
@@ -1081,6 +1130,11 @@ return {
         conflict = { builtin = builtin.get("i", "<C-p>") },
       },
     },
+  },
+  {
+    plugin = "marks.nvim",
+    family = "plain",
+    maps = marks_maps(),
   },
   {
     plugin = "mini.splitjoin",
