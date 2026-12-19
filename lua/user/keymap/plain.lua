@@ -1083,6 +1083,95 @@ return {
     },
   },
   {
+    plugin = "Comment.nvim",
+    family = "g",
+    maps = {
+      {
+        mode = "n",
+        lhs = "gc",
+        rhs = "<Plug>(comment_toggle_linewise)",
+        desc = "Comment toggle linewise",
+        opts = yanky_plug_opts,
+        conflict = { builtin = builtin.get("n", "gc") },
+      },
+      {
+        mode = "n",
+        lhs = "gb",
+        rhs = "<Plug>(comment_toggle_blockwise)",
+        desc = "Comment toggle blockwise",
+        opts = yanky_plug_opts,
+        conflict = { note = "Reviewed normal-mode g-family slot for Comment.nvim blockwise operator" },
+      },
+      {
+        mode = "n",
+        lhs = "gcc",
+        rhs = function()
+          return vim.api.nvim_get_vvar "count" == 0 and "<Plug>(comment_toggle_linewise_current)"
+            or "<Plug>(comment_toggle_linewise_count)"
+        end,
+        desc = "Comment toggle current line",
+        opts = { expr = true, remap = true, silent = true },
+        conflict = { builtin = builtin.get("n", "gcc") },
+      },
+      {
+        mode = "n",
+        lhs = "gbc",
+        rhs = function()
+          return vim.api.nvim_get_vvar "count" == 0 and "<Plug>(comment_toggle_blockwise_current)"
+            or "<Plug>(comment_toggle_blockwise_count)"
+        end,
+        desc = "Comment toggle current block",
+        opts = { expr = true, remap = true, silent = true },
+        conflict = { note = "Reviewed normal-mode g-family slot for Comment.nvim blockwise toggler" },
+      },
+      {
+        mode = "x",
+        lhs = "gc",
+        rhs = "<Plug>(comment_toggle_linewise_visual)",
+        desc = "Comment toggle linewise (visual)",
+        opts = yanky_plug_opts,
+        conflict = { builtin = builtin.get("x", "gc") },
+      },
+      {
+        mode = "x",
+        lhs = "gb",
+        rhs = "<Plug>(comment_toggle_blockwise_visual)",
+        desc = "Comment toggle blockwise (visual)",
+        opts = yanky_plug_opts,
+      },
+      {
+        mode = "n",
+        lhs = "gco",
+        rhs = function()
+          require("Comment.api").insert.linewise.below()
+        end,
+        desc = "Comment insert below",
+        opts = default_opts,
+        conflict = { note = "Reviewed normal-mode g-family slot for Comment.nvim insert below" },
+      },
+      {
+        mode = "n",
+        lhs = "gcO",
+        rhs = function()
+          require("Comment.api").insert.linewise.above()
+        end,
+        desc = "Comment insert above",
+        opts = default_opts,
+        conflict = { note = "Reviewed normal-mode g-family slot for Comment.nvim insert above" },
+      },
+      {
+        mode = "n",
+        lhs = "gcA",
+        rhs = function()
+          require("Comment.api").locked "insert.linewise.eol"()
+        end,
+        desc = "Comment insert end of line",
+        opts = default_opts,
+        conflict = { note = "Reviewed normal-mode g-family slot for Comment.nvim insert eol" },
+      },
+    },
+  },
+  {
     plugin = "coerce.nvim",
     family = "plain",
     maps = {
