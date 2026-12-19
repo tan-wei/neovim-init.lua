@@ -1,7 +1,15 @@
 local M = {}
 
+local function normalize_lhs(lhs)
+  if type(lhs) ~= "string" or lhs == "" then
+    return lhs or ""
+  end
+  local ok, raw = pcall(vim.keycode, lhs)
+  return ok and raw or lhs
+end
+
 local function key(mode, lhs)
-  return table.concat({ mode, lhs }, "\0")
+  return table.concat({ mode, normalize_lhs(lhs) }, "\0")
 end
 
 local OVERRIDES = {
@@ -26,6 +34,24 @@ local OVERRIDES = {
   [key("n", "K")] = "Run keywordprg / help for word under cursor",
   [key("x", "J")] = "Join / move in visual block",
   [key("x", "K")] = "Move in visual block",
+  [key("n", "n")] = "Repeat last search forward",
+  [key("n", "N")] = "Repeat last search backward",
+  [key("n", "*")] = "Search forward for word under cursor",
+  [key("n", "#")] = "Search backward for word under cursor",
+  [key("n", "g*")] = "Search forward for partial word under cursor",
+  [key("n", "g#")] = "Search backward for partial word under cursor",
+  [key("n", "f")] = "Find next character on line",
+  [key("x", "f")] = "Find next character on line",
+  [key("o", "f")] = "Find next character on line",
+  [key("n", "F")] = "Find previous character on line",
+  [key("x", "F")] = "Find previous character on line",
+  [key("o", "F")] = "Find previous character on line",
+  [key("n", "t")] = "Till next character on line",
+  [key("x", "t")] = "Till next character on line",
+  [key("o", "t")] = "Till next character on line",
+  [key("n", "T")] = "Till previous character on line",
+  [key("x", "T")] = "Till previous character on line",
+  [key("o", "T")] = "Till previous character on line",
   [key("n", "y")] = "Yank",
   [key("x", "y")] = "Yank",
   [key("n", "p")] = "Put after cursor",
@@ -44,6 +70,8 @@ local OVERRIDES = {
   [key("n", "g<C-x>")] = "Decrement with g-motion semantics",
   [key("v", "<C-a>")] = "Increment selection",
   [key("v", "<C-x>")] = "Decrement selection",
+  [key("v", "g<C-a>")] = "Increment selection sequentially",
+  [key("v", "g<C-x>")] = "Decrement selection sequentially",
   [key("n", "-")] = "Open parent directory (nvim-dir)",
   [key("n", "zm")] = "Fold more",
   [key("n", "zM")] = "Close all folds",
@@ -58,7 +86,11 @@ function M.key(mode, lhs)
 end
 
 function M.get(mode, lhs)
-  return OVERRIDES[key(mode, lhs)]
+  local value = OVERRIDES[key(mode, lhs)]
+  if not value then
+    error(string.format("Unknown builtin keymap override: mode=%q lhs=%q", tostring(mode), tostring(lhs)), 2)
+  end
+  return value
 end
 
 function M.all()

@@ -96,14 +96,14 @@ return {
         lhs = "n",
         rhs = hlslens_search_map(true),
         desc = "Next match",
-        conflict = { note = "Replaces builtin n with hlslens" },
+        conflict = { builtin = builtin.get("n", "n"), note = "Replaces builtin n with hlslens" },
       },
       {
         mode = "n",
         lhs = "N",
         rhs = hlslens_search_map(false),
         desc = "Prev match",
-        conflict = { note = "Replaces builtin N with hlslens" },
+        conflict = { builtin = builtin.get("n", "N"), note = "Replaces builtin N with hlslens" },
       },
       {
         mode = "n",
@@ -736,7 +736,7 @@ return {
           require("plugins.keymap.demicolon").flash_jump { key = "f", forward = true }
         end,
         desc = "Flash f",
-        conflict = { note = "Replaces builtin f character motion with Flash" },
+        conflict = { builtin = builtin.get("n", "f"), note = "Replaces builtin f character motion with Flash" },
       },
       {
         mode = { "n", "x", "o" },
@@ -745,7 +745,7 @@ return {
           require("plugins.keymap.demicolon").flash_jump { key = "F", forward = false }
         end,
         desc = "Flash F",
-        conflict = { note = "Replaces builtin F character motion with Flash" },
+        conflict = { builtin = builtin.get("n", "F"), note = "Replaces builtin F character motion with Flash" },
       },
       {
         mode = { "n", "x", "o" },
@@ -754,7 +754,7 @@ return {
           require("plugins.keymap.demicolon").flash_jump { key = "t", forward = true }
         end,
         desc = "Flash t",
-        conflict = { note = "Replaces builtin t character motion with Flash" },
+        conflict = { builtin = builtin.get("n", "t"), note = "Replaces builtin t character motion with Flash" },
       },
       {
         mode = { "n", "x", "o" },
@@ -763,7 +763,7 @@ return {
           require("plugins.keymap.demicolon").flash_jump { key = "T", forward = false }
         end,
         desc = "Flash T",
-        conflict = { note = "Replaces builtin T character motion with Flash" },
+        conflict = { builtin = builtin.get("n", "T"), note = "Replaces builtin T character motion with Flash" },
       },
     },
   },
@@ -898,6 +898,7 @@ return {
         rhs = function()
           require("dial.map").manipulate("increment", "gvisual")
         end,
+        conflict = { builtin = builtin.get("v", "g<C-a>") },
       },
       {
         mode = "v",
@@ -905,6 +906,7 @@ return {
         rhs = function()
           require("dial.map").manipulate("decrement", "gvisual")
         end,
+        conflict = { builtin = builtin.get("v", "g<C-x>") },
       },
     },
   },
