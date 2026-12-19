@@ -883,6 +883,7 @@ function M.entries()
     -- s --
 
     -- T --
+    { "<localleader>T", group = "[T]odo (checkmate)", mode = { "n", "v" } },
 
     -- t --
 

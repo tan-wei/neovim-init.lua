@@ -407,6 +407,7 @@ Scope notes:
 
 | Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
+| `<localleader>T` | `Tt`, `Tc`, `Tu`, `T=`, `T-`, `Tn`, `Tr`, `TR`, `Ta`, `TF`, `Tv`, `T]`, `T[` | Checkmate todo toggle, check/uncheck, cycle, create, remove, archive, select, metadata | No | Buffer-local in `todo.md` (replaces upstream `<leader>T*`) |
 | `<localleader>x` | `x` | Toggle Markdown checkbox (`bullets.vim`) | No | Buffer-local in `bullets_enabled_file_types` (replaces upstream `<leader>x`) |
 
 ### Buffer-local and conditional mappings
