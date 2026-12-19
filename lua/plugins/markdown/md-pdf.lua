@@ -20,9 +20,14 @@ M.config = function()
   local templates_location = vim.fn.stdpath "config" .. "/Pandoc-Themes/"
   local template = templates_location .. "purple-plain.tex"
 
+  local os_util = require "util.os"
+
   require("md-pdf").setup {
     preview_cmd = function()
-      return "firefox"
+      if os_util.is_wsl() then
+        return os_util.open_cmd()
+      end
+      return vim.fn.executable "firefox" == 1 and "firefox" or os_util.open_cmd()
     end,
     fonts = nil,
     pandoc_user_args = {

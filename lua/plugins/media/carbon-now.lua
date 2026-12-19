@@ -6,14 +6,8 @@ local M = {
 }
 
 M.config = function()
-  local cmds = {
-    Windows_NT = "explorer",
-    Linux = "xdg-open",
-    Darwin = "open",
-  }
-
   require("carbon-now").setup {
-    open_cmd = cmds[require("util.os").get_os_name()],
+    open_cmd = require("util.os").open_cmd(),
     options = {
       bg = "gray",
       drop_shadow_blur = "68px",
