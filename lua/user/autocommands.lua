@@ -17,6 +17,21 @@ vim.api.nvim_create_user_command("DebugConfigCreate", function()
   require("util.debug_project").create()
 end, { desc = "Create project debug launch and task configs" })
 
+vim.api.nvim_create_user_command("MdToPdf", function(cmd_opts)
+  local backend = cmd_opts.args ~= "" and cmd_opts.args or "auto"
+  require("util.md_pdf").export {
+    backend = backend,
+    open = not cmd_opts.bang,
+  }
+end, {
+  nargs = "?",
+  bang = true,
+  complete = function(arg_lead)
+    return require("util.md_pdf").complete_backends(arg_lead)
+  end,
+  desc = "Export Markdown to PDF via typst or headless Chromium (bang skips opening)",
+})
+
 local auxiliary_close_filetypes = {
   help = true,
   lspinfo = true,
