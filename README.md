@@ -276,6 +276,7 @@ Scope notes:
 | `n` | `<C-k>` | Treewalker structural navigation (up) | No | Reviewed normal-mode Ctrl-letter slot |
 | `n`, `i`, `t` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm |
 | `t` | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Exit terminal mode / move between windows | Yes | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
+| `n` | `<C-q>` | Switch nvim-recorder macro slot | Yes | Managed by [lua/plugins/register/nvim-recorder.lua](lua/plugins/register/nvim-recorder.lua); mirrored as `<leader>qs` |
 | `n` | `<C-w>z`, `<C-w>_`, `<C-w>\|`, `<C-w>=` | windows.nvim maximize / equalize helpers | Yes | Replaces core window commands with plugin implementations |
 | `n`, `v` | `<C-a>`, `<C-x>` | dial.nvim increment / decrement | Yes | Replaces core numeric increment / decrement with dial logic |
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |
@@ -370,6 +371,7 @@ Scope notes:
 | `v` | `p` | Black-hole delete then paste | Yes | Avoids clobbering unnamed register |
 | `x` | `J`, `K` | Move selected block down / up | Yes | Replaces core visual/block behavior |
 | `n` | `-` | Open Oil float | Yes | Replaces core first-nonblank line motion |
+| `n` | `q`, `Q`, `cq`, `yq`, `dq`, `##` | nvim-recorder record / play / edit / yank / delete macros / add breakpoint | Mixed | Managed by [lua/plugins/register/nvim-recorder.lua](lua/plugins/register/nvim-recorder.lua); mirrored under `<leader>q*` |
 | `n` | `q` in `qf`, `help`, `man`, `lspinfo` buffers | Close auxiliary window | Yes | Buffer-local override of macro recording key |
 | `n` | `yo{option}`, `[o{option}`, `]o{option}`, `yos` | toggle.nvim toggle / off / on option & status dashboard | No | Built-ins: `b` (bg), `cl` (conceal), `d`/`D` (diff), `l` (list), `n` (number), `r` (relnumber), `w` (wrap), `-` (cursorline); custom: `a` (autosave), `f`/`F` (buffer/global autoformat), `g` (git blame), `h` (inlay hints), `H` (hardtime), `i` (indent-blankline), `p` (pin buffer), `S` (spell), `t` (twilight), `x` (diagnostics) |
 | `o`, `x` | `ii`, `ai`, `aI`, `iI`, `R`, `ag`, `ig`, `iS`, `aS`, `C`, `io`, `ao`, `iq`, `aq`, `Q`, `r`, `gG`, `i_`, `a_`, `\|`, `a\|`, `iv`, `av`, `ik`, `ak`, `L`, `in`, `an`, `!`, `iz`, `az`, `im`, `am`, `gw`, `gW`, `g;`, `iN`, `aN`, `.`, `i,`, `a,`, `iF`, `aF`, `i#`, `a#`, `iD`, `aD` | Extra text objects (indentation, subword, brackets, quotes, values, keys, numbers, diagnostics, folds, chain members, notebook cells, filepaths, colors, etc.) | Mixed | Managed via [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for `nvim-various-textobjs` |
@@ -403,7 +405,7 @@ Scope notes:
 | `<leader>m` | `ma`, `mm`, `mn`, `mp`, `m1`, `m2`, `m3`, `m4` | Harpoon toggle, menu, prev/next, select slot | No | Harpoon namespace |
 | `<leader>o` | `o` | Smart open (frecency) | No | Standalone action |
 | `<leader>p` | `pd`, `pc`, `pu`, `pU`, `pf`, `ps`, `pv`, `pt`, `po` | Overlook peek / close / restore / focus / split / vsplit / tab / current window | No | Popup namespace |
-| `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd` | Macro start/stop, play, switch slot, edit, yank, delete | No | Macro namespace |
+| `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
 | `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |
 | `<leader>r` | `rc`, `rf`, `rs` | RunCode / RunFile / stop runner | No | Run namespace |
 | `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `sa`, `sb`, `sc`, `sC`, `sh`, `sk`, `sM`, `so`, `sp`, `sr`, `sR` | Flash, grug-far, yank history, AST grep, buffer search, colorschemes, commands, help, keymaps, man, frecent files, pickers, recent files, registers | No | Search namespace |

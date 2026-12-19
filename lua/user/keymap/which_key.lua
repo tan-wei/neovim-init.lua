@@ -718,6 +718,7 @@ function M.entries()
     { "<leader>qe", feed_normal "cq", desc = "[q]uick macro [e]dit", mode = "n" },
     { "<leader>qy", feed_normal "yq", desc = "[q]uick macro [y]ank", mode = "n" },
     { "<leader>qd", feed_normal "dq", desc = "[q]uick macro [d]elete all", mode = "n" },
+    { "<leader>qb", feed_normal "##", desc = "[q]uick macro add [b]reakpoint", mode = "n" },
 
     -- R --
     { "<leader>R", group = "[R]epl", mode = "n" },
