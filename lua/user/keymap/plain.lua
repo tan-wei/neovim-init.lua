@@ -81,6 +81,19 @@ local function coerce_show_or_fallback(prefix, mode, mode_name)
   end
 end
 
+local function luasnip_change_choice(step, fallback_key)
+  return function()
+    if package.loaded["luasnip"] then
+      local luasnip = require "luasnip"
+      if luasnip.choice_active() then
+        luasnip.change_choice(step)
+        return
+      end
+    end
+    vim.api.nvim_feedkeys(vim.keycode(fallback_key), "n", false)
+  end
+end
+
 ---@type UserKeymapGroup[]
 return {
   {
@@ -1044,6 +1057,28 @@ return {
         rhs = "<cmd>Browse<CR>",
         opts = default_opts,
         conflict = { builtin = builtin.get("x", "gx") },
+      },
+    },
+  },
+  {
+    plugin = "LuaSnip",
+    family = "plain",
+    maps = {
+      {
+        mode = { "i", "s" },
+        lhs = "<C-n>",
+        rhs = luasnip_change_choice(1, "<C-n>"),
+        desc = "LuaSnip next choice",
+        opts = { silent = true },
+        conflict = { builtin = builtin.get("i", "<C-n>") },
+      },
+      {
+        mode = { "i", "s" },
+        lhs = "<C-p>",
+        rhs = luasnip_change_choice(-1, "<C-p>"),
+        desc = "LuaSnip previous choice",
+        opts = { silent = true },
+        conflict = { builtin = builtin.get("i", "<C-p>") },
       },
     },
   },
