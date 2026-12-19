@@ -3,7 +3,7 @@ local M = {
   "karb94/neoscroll.nvim",
   event = "VeryLazy",
   cond = function()
-    return require("util.client").is_cui_client()
+    return not require("util.client").has_native_smooth_scroll()
   end,
 }
 

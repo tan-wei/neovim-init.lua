@@ -4,7 +4,7 @@ local M = {
   event = "VeryLazy",
   cond = function()
     local client = require "util.client"
-    return client.is_cui_client() and not client.is_kitty()
+    return client.is_cui_client() and not client.has_native_cursor_animation() and not client.is_ssh()
   end,
 }
 

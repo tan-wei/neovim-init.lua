@@ -43,8 +43,12 @@ M.config = function()
   local function refresh_renderer_highlights()
     local refreshers = {
       ["neovide"] = refresh_bubble_highlights,
+      ["goneovim"] = refresh_bubble_highlights,
+      ["fvim"] = refresh_bubble_highlights,
       ["wezterm"] = refresh_bubble_highlights,
       ["kitty"] = refresh_bubble_highlights,
+      ["windows terminal"] = refresh_bubble_highlights,
+      ["iterm"] = refresh_bubble_highlights,
       ["ghostty"] = refresh_label_highlights,
     }
 
@@ -157,9 +161,13 @@ M.config = function()
   local text_format_according_term = function(symbol)
     local client_map = {
       ["neovide"] = bubble_text_format,
+      ["goneovim"] = bubble_text_format,
+      ["fvim"] = bubble_text_format,
       ["neovim-qt"] = plain_text_format,
       ["wezterm"] = bubble_text_format,
       ["kitty"] = bubble_text_format,
+      ["windows terminal"] = bubble_text_format,
+      ["iterm"] = bubble_text_format,
       ["ghostty"] = label_text_format,
       ["alacritty"] = plain_text_format,
       ["default"] = plain_text_format,
