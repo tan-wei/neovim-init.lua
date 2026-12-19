@@ -283,6 +283,7 @@ Scope notes:
 | `i` | `<C-g>s`, `<C-g>S` | nvim-surround insert pair / insert pair on new lines | No | Repo-owned explicit `<Plug>` mappings for nvim-surround |
 | `n`, `v`, `x` | `<M-j>`, `<M-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
 | `n`, `v` | `<M-h>`, `<M-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
+| `n` | `<M-H>`, `<M-L>` | Move word left / right | No | Repo-owned move.nvim mappings (moved out of `<leader>w`) |
 | `n`, `o`, `x` | `<M-w>`, `<M-e>`, `<M-b>` | Spider subword motions | No | Repo-owned alternative word motions |
 | `n`, `x` | `<M-q>` | Toggle multicursor | No | Repo-owned multicursor entrypoint |
 | `i` | `<M-e>` | nvim-autopairs fast-wrap | No | Repo-owned insert helper |
@@ -407,7 +408,7 @@ Scope notes:
 | `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `sa`, `sb`, `sc`, `sC`, `sh`, `sk`, `sM`, `so`, `sp`, `sr`, `sR` | Flash, grug-far, yank history, AST grep, buffer search, colorschemes, commands, help, keymaps, man, frecent files, pickers, recent files, registers | No | Search namespace |
 | `<leader>T` | `Tf`, `Th`, `Tv` | Float / horizontal / vertical terminal | No | Terminal namespace |
 | `<leader>t` | `ta`, `tA`, `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | CSV column alignment, table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | `ta` / `tA` are CSV/TSV buffer-local |
-| `<leader>w` | `wl`, `ws`, `wd`, `wt`, `wf`, `wb` | Session management plus MoveWord forward / backward | No | Namespace drift: workspace/session and MoveWord share the same prefix |
+| `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
 | `<leader>x` | `xg`, `xr` | CellularAutomaton effects | No | Repo-owned extras/effects namespace |
 | `<leader>v` | `vv`, `vl`, `vj`, `vk` | mini.visits select path / label / next / previous | No | Visits namespace |
 | `<leader>y` | `yc`, `yy`, `yt` | Yazi cwd / open / toggle | No | Yazi namespace |
@@ -431,10 +432,6 @@ Scope notes:
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
 | NvimTree buffer | `P`, `<Esc>`, `<C-f>`, `<C-b>`, `<Tab>` | Preview, close preview, preview scroll, smart expand / preview | Mixed | Repo-local additions only; upstream `default_on_attach()` maps are not expanded here |
-
-### Known drift and conditional precedence
-
-- `<leader>w` mixes workspace/session actions with MoveWord (`wf`, `wb`), so the namespace is not semantically pure.
 
 ### Conflict detection workflow
 
