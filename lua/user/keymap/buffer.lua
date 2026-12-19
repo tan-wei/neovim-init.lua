@@ -125,7 +125,7 @@ return {
       maps = {
         {
           mode = "n",
-          lhs = "<leader>ta",
+          lhs = "<localleader>ta",
           rhs = function()
             require("decisive").align_csv {}
           end,
@@ -134,7 +134,7 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>tA",
+          lhs = "<localleader>tA",
           rhs = function()
             require("decisive").align_csv_clear {}
           end,

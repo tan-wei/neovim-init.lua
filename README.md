@@ -407,7 +407,7 @@ Scope notes:
 | `<leader>r` | `rc`, `rf`, `rs` | RunCode / RunFile / stop runner | No | Run namespace |
 | `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `sa`, `sb`, `sc`, `sC`, `sh`, `sk`, `sM`, `so`, `sp`, `sr`, `sR` | Flash, grug-far, yank history, AST grep, buffer search, colorschemes, commands, help, keymaps, man, frecent files, pickers, recent files, registers | No | Search namespace |
 | `<leader>T` | `Tf`, `Th`, `Tv` | Float / horizontal / vertical terminal | No | Terminal namespace |
-| `<leader>t` | `ta`, `tA`, `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | CSV column alignment, table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | `ta` / `tA` are CSV/TSV buffer-local |
+| `<leader>t` | `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | Table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | Table / TOC / test namespace |
 | `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
 | `<leader>x` | `xg`, `xr` | CellularAutomaton effects | No | Repo-owned extras/effects namespace |
 | `<leader>v` | `vv`, `vl`, `vj`, `vk` | mini.visits select path / label / next / previous | No | Visits namespace |
@@ -421,13 +421,14 @@ Scope notes:
 | Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
 | `<localleader>T` | `Tt`, `Tc`, `Tu`, `T=`, `T-`, `Tn`, `Tr`, `TR`, `Ta`, `TF`, `Tv`, `T]`, `T[` | Checkmate todo toggle, check/uncheck, cycle, create, remove, archive, select, metadata | No | Buffer-local in `todo.md` (replaces upstream `<leader>T*`) |
+| `<localleader>t` | `ta`, `tA` | Align / clear CSV virtual column spacing (`decisive.nvim`) | No | Buffer-local in CSV/TSV buffers |
 | `<localleader>x` | `x` | Toggle Markdown checkbox (`bullets.vim`) | No | Buffer-local in `bullets_enabled_file_types` (replaces upstream `<leader>x`) |
 
 ### Buffer-local and conditional mappings
 
 | Scope | Key | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
-| CSV/TSV buffer | `<leader>ta`, `<leader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
+| CSV/TSV buffer | `<localleader>ta`, `<localleader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |

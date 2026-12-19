@@ -951,6 +951,7 @@ function M.entries()
     { "<localleader>T", group = "[T]odo (checkmate)", mode = { "n", "v" } },
 
     -- t --
+    { "<localleader>t", group = "[t]able", mode = "n" },
 
     -- U --
 
