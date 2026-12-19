@@ -39,8 +39,12 @@ M.config = function()
   -- Split and join arguments (gS to toggle)
   require("mini.splitjoin").setup()
 
-  -- 2D cursor jump within visible lines
-  require("mini.jump2d").setup()
+  -- 2D cursor jump within visible lines (invoked explicitly via <leader>jv / <leader>jl)
+  require("mini.jump2d").setup {
+    mappings = {
+      start_jumping = "",
+    },
+  }
 
   -- Text edit operators (g= evaluate, gm multiply, gs sort)
   -- gx (exchange) disabled: conflicts with gx.nvim
