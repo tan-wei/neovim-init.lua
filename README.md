@@ -257,7 +257,7 @@ Scope notes:
 
 - This inventory focuses on repo-owned mappings and repo-generated prefixes.
 - It does not fully expand upstream default plugin mappings inherited from plugins, such as `nvim-tree`'s `default_on_attach()` defaults.
-- `mapleader` and `maplocalleader` are both `\`, configured in [lua/user/config.lua](lua/user/config.lua).
+- `mapleader` is `\` (global) and `maplocalleader` is `<Space>` (buffer/filetype-local), configured in [lua/user/config.lua](lua/user/config.lua).
 - Plugin-local bracket families that are still generated outside the centralized registry, such as toggle.nvim's `[o` / `]o`, are documented here but are not yet covered by the symbol-family audit.
 
 ### Symbol families

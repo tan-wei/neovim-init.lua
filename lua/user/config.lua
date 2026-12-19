@@ -15,7 +15,7 @@ local M = {
   -- Completion engine: "nvim-cmp" or "blink"
   completion_engine = "blink",
   mapleader = "\\",
-  maplocalleader = "\\",
+  maplocalleader = " ",
   -- Rainbow delimiter colors: "theme" or "fixed"
   rainbow_delimiters_color_strategy = "theme",
   -- Colorful winsep color mode: "flow" (same-hue breathing flow around CursorLineNr) or "static" (link to CursorLineNr)
