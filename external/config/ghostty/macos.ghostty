@@ -14,4 +14,5 @@ font-feature = zero
 
 # freetype-load-flags = default
 macos-titlebar-style = transparent
+macos-option-as-alt = left
 window-theme = auto
