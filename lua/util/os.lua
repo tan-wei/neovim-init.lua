@@ -44,7 +44,28 @@ M.is_windows = function()
 end
 
 M.is_wsl = function()
-  return vim.fn.has "wsl" == 1 or os.getenv "WSL_DISTRO_NAME" ~= nil
+  return vim.fn.has "wsl" == 1 or vim.env.WSL_DISTRO_NAME ~= nil or vim.env.WSL_INTEROP ~= nil
+end
+
+M.open_cmd = function()
+  if M.is_macos() then
+    return "open"
+  end
+
+  if M.is_windows() then
+    return "explorer"
+  end
+
+  if M.is_wsl() then
+    if vim.fn.executable "wslview" == 1 then
+      return "wslview"
+    end
+    if vim.fn.executable "explorer.exe" == 1 then
+      return "explorer.exe"
+    end
+  end
+
+  return "xdg-open"
 end
 
 M.is_macos = function()

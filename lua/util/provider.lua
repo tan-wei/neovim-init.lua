@@ -6,7 +6,11 @@ M.executable_exist = function(executable)
 end
 
 M.image_protocol_support = function()
-  return require("util.client").is_kitty() or require("util.client").is_ghostty() or require("util.client").is_wezterm()
+  return require("util.client").supports_image_protocol()
+end
+
+M.kitty_graphics_support = function()
+  return require("util.client").supports_kitty_graphics()
 end
 
 return M
