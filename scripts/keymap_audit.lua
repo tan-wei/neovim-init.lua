@@ -344,13 +344,21 @@ local function load_mapping_plugins()
   end
 end
 
+local function normalize_lhs_raw(lhs)
+  if type(lhs) ~= "string" or lhs == "" then
+    return ""
+  end
+  local ok, raw = pcall(vim.keycode, lhs)
+  return ok and raw or lhs
+end
+
 local function logical_owner_key(record)
   if not record.desc or record.desc == "" then
     return nil
   end
 
   local scope = record.buffer and ("buffer:" .. tostring(record.buffer)) or "global"
-  return table.concat({ scope, record.mode, record.lhs, record.desc }, "\0")
+  return table.concat({ scope, record.mode, normalize_lhs_raw(record.lhs), record.desc }, "\0")
 end
 
 local function record_score(record)
@@ -391,7 +399,7 @@ local function effective_records()
 end
 
 local function entry_identity(mode, lhs, rhs, desc)
-  return table.concat({ mode, lhs, rhs or "", desc or "" }, "\0")
+  return table.concat({ mode, normalize_lhs_raw(lhs), rhs or "", desc or "" }, "\0")
 end
 
 local function declared_registry_entries()
@@ -722,12 +730,23 @@ local function record_has_conflict_annotation(record, registry_index)
   return false
 end
 
+local function is_repo_owned_record(record)
+  if not record or type(record.source) ~= "string" then
+    return false
+  end
+  if record.source == "lua/user/lazy.lua" or record.source == "=[C]" then
+    return false
+  end
+  return record.source:match "^lua/" ~= nil or record.source:match "^init%.lua$" ~= nil
+end
+
 local function group_conflicts(registry_index)
   local grouped = {}
 
   for _, record in ipairs(effective_records()) do
     local scope = record.buffer and ("buffer:" .. tostring(record.buffer)) or "global"
-    local id = table.concat({ scope, record.mode, record.lhs }, "\0")
+    local raw_lhs = normalize_lhs_raw(record.lhs)
+    local id = table.concat({ scope, record.mode, raw_lhs }, "\0")
     grouped[id] = grouped[id]
       or {
         scope = scope,
@@ -741,16 +760,29 @@ local function group_conflicts(registry_index)
   local conflicts = {}
   for _, group in pairs(grouped) do
     if #group.records > 1 then
-      -- Skip groups where at least one record is a declared intentional
-      -- overwrite (has conflict.builtin or conflict.note in the registry).
+      -- Only suppress when a single repo-owned record carries an intentional
+      -- conflict annotation overriding external/plugin/lazy-stub registrations.
+      -- Never suppress when multiple distinct repo-owned registrations compete
+      -- for the same (scope, mode, lhs).
+      local repo_owners = {}
+      local distinct_repo_owners = 0
       local has_intentional = false
+
       for _, record in ipairs(group.records) do
         if record_has_conflict_annotation(record, registry_index) then
           has_intentional = true
-          break
+        end
+        if is_repo_owned_record(record) then
+          local owner_id = declared_record_location(record, registry_index)
+            or string.format("%s:%d", record.source, record.line or 0)
+          if not repo_owners[owner_id] then
+            repo_owners[owner_id] = true
+            distinct_repo_owners = distinct_repo_owners + 1
+          end
         end
       end
-      if not has_intentional then
+
+      if not (has_intentional and distinct_repo_owners <= 1) then
         table.sort(group.records, function(left, right)
           return left.seq < right.seq
         end)
@@ -819,12 +851,212 @@ end
 
 local AUDIT_MODES = { "n", "x", "v", "o", "i", "s", "c", "t" }
 
-local function normalize_lhs_raw(lhs)
-  if type(lhs) ~= "string" or lhs == "" then
-    return ""
+local function strip_leader_prefix(lhs)
+  if type(lhs) ~= "string" then
+    return nil, nil
   end
-  local ok, raw = pcall(vim.keycode, lhs)
-  return ok and raw or lhs
+  local lowered = lhs:lower()
+  if lowered:sub(1, 8) == "<leader>" then
+    local rest = lhs:sub(9)
+    if rest:lower():sub(1, 8) == "<leader>" then
+      return "<leader><leader>", rest:sub(9)
+    end
+    return "<leader>", rest
+  end
+  if lowered:sub(1, 13) == "<localleader>" then
+    local rest = lhs:sub(14)
+    if rest:lower():sub(1, 13) == "<localleader>" then
+      return "<localleader><localleader>", rest:sub(14)
+    end
+    return "<localleader>", rest
+  end
+  return nil, nil
+end
+
+local function tokenize_key_sequence(seq)
+  local tokens = {}
+  local i = 1
+  local len = #seq
+  while i <= len do
+    if seq:sub(i, i) == "<" then
+      local close = seq:find(">", i + 1, true)
+      if close then
+        tokens[#tokens + 1] = seq:sub(i, close)
+        i = close + 1
+      else
+        tokens[#tokens + 1] = seq:sub(i, i)
+        i = i + 1
+      end
+    else
+      tokens[#tokens + 1] = seq:sub(i, i)
+      i = i + 1
+    end
+  end
+  return tokens
+end
+
+local function extract_mnemonic_tokens(text)
+  local tokens = {}
+  if type(text) ~= "string" or text == "" then
+    return tokens
+  end
+
+  local i = 1
+  local len = #text
+  while i <= len do
+    if text:sub(i, i) == "[" then
+      if text:sub(i + 1, i + 1) == "<" then
+        local close = text:find(">]", i + 2, true)
+        if close then
+          tokens[#tokens + 1] = text:sub(i + 1, close)
+          i = close + 2
+        else
+          i = i + 1
+        end
+      elseif i + 2 <= len and text:sub(i + 2, i + 2) == "]" then
+        tokens[#tokens + 1] = text:sub(i + 1, i + 1)
+        i = i + 3
+      else
+        i = i + 1
+      end
+    else
+      i = i + 1
+    end
+  end
+  return tokens
+end
+
+local function token_matches(expected, actual)
+  if expected:sub(1, 1) == "<" and expected:sub(-1) == ">" then
+    return expected:lower() == actual:lower()
+  end
+  return expected == actual
+end
+
+local function tokens_equal(expected, actual)
+  if #expected ~= #actual then
+    return false
+  end
+  for i = 1, #expected do
+    if not token_matches(expected[i], actual[i]) then
+      return false
+    end
+  end
+  return true
+end
+
+local function format_token_list(tokens)
+  local parts = {}
+  for _, token in ipairs(tokens) do
+    parts[#parts + 1] = "[" .. token .. "]"
+  end
+  return table.concat(parts, " ")
+end
+
+local function collect_mnemonic_warnings()
+  local ok, registry = pcall(require, "user.keymap.registry")
+  if not ok then
+    return {}
+  end
+
+  local warnings = {}
+  local declared_groups = {}
+  local checked_prefixes = {}
+
+  local function check_entry(lhs, label, is_group, source_label)
+    local prefix, rest = strip_leader_prefix(lhs)
+    if not prefix then
+      return
+    end
+
+    if is_group then
+      declared_groups[prefix .. rest] = true
+    end
+
+    if rest == "" then
+      if type(label) ~= "string" or label == "" then
+        warnings[#warnings + 1] = string.format("%s (%s): missing group/desc label", lhs, source_label)
+      end
+      return
+    end
+
+    local expected = tokenize_key_sequence(rest)
+    if type(label) ~= "string" or label == "" then
+      warnings[#warnings + 1] = string.format(
+        "%s (%s): missing %s (expected %s)",
+        lhs,
+        source_label,
+        is_group and "group" or "desc",
+        format_token_list(expected)
+      )
+      return
+    end
+
+    local actual = extract_mnemonic_tokens(label)
+    if not tokens_equal(expected, actual) then
+      warnings[#warnings + 1] = string.format(
+        "%s (%s): %s=%q expects %s, got %s",
+        lhs,
+        source_label,
+        is_group and "group" or "desc",
+        label,
+        format_token_list(expected),
+        #actual > 0 and format_token_list(actual) or "<none>"
+      )
+    end
+  end
+
+  local function record_needed_groups(lhs, source_label)
+    local prefix, rest = strip_leader_prefix(lhs)
+    if not prefix or rest == "" then
+      return
+    end
+    local tokens = tokenize_key_sequence(rest)
+    if #tokens <= 1 then
+      return
+    end
+    local acc = prefix
+    for i = 1, #tokens - 1 do
+      acc = acc .. tokens[i]
+      if not checked_prefixes[acc] then
+        checked_prefixes[acc] = source_label
+      end
+    end
+  end
+
+  for _, item in ipairs(registry.which_key_entries()) do
+    local lhs = item[1] or item.lhs
+    if type(lhs) == "string" and lhs ~= "" then
+      if item.group ~= nil then
+        check_entry(lhs, item.group, true, "lua/user/keymap/which_key.lua")
+      else
+        check_entry(lhs, item.desc, false, "lua/user/keymap/which_key.lua")
+        record_needed_groups(lhs, "lua/user/keymap/which_key.lua")
+      end
+    end
+  end
+
+  for _, entry in ipairs(registry.all_entries()) do
+    local lhs = entry.lhs
+    if type(lhs) == "string" and lhs ~= "" then
+      local desc = entry.desc or (type(entry.opts) == "table" and entry.opts.desc or nil)
+      local source_label = string.format("%s [%s]", entry.source_file or "<registry>", entry.plugin or "<unknown>")
+      check_entry(lhs, desc, false, source_label)
+      record_needed_groups(lhs, source_label)
+    end
+  end
+
+  local missing_groups = {}
+  for group_lhs, source_label in pairs(checked_prefixes) do
+    if not declared_groups[group_lhs] then
+      missing_groups[#missing_groups + 1] =
+        string.format("%s: missing which-key group declaration (referenced by %s)", group_lhs, source_label)
+    end
+  end
+  table.sort(missing_groups)
+  vim.list_extend(warnings, missing_groups)
+
+  return warnings
 end
 
 local function is_internal_lhs(lhs)
@@ -1037,10 +1269,23 @@ local function collect_runtime_prefix_and_buffer_conflicts()
   return prefix_conflicts, buffer_shadows
 end
 
-local function print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, registry_index)
+local function print_report(
+  conflicts,
+  metadata_issues,
+  prefix_conflicts,
+  buffer_shadows,
+  mnemonic_warnings,
+  registry_index
+)
   print(string.format("keymap audit: recorded %d registrations", #state.records))
 
-  if #conflicts == 0 and #metadata_issues == 0 and #prefix_conflicts == 0 and #buffer_shadows == 0 then
+  if
+    #conflicts == 0
+    and #metadata_issues == 0
+    and #prefix_conflicts == 0
+    and #buffer_shadows == 0
+    and #mnemonic_warnings == 0
+  then
     print "keymap audit: no duplicate repo registrations or keymap metadata issues detected"
     return
   end
@@ -1100,10 +1345,31 @@ local function print_report(conflicts, metadata_issues, prefix_conflicts, buffer
       print("    - " .. issue)
     end
   end
+
+  if #mnemonic_warnings > 0 then
+    local verbose = vim.env.KEYMAP_AUDIT_VERBOSE == "1" or vim.env.KEYMAP_AUDIT_FAIL_ON_MNEMONIC == "1"
+    print(
+      string.format("keymap audit: [warning] found %d <leader>/<localleader> mnemonic/group issues", #mnemonic_warnings)
+    )
+    local limit = verbose and #mnemonic_warnings or math.min(10, #mnemonic_warnings)
+    for i = 1, limit do
+      print("    - " .. mnemonic_warnings[i])
+    end
+    if not verbose and #mnemonic_warnings > limit then
+      print(
+        string.format("    ... and %d more (run with KEYMAP_AUDIT_VERBOSE=1 to list all)", #mnemonic_warnings - limit)
+      )
+    end
+  end
 end
 
 local function fail_on_conflict()
   local value = vim.env.KEYMAP_AUDIT_FAIL_ON_CONFLICT
+  return value == "1" or value == "true" or value == "yes"
+end
+
+local function fail_on_mnemonic()
+  local value = vim.env.KEYMAP_AUDIT_FAIL_ON_MNEMONIC
   return value == "1" or value == "true" or value == "yes"
 end
 
@@ -1116,10 +1382,12 @@ function _G.__keymap_audit_finalize()
   local conflicts = group_conflicts(registry_index)
   local metadata_issues = registry_metadata_issues()
   local prefix_conflicts, buffer_shadows = collect_runtime_prefix_and_buffer_conflicts()
-  print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, registry_index)
+  local mnemonic_warnings = collect_mnemonic_warnings()
+  print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, mnemonic_warnings, registry_index)
 
-  if #conflicts > 0 or #metadata_issues > 0 or #buffer_shadows > 0 then
-    if fail_on_conflict() then
+  local has_mnemonic_failure = #mnemonic_warnings > 0 and fail_on_mnemonic()
+  if #conflicts > 0 or #metadata_issues > 0 or #buffer_shadows > 0 or has_mnemonic_failure then
+    if fail_on_conflict() or has_mnemonic_failure then
       vim.cmd "cquit 1"
       return
     end
