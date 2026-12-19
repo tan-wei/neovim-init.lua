@@ -443,6 +443,26 @@ local function registry_metadata_issues()
     return errors
   end
 
+  local ok_reg, registry = pcall(require, "user.keymap.registry")
+  if ok_reg then
+    for _, item in ipairs(registry.which_key_entries()) do
+      local lhs = item[1] or item.lhs
+      local rhs = item[2] or item.rhs
+      if item.group == nil and type(lhs) == "string" and lhs ~= "" and rhs ~= nil then
+        entries[#entries + 1] = {
+          mode = item.mode or "n",
+          lhs = lhs,
+          rhs = rhs,
+          desc = item.desc,
+          conflict = item.conflict,
+          symbol = item.symbol,
+          plugin = item.plugin or "which_key.lua",
+          source_file = "lua/user/keymap/which_key.lua",
+        }
+      end
+    end
+  end
+
   local issues = {}
   local expected = builtin.all()
 
@@ -1165,6 +1185,29 @@ local function declared_which_key_actions_by_mode()
   return by_mode
 end
 
+-- Normal-mode operators / mark prefixes that intentionally coexist with longer
+-- doubled-operator or sub-command mappings (e.g. `y` + `ys`/`yo`, `gc` + `gcc`).
+local INTENTIONAL_PREFIX_KEYS = {
+  n = {
+    y = true,
+    ys = true,
+    yS = true,
+    gc = true,
+    gb = true,
+    ["g="] = true,
+    gm = true,
+    go = true,
+    gs = true,
+    m = true,
+    dm = true,
+  },
+}
+
+local function is_intentional_prefix(mode, lhs)
+  local mode_map = INTENTIONAL_PREFIX_KEYS[mode]
+  return mode_map ~= nil and mode_map[lhs] == true
+end
+
 local function collect_runtime_prefix_and_buffer_conflicts()
   local recorded = recorded_global_index()
   local buffer_by_mode = declared_buffer_entries_by_mode()
@@ -1250,16 +1293,17 @@ local function collect_runtime_prefix_and_buffer_conflicts()
 
     for i = 1, #entries do
       local short = entries[i]
-      for j = i + 1, #entries do
-        local long = entries[j]
-        if #long.raw > #short.raw and long.raw:sub(1, #short.raw) == short.raw then
-          local same_source = short.source == long.source
-          if (short.from_repo or long.from_repo) and not same_source then
-            prefix_conflicts[#prefix_conflicts + 1] = {
-              mode = mode,
-              short = short,
-              long = long,
-            }
+      if not is_intentional_prefix(mode, short.lhs) then
+        for j = i + 1, #entries do
+          local long = entries[j]
+          if #long.raw > #short.raw and long.raw:sub(1, #short.raw) == short.raw then
+            if short.from_repo or long.from_repo then
+              prefix_conflicts[#prefix_conflicts + 1] = {
+                mode = mode,
+                short = short,
+                long = long,
+              }
+            end
           end
         end
       end
@@ -1347,29 +1391,15 @@ local function print_report(
   end
 
   if #mnemonic_warnings > 0 then
-    local verbose = vim.env.KEYMAP_AUDIT_VERBOSE == "1" or vim.env.KEYMAP_AUDIT_FAIL_ON_MNEMONIC == "1"
-    print(
-      string.format("keymap audit: [warning] found %d <leader>/<localleader> mnemonic/group issues", #mnemonic_warnings)
-    )
-    local limit = verbose and #mnemonic_warnings or math.min(10, #mnemonic_warnings)
-    for i = 1, limit do
-      print("    - " .. mnemonic_warnings[i])
-    end
-    if not verbose and #mnemonic_warnings > limit then
-      print(
-        string.format("    ... and %d more (run with KEYMAP_AUDIT_VERBOSE=1 to list all)", #mnemonic_warnings - limit)
-      )
+    print(string.format("keymap audit: found %d <leader>/<localleader> mnemonic/group issues", #mnemonic_warnings))
+    for _, issue in ipairs(mnemonic_warnings) do
+      print("    - " .. issue)
     end
   end
 end
 
 local function fail_on_conflict()
   local value = vim.env.KEYMAP_AUDIT_FAIL_ON_CONFLICT
-  return value == "1" or value == "true" or value == "yes"
-end
-
-local function fail_on_mnemonic()
-  local value = vim.env.KEYMAP_AUDIT_FAIL_ON_MNEMONIC
   return value == "1" or value == "true" or value == "yes"
 end
 
@@ -1382,12 +1412,11 @@ function _G.__keymap_audit_finalize()
   local conflicts = group_conflicts(registry_index)
   local metadata_issues = registry_metadata_issues()
   local prefix_conflicts, buffer_shadows = collect_runtime_prefix_and_buffer_conflicts()
-  local mnemonic_warnings = collect_mnemonic_warnings()
-  print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, mnemonic_warnings, registry_index)
+  local mnemonic_issues = collect_mnemonic_warnings()
+  print_report(conflicts, metadata_issues, prefix_conflicts, buffer_shadows, mnemonic_issues, registry_index)
 
-  local has_mnemonic_failure = #mnemonic_warnings > 0 and fail_on_mnemonic()
-  if #conflicts > 0 or #metadata_issues > 0 or #buffer_shadows > 0 or has_mnemonic_failure then
-    if fail_on_conflict() or has_mnemonic_failure then
+  if #conflicts > 0 or #metadata_issues > 0 or #prefix_conflicts > 0 or #buffer_shadows > 0 or #mnemonic_issues > 0 then
+    if fail_on_conflict() then
       vim.cmd "cquit 1"
       return
     end
