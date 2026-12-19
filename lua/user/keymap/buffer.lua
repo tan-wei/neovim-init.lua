@@ -129,7 +129,7 @@ return {
           rhs = function()
             require("decisive").align_csv {}
           end,
-          desc = "Align CSV columns",
+          desc = "[t]able [a]lign CSV columns",
           opts = silent_opts,
         },
         {
@@ -138,7 +138,7 @@ return {
           rhs = function()
             require("decisive").align_csv_clear {}
           end,
-          desc = "Clear CSV alignment",
+          desc = "[t]able clear [A]lign CSV",
           opts = silent_opts,
         },
       },

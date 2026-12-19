@@ -608,27 +608,27 @@ function M.entries()
     -- Q --
 
     -- q --
-    { "<leader>q", group = "macro", mode = "n" },
-    { "<leader>qq", feed_normal "q", desc = "Start/stop recording", mode = "n" },
-    { "<leader>qp", feed_normal "Q", desc = "Play macro", mode = "n" },
-    { "<leader>qs", feed_normal "<C-q>", desc = "Switch macro slot", mode = "n" },
-    { "<leader>qe", feed_normal "cq", desc = "Edit macro", mode = "n" },
-    { "<leader>qy", feed_normal "yq", desc = "Yank macro", mode = "n" },
-    { "<leader>qd", feed_normal "dq", desc = "Delete all macros", mode = "n" },
+    { "<leader>q", group = "[q]uick macro", mode = "n" },
+    { "<leader>qq", feed_normal "q", desc = "[q]uick macro record ([q])", mode = "n" },
+    { "<leader>qp", feed_normal "Q", desc = "[q]uick macro [p]lay", mode = "n" },
+    { "<leader>qs", feed_normal "<C-q>", desc = "[q]uick macro [s]witch slot", mode = "n" },
+    { "<leader>qe", feed_normal "cq", desc = "[q]uick macro [e]dit", mode = "n" },
+    { "<leader>qy", feed_normal "yq", desc = "[q]uick macro [y]ank", mode = "n" },
+    { "<leader>qd", feed_normal "dq", desc = "[q]uick macro [d]elete all", mode = "n" },
 
     -- R --
-    { "<leader>R", group = "repl", mode = "n" },
-    { "<leader>Rr", "<cmd>IronRepl<cr>", desc = "Run repl", mode = "n" },
-    { "<leader>Rs", "<cmd>IronRestart<cr>", desc = "reStart repl", mode = "n" },
-    { "<leader>RS", "<cmd>SnipRun<cr>", desc = "Sniprun", mode = "n" },
-    { "<leader>Rf", "<cmd>IronFocus<cr>", desc = "Focus repl", mode = "n" },
-    { "<leader>Rh", "<cmd>IronHide<cr>", desc = "Hide repl", mode = "n" },
+    { "<leader>R", group = "[R]epl", mode = "n" },
+    { "<leader>Rr", "<cmd>IronRepl<cr>", desc = "[R]epl [r]un", mode = "n" },
+    { "<leader>Rs", "<cmd>IronRestart<cr>", desc = "[R]epl re[s]tart", mode = "n" },
+    { "<leader>RS", "<cmd>SnipRun<cr>", desc = "[R]epl [S]nipRun", mode = "n" },
+    { "<leader>Rf", "<cmd>IronFocus<cr>", desc = "[R]epl [f]ocus", mode = "n" },
+    { "<leader>Rh", "<cmd>IronHide<cr>", desc = "[R]epl [h]ide", mode = "n" },
     {
       "<leader>Rc",
       function()
         require("iron.core").send_file()
       end,
-      desc = "send Current file to repl",
+      desc = "[R]epl send [c]urrent file",
       mode = "n",
     },
     {
@@ -636,26 +636,26 @@ function M.entries()
       function()
         require("iron.core").send_until_cursor()
       end,
-      desc = "send the buffer from start Until the line to repl",
+      desc = "[R]epl send until [l]ine",
       mode = "n",
     },
 
     -- r --
-    { "<leader>r", group = "run", mode = "n" },
-    { "<leader>rc", "<cmd>RunCode<cr>", desc = "run Code based on file type with porject if supported", mode = "n" },
-    { "<leader>rf", "<cmd>RunFile<cr>", desc = "run the current File", mode = "n" },
-    { "<leader>rs", "<cmd>RunClose<cr>", desc = "Stop runner", mode = "n" },
+    { "<leader>r", group = "[r]un", mode = "n" },
+    { "<leader>rc", "<cmd>RunCode<cr>", desc = "[r]un [c]ode (project if supported)", mode = "n" },
+    { "<leader>rf", "<cmd>RunFile<cr>", desc = "[r]un current [f]ile", mode = "n" },
+    { "<leader>rs", "<cmd>RunClose<cr>", desc = "[r]un [s]top runner", mode = "n" },
 
     -- S --
 
     -- s --
-    { "<leader>s", group = "search", mode = "n" },
+    { "<leader>s", group = "[s]earch", mode = "n" },
     {
       "<leader>ss",
       function()
         require("flash").jump()
       end,
-      desc = "Search",
+      desc = "[s]earch fla[s]h",
       mode = "n",
     },
     {
@@ -663,13 +663,13 @@ function M.entries()
       function()
         require("flash").treesitter()
       end,
-      desc = "Search treesitter",
+      desc = "[s]earch treesitter ([S])",
       mode = "n",
     },
     {
       "<leader>sy",
       "<cmd>YankyRingHistory<cr>",
-      desc = "Search yank history",
+      desc = "[s]earch [y]ank history",
       mode = { "n", "x" },
     },
     {
@@ -677,7 +677,7 @@ function M.entries()
       function()
         require("grug-far").open()
       end,
-      desc = "Search replace",
+      desc = "[s]earch & replace ([g]rug-far)",
       mode = "n",
     },
     {
@@ -685,7 +685,7 @@ function M.entries()
       function()
         require("grug-far").with_visual_selection()
       end,
-      desc = "Search replace selection",
+      desc = "[s]earch & replace selection ([g]rug-far)",
       mode = "x",
     },
     {
@@ -697,7 +697,7 @@ function M.entries()
           },
         }
       end,
-      desc = "Search replace file",
+      desc = "[s]earch & replace current [f]ile",
       mode = "n",
     },
     {
@@ -709,7 +709,7 @@ function M.entries()
           },
         }
       end,
-      desc = "Search replace selection in file",
+      desc = "[s]earch & replace selection in [f]ile",
       mode = "x",
     },
     {
@@ -719,41 +719,41 @@ function M.entries()
           visualSelectionUsage = "auto-detect",
         }
       end,
-      desc = "Search within range",
+      desc = "[s]earch [i]n range",
       mode = "x",
     },
-    { "<leader>sa", "<cmd>FzfLua astgrep<cr>", desc = "Search AST grep", mode = "n" },
-    { "<leader>sb", "<cmd>FzfLua blines<cr>", desc = "Search buffer", mode = "n" },
-    { "<leader>sc", "<cmd>FzfLua colorschemes<cr>", desc = "Search colorschemes", mode = "n" },
-    { "<leader>sC", "<cmd>FzfLua commands<cr>", desc = "Search commands", mode = "n" },
-    { "<leader>sh", "<cmd>FzfLua help_tags<cr>", desc = "Search help", mode = "n" },
-    { "<leader>sk", "<cmd>FzfLua keymaps<cr>", desc = "Search keymaps", mode = "n" },
-    { "<leader>sM", "<cmd>FzfLua man_pages<cr>", desc = "Search man pages", mode = "n" },
+    { "<leader>sa", "<cmd>FzfLua astgrep<cr>", desc = "[s]earch [a]st-grep", mode = "n" },
+    { "<leader>sb", "<cmd>FzfLua blines<cr>", desc = "[s]earch [b]uffer lines", mode = "n" },
+    { "<leader>sc", "<cmd>FzfLua colorschemes<cr>", desc = "[s]earch [c]olorschemes", mode = "n" },
+    { "<leader>sC", "<cmd>FzfLua commands<cr>", desc = "[s]earch [C]ommands", mode = "n" },
+    { "<leader>sh", "<cmd>FzfLua help_tags<cr>", desc = "[s]earch [h]elp tags", mode = "n" },
+    { "<leader>sk", "<cmd>FzfLua keymaps<cr>", desc = "[s]earch [k]eymaps", mode = "n" },
+    { "<leader>sM", "<cmd>FzfLua man_pages<cr>", desc = "[s]earch [M]an pages", mode = "n" },
     {
       "<leader>so",
       function()
         require("fzf-lua-frecency").frecency()
       end,
-      desc = "Search frecent files",
+      desc = "[s]earch frecent [o]pen files",
       mode = "n",
     },
-    { "<leader>sp", "<cmd>FzfLua builtin<cr>", desc = "Search pickers", mode = "n" },
-    { "<leader>sr", "<cmd>FzfLua oldfiles<cr>", desc = "Search recent files", mode = "n" },
-    { "<leader>sR", "<cmd>FzfLua registers<cr>", desc = "Search registers", mode = "n" },
+    { "<leader>sp", "<cmd>FzfLua builtin<cr>", desc = "[s]earch [p]ickers", mode = "n" },
+    { "<leader>sr", "<cmd>FzfLua oldfiles<cr>", desc = "[s]earch [r]ecent files", mode = "n" },
+    { "<leader>sR", "<cmd>FzfLua registers<cr>", desc = "[s]earch [R]egisters", mode = "n" },
 
     -- T --
-    { "<leader>T", group = "terminal", mode = "n" },
-    { "<leader>Tf", "<cmd>ToggleTerm direction=float<cr>", desc = "terminal Float", mode = "n" },
-    { "<leader>Th", "<cmd>ToggleTerm size=10 direction=horizontal<cr>", desc = "terminal Horizontal", mode = "n" },
-    { "<leader>Tv", "<cmd>ToggleTerm size=80 direction=vertical<cr>", desc = "terminal Vertical", mode = "n" },
+    { "<leader>T", group = "[T]erminal", mode = "n" },
+    { "<leader>Tf", "<cmd>ToggleTerm direction=float<cr>", desc = "[T]erminal [f]loat", mode = "n" },
+    { "<leader>Th", "<cmd>ToggleTerm size=10 direction=horizontal<cr>", desc = "[T]erminal [h]orizontal", mode = "n" },
+    { "<leader>Tv", "<cmd>ToggleTerm size=80 direction=vertical<cr>", desc = "[T]erminal [v]ertical", mode = "n" },
 
     -- t --
-    { "<leader>t", group = "table/toc/test", mode = "n" },
-    { "<leader>tm", "<cmd>TableModeToggle<cr>", desc = "table Mode toggle", mode = "n" },
-    { "<leader>tg", "<cmd>GenTocGFM<cr>", desc = "Generate toc", mode = "n" },
-    { "<leader>tr", "<cmd>RemoveToc<cr>", desc = "Remove toc", mode = "n" },
-    { "<leader>tu", "<cmd>UpdateToc<cr>", desc = "Update toc", mode = "n" },
-    { "<leader>tn", "<cmd>lua require('neotest').run.run()<cr>", desc = "run the Nearest test", mode = "n" },
+    { "<leader>t", group = "[t]able / toc / test", mode = "n" },
+    { "<leader>tm", "<cmd>TableModeToggle<cr>", desc = "[t]able [m]ode toggle", mode = "n" },
+    { "<leader>tg", "<cmd>GenTocGFM<cr>", desc = "[t]oc [g]enerate", mode = "n" },
+    { "<leader>tr", "<cmd>RemoveToc<cr>", desc = "[t]oc [r]emove", mode = "n" },
+    { "<leader>tu", "<cmd>UpdateToc<cr>", desc = "[t]oc [u]pdate", mode = "n" },
+    { "<leader>tn", "<cmd>lua require('neotest').run.run()<cr>", desc = "[t]est [n]earest", mode = "n" },
     {
       "<leader>td",
       function()
@@ -763,45 +763,45 @@ function M.entries()
         end
         require("neotest").run.run { strategy = "dap" }
       end,
-      desc = "debug the Nearest Rust test",
+      desc = "[t]est [d]ebug nearest Rust test",
       mode = "n",
     },
-    { "<leader>tl", "<cmd>lua require('neotest').run.run_last()<cr>", desc = "re-run the Last", mode = "n" },
+    { "<leader>tl", "<cmd>lua require('neotest').run.run_last()<cr>", desc = "[t]est run [l]ast", mode = "n" },
     {
       "<leader>tc",
       "<cmd>lua require('neotest').run.run(vim.fn.expand('%'))<cr>",
-      desc = "run the Current file",
+      desc = "[t]est [c]urrent file",
       mode = "n",
     },
-    { "<leader>ts", "<cmd>lua require('neotest').summary.toggle()<cr>", desc = "toggle test Summary", mode = "n" },
+    { "<leader>ts", "<cmd>lua require('neotest').summary.toggle()<cr>", desc = "[t]est [s]ummary toggle", mode = "n" },
     {
       "<leader>to",
       "<cmd>lua require('neotest').output.open({ enter = false })<cr>",
-      desc = "open the Output of a test result",
+      desc = "[t]est [o]utput open",
       mode = "n",
     },
     {
       "<leader>tp",
       "<cmd>lua require('neotest').output_panel.toggle()<cr>",
-      desc = "toggle the out Panel",
+      desc = "[t]est output [p]anel toggle",
       mode = "n",
     },
     {
       "<leader>tw",
       "<cmd>lua require('neotest').watch.toggle(vim.fn.expand('%'))<cr>",
-      desc = "toggle Watching the current file",
+      desc = "[t]est [w]atch current file",
       mode = "n",
     },
     {
       "<leader>tj",
       "<cmd>lua require('neotest').jump.next({ status = 'failed' })<cr>",
-      desc = "jump to next failed test",
+      desc = "[t]est next failed ([j])",
       mode = "n",
     },
     {
       "<leader>tk",
       "<cmd>lua require('neotest').jump.prev({ status = 'failed' })<cr>",
-      desc = "jump to previous failed test",
+      desc = "[t]est prev failed ([k])",
       mode = "n",
     },
 
@@ -810,42 +810,47 @@ function M.entries()
     -- u --
 
     -- V --
-    { "<leader>v", group = "visits", mode = "n" },
-    { "<leader>vv", "<cmd>lua require('mini.visits').select_path()<cr>", desc = "select path", mode = "n" },
-    { "<leader>vl", "<cmd>lua require('mini.visits').select_label()<cr>", desc = "select label", mode = "n" },
-    { "<leader>vj", "<cmd>lua require('mini.visits').iterate_paths('forward')<cr>", desc = "next path", mode = "n" },
+
+    -- v --
+    { "<leader>v", group = "[v]isits", mode = "n" },
+    { "<leader>vv", "<cmd>lua require('mini.visits').select_path()<cr>", desc = "[v]isit [v]iew paths", mode = "n" },
+    { "<leader>vl", "<cmd>lua require('mini.visits').select_label()<cr>", desc = "[v]isit [l]abels", mode = "n" },
+    {
+      "<leader>vj",
+      "<cmd>lua require('mini.visits').iterate_paths('forward')<cr>",
+      desc = "[v]isit next path ([j])",
+      mode = "n",
+    },
     {
       "<leader>vk",
       "<cmd>lua require('mini.visits').iterate_paths('backward')<cr>",
-      desc = "previous path",
+      desc = "[v]isit prev path ([k])",
       mode = "n",
     },
-
-    -- v --
 
     -- W --
 
     -- w --
-    { "<leader>w", group = "workspace", mode = "n" },
-    { "<leader>wl", "<cmd>AutoSession search<cr>", desc = "session picker", mode = "n" },
-    { "<leader>ws", "<cmd>AutoSession save<cr>", desc = "session Save", mode = "n" },
-    { "<leader>wd", "<cmd>AutoSession deletePicker<cr>", desc = "Delete a selected session", mode = "n" },
-    { "<leader>wt", "<cmd>AutoSession toggle<cr>", desc = "session Toggle", mode = "n" },
+    { "<leader>w", group = "[w]orkspace", mode = "n" },
+    { "<leader>wl", "<cmd>AutoSession search<cr>", desc = "[w]orkspace [l]oad session", mode = "n" },
+    { "<leader>ws", "<cmd>AutoSession save<cr>", desc = "[w]orkspace [s]ave session", mode = "n" },
+    { "<leader>wd", "<cmd>AutoSession deletePicker<cr>", desc = "[w]orkspace [d]elete session", mode = "n" },
+    { "<leader>wt", "<cmd>AutoSession toggle<cr>", desc = "[w]orkspace [t]oggle autosave", mode = "n" },
 
     -- X --
 
     -- x --
-    { "<leader>x", group = "effects", mode = "n" },
-    { "<leader>xg", "<cmd>CellularAutomaton game_of_life<cr>", desc = "game of life", mode = "n" },
-    { "<leader>xr", "<cmd>CellularAutomaton make_it_rain<cr>", desc = "make it rain", mode = "n" },
+    { "<leader>x", group = "e[x]tra effects", mode = "n" },
+    { "<leader>xg", "<cmd>CellularAutomaton game_of_life<cr>", desc = "e[x]tra [g]ame of life", mode = "n" },
+    { "<leader>xr", "<cmd>CellularAutomaton make_it_rain<cr>", desc = "e[x]tra [r]ain", mode = "n" },
 
     -- Y --
 
     -- y --
-    { "<leader>y", group = "yazi", mode = "n" },
-    { "<leader>yc", "<cmd>Yazi cwd<cr>", desc = "yazi with Cwd", mode = "n" },
-    { "<leader>yy", "<cmd>Yazi<cr>", desc = "open Yazi at the current file", mode = "n" },
-    { "<leader>yt", "<cmd>Yazi toggle<cr>", desc = "Toggle the last yazi session", mode = "n" },
+    { "<leader>y", group = "[y]azi", mode = "n" },
+    { "<leader>yc", "<cmd>Yazi cwd<cr>", desc = "[y]azi [c]wd", mode = "n" },
+    { "<leader>yy", "<cmd>Yazi<cr>", desc = "[y]azi current file ([y])", mode = "n" },
+    { "<leader>yt", "<cmd>Yazi toggle<cr>", desc = "[y]azi [t]oggle last session", mode = "n" },
 
     -- Z --
 

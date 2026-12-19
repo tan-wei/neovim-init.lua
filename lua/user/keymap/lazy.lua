@@ -488,7 +488,7 @@ return {
           rhs = function()
             require("sibling-swap").swap_with_left()
           end,
-          desc = "Swap sibling left",
+          desc = "swap sibling left ([[]",
         },
         {
           mode = "n",
@@ -496,7 +496,7 @@ return {
           rhs = function()
             require("sibling-swap").swap_with_right()
           end,
-          desc = "Swap sibling right",
+          desc = "swap sibling right ([]]",
         },
       },
     },
