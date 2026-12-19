@@ -202,6 +202,23 @@ function M.entries()
       mode = "n",
     },
     { "<leader>bc", "<cmd>BdeleteOrClose<cr>", desc = "[b]uffer [c]lose", mode = "n" },
+    {
+      "<leader>bC",
+      function()
+        require("snacks").bufdelete.delete { force = true }
+      end,
+      desc = "[b]uffer [C]lose force",
+      mode = "n",
+    },
+    {
+      "<leader>ba",
+      function()
+        require("snacks").bufdelete.all()
+      end,
+      desc = "[b]uffer close [a]ll",
+      mode = "n",
+    },
+    { "<leader>bo", "<cmd>BufferLineCloseOthers<cr>", desc = "[b]uffer close [o]thers", mode = "n" },
     -- Transition: also mapped to yoi / [oi / ]oi; can be removed once familiar
     {
       "<leader>bI",
@@ -214,6 +231,8 @@ function M.entries()
     { "<leader>bf", "<cmd>FzfLua buffers<cr>", desc = "[b]uffer [f]ind", mode = "n" },
     { "<leader>bh", "<cmd>BufferLineCloseLeft<cr>", desc = "[b]uffer close left ([h])", mode = "n" },
     { "<leader>bl", "<cmd>BufferLineCloseRight<cr>", desc = "[b]uffer close right ([l])", mode = "n" },
+    { "<leader>bH", "<cmd>BufferLineMovePrev<cr>", desc = "[b]uffer move left ([H])", mode = "n" },
+    { "<leader>bL", "<cmd>BufferLineMoveNext<cr>", desc = "[b]uffer move right ([L])", mode = "n" },
     -- Transition: also mapped to <leader><leader>b; can be removed once familiar
     {
       "<leader>bm",

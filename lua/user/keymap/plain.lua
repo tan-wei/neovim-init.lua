@@ -175,8 +175,27 @@ local function marks_maps()
   return maps
 end
 
+local function bufferline_goto_maps()
+  local maps = {}
+  for i = 1, 9 do
+    maps[#maps + 1] = {
+      mode = "n",
+      lhs = "<M-" .. i .. ">",
+      rhs = "<cmd>BufferLineGoToBuffer " .. i .. "<cr>",
+      desc = "Buffer: go to slot " .. i,
+      opts = default_opts,
+    }
+  end
+  return maps
+end
+
 ---@type UserKeymapGroup[]
 return {
+  {
+    plugin = "bufferline.nvim",
+    family = "plain",
+    maps = bufferline_goto_maps(),
+  },
   {
     plugin = "core",
     family = "plain",

@@ -282,6 +282,7 @@ Scope notes:
 | `n` | `<C-n>`, `<C-p>` | Yank history next / previous | Yes | Replaces normal-mode slots with Yanky ring navigation |
 | `i`, `s` | `<C-n>`, `<C-p>` | LuaSnip next / previous choice | Yes | Replaces insert/select completion-style navigation |
 | `i` | `<C-g>s`, `<C-g>S` | nvim-surround insert pair / insert pair on new lines | No | Repo-owned explicit `<Plug>` mappings for nvim-surround |
+| `n` | `<M-1>`, `<M-2>`, `<M-3>`, `<M-4>`, `<M-5>`, `<M-6>`, `<M-7>`, `<M-8>`, `<M-9>` | Go to BufferLine ordinal slot 1–9 | No | Repo-owned `bufferline.nvim` direct jumps |
 | `n`, `v`, `x` | `<M-j>`, `<M-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
 | `n`, `v` | `<M-h>`, `<M-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
 | `n` | `<M-H>`, `<M-L>` | Move word left / right | No | Repo-owned move.nvim mappings (moved out of `<leader>w`) |
@@ -386,7 +387,7 @@ Scope notes:
 | `<leader>[`, `<leader>]` | `[`, `]` | Swap syntax sibling left / right | No | sibling-swap.nvim; repeatable with `.` |
 | `<leader>A` | `A` | Alpha dashboard | No | Standalone action |
 | `<leader>n` | `na` | `NodeAction` | No | Tree-sitter node actions |
-| `<leader>b` | `bb`, `bn`, `bi`, `bI`, `bc`, `bp`, `bP`, `bf`, `bh`, `bl`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, close, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
+| `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, close (current/force/others/all/left/right), move left/right, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
 | `<leader>C` | `Cs`, `Ci`, `CI`, `Ca`, `CS`, `Ct`, `Cm`, `CD`, `Cf`, `Cc`, `C3`, `C5` | clangd / C++ helper actions | No | C++ namespace |
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
 | `<leader>D` | `Dp`, `DP`, `DR`, `Dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace |
