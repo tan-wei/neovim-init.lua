@@ -272,7 +272,8 @@ Scope notes:
 | Mode | Key | Current meaning | Overrides builtin | Replaced meaning / notes |
 | --- | --- | --- | --- | --- |
 | `n` | `<C-Up>`, `<C-Down>`, `<C-Left>`, `<C-Right>` | Resize splits | No | Repo-owned resize shortcuts |
-| `n` | `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Treewalker structural navigation | No | Uses nonstandard control slots for syntax-aware movement |
+| `n` | `<C-h>`, `<C-j>`, `<C-l>` | Treewalker structural navigation (left / down / right) | Yes | Replaces core `<C-h>` / `<C-j>` / `<C-l>` with syntax-aware movement |
+| `n` | `<C-k>` | Treewalker structural navigation (up) | No | Reviewed normal-mode Ctrl-letter slot |
 | `n`, `i`, `t` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm |
 | `t` | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Exit terminal mode / move between windows | Yes | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
 | `n` | `<C-w>z`, `<C-w>_`, `<C-w>\|`, `<C-w>=` | windows.nvim maximize / equalize helpers | Yes | Replaces core window commands with plugin implementations |
@@ -303,8 +304,8 @@ Scope notes:
 | --- | --- | --- | --- | --- |
 | `n` | `gD` | LSP declaration | Yes | Replaces core declaration jump with LSP declaration |
 | `n` | `gd` | LSP definition | Yes | Replaces core local-definition jump with LSP definition |
-| `n` | `gI` | LSP implementation | No | Repo-owned LSP slot |
-| `n` | `gr` | LSP references | No | Repo-owned LSP slot |
+| `n` | `gI` | LSP implementation | Yes | Replaces core `gI` (insert text in column 1) |
+| `n` | `gr` | LSP references | Yes | Replaces core `gr` (virtual replace with char) and deletes Neovim `gr*` defaults |
 | `n` | `gl` | Diagnostic float | No | Repo-owned diagnostics slot |
 | `n`, `x` | `ga` | EasyAlign | Yes | Replaces core character info display |
 | `n`, `x` | `gx` | `Browse` open under cursor | Yes | Replaces builtin open-under-cursor behavior with gx.nvim's `:Browse` |

@@ -179,6 +179,8 @@ end
 local function documented_ids()
   local lines = vim.fn.readfile(ROOT .. "/README.md")
   local documented = {}
+  local builtin_overrides = require("user.keymap.builtin").all()
+  local builtin_drifts = {}
   local index = 1
 
   local function record(mode, lhs)
@@ -211,9 +213,21 @@ local function documented_ids()
         end
 
         if header_key == "mode|key|current meaning|overrides builtin|replaced meaning / notes" then
+          local overrides_col = strip_ticks(row[4]):lower()
           for _, mode in ipairs(normalize_modes(row[1])) do
             for _, lhs in ipairs(split_csv(row[2])) do
               record(mode, lhs)
+              if overrides_col == "no" then
+                local bkey = require("user.keymap.builtin").key(mode, lhs)
+                if builtin_overrides[bkey] then
+                  builtin_drifts[#builtin_drifts + 1] = string.format(
+                    "%s %s (README says Overrides builtin=No, but builtin.lua lists %q)",
+                    mode,
+                    printable_lhs(lhs),
+                    builtin_overrides[bkey]
+                  )
+                end
+              end
             end
           end
         elseif header_key == "prefix|leaf keys|current meaning|overrides builtin|notes" then
@@ -231,7 +245,7 @@ local function documented_ids()
     end
   end
 
-  return documented
+  return documented, builtin_drifts
 end
 
 local function actual_entries()
@@ -279,7 +293,7 @@ local function actual_entries()
   return items
 end
 
-local documented = documented_ids()
+local documented, builtin_drifts = documented_ids()
 local actual = actual_entries()
 local missing = {}
 local seen = {}
@@ -292,18 +306,27 @@ for _, entry in ipairs(actual) do
 end
 
 print(string.format("Configured central keymaps checked: %d", #actual))
-if #missing == 0 then
+if #missing == 0 and #builtin_drifts == 0 then
   print "README keymap tables cover all central registry and which-key mappings."
   return
 end
 
-print(string.format("Undocumented configured keymaps: %d", #missing))
-for _, entry in ipairs(missing) do
-  local plugin = entry.plugin and (" [" .. entry.plugin .. "]") or ""
-  print(string.format("- %s %s (%s)%s", entry.mode, entry.lhs, entry.source, plugin))
+if #missing > 0 then
+  print(string.format("Undocumented configured keymaps: %d", #missing))
+  for _, entry in ipairs(missing) do
+    local plugin = entry.plugin and (" [" .. entry.plugin .. "]") or ""
+    print(string.format("- %s %s (%s)%s", entry.mode, entry.lhs, entry.source, plugin))
+  end
+end
+
+if #builtin_drifts > 0 then
+  print(string.format("README Overrides builtin drift: %d", #builtin_drifts))
+  for _, drift in ipairs(builtin_drifts) do
+    print("- " .. drift)
+  end
 end
 
 if FAIL_ON_MISSING then
-  vim.api.nvim_echo({ { "README keymap tables are missing configured mappings", "ErrorMsg" } }, true, {})
+  vim.api.nvim_echo({ { "README keymap tables are out of sync with configured mappings", "ErrorMsg" } }, true, {})
   vim.cmd "cquit 1"
 end
