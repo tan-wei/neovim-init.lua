@@ -281,7 +281,7 @@ Scope notes:
 | `i` | `<C-g>s`, `<C-g>S` | nvim-surround insert pair / insert pair on new lines | No | Repo-owned explicit `<Plug>` mappings for nvim-surround |
 | `n`, `v`, `x` | `<A-j>`, `<A-k>` | Move line / block up or down | No | Repo-owned move.nvim mappings |
 | `n`, `v` | `<A-h>`, `<A-l>` | Move character / block left or right | No | Repo-owned move.nvim mappings |
-| `n`, `o`, `x` | `<A-w>`, `<A-e>`, `<A-b>` | Spider subword motions | No | Repo-owned alternative word motions |
+| `n`, `o`, `x` | `<M-w>`, `<M-e>`, `<M-b>` | Spider subword motions | No | Repo-owned alternative word motions |
 | `n`, `x` | `<A-q>` | Toggle multicursor | No | Repo-owned multicursor entrypoint |
 | `i` | `<A-e>` | nvim-autopairs fast-wrap | No | Repo-owned insert helper |
 | `n`, `x` | `<Up>`, `<Down>` | Add cursor above / below | Yes | Replaces plain cursor movement with multicursor actions |

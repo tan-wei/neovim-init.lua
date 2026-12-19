@@ -110,6 +110,32 @@ return {
       },
     },
   },
+  ["nvim-spider"] = {
+    {
+      plugin = "nvim-spider",
+      family = "plain",
+      maps = {
+        {
+          mode = { "n", "o", "x" },
+          lhs = "<M-w>",
+          rhs = "<cmd>lua require('spider').motion('w')<CR>",
+          desc = "Spider motion: w",
+        },
+        {
+          mode = { "n", "o", "x" },
+          lhs = "<M-e>",
+          rhs = "<cmd>lua require('spider').motion('e')<CR>",
+          desc = "Spider motion: e",
+        },
+        {
+          mode = { "n", "o", "x" },
+          lhs = "<M-b>",
+          rhs = "<cmd>lua require('spider').motion('b')<CR>",
+          desc = "Spider motion: b",
+        },
+      },
+    },
+  },
   ["nvim-ufo"] = {
     {
       plugin = "nvim-ufo",
