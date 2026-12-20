@@ -2,8 +2,6 @@
 local M = {
   "ph1losof/ecolog2.nvim",
   main = "ecolog",
-  event = { "BufReadPre", "BufNewFile" },
-  cmd = { "Ecolog" },
   build = function()
     if vim.fn.executable "ecolog-lsp" == 1 or vim.fn.executable "cargo" ~= 1 then
       return
@@ -15,14 +13,18 @@ local M = {
       error("cargo install ecolog-lsp failed: " .. (details ~= "" and details or ("exit code " .. result.code)))
     end
   end,
-  opts = {},
-  config = function(_, opts)
-    if vim.fn.executable "ecolog-lsp" ~= 1 then
-      return
-    end
-
-    require("ecolog").setup(opts)
-  end,
+  event = { "BufReadPre", "BufNewFile" },
+  cmd = "Ecolog",
 }
+
+M.opts = {}
+
+M.config = function(_, opts)
+  if vim.fn.executable "ecolog-lsp" ~= 1 then
+    return
+  end
+
+  require("ecolog").setup(opts)
+end
 
 return M
