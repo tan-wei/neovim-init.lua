@@ -6,6 +6,7 @@ local M = {
     "nvim-tree/nvim-web-devicons",
     "meuter/lualine-so-fancy.nvim",
     "abccsss/nvim-gitstatus",
+    "arkav/lualine-lsp-progress",
     "bwpge/lualine-pretty-path",
   },
   event = "VeryLazy",
