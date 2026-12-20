@@ -1,8 +1,0 @@
-#pragma once
-
-#ifndef %HEADER_GUARD_FROM_PREFIX_AND_PATH%
-#define %HEADER_GUARD_FROM_PREFIX_AND_PATH%
-
-%HERE%
-
-#endif /* !%HEADER_GUARD_FROM_PREFIX_AND_PATH% */
