@@ -37,6 +37,7 @@ M.opts = {
       "c",
       "cpp",
       "cs",
+      "dotenv",
       "elixir",
       "go",
       "java",
@@ -61,6 +62,15 @@ M.opts = {
         remote = false,
       },
     },
+    init_options = {
+      sources = {
+        defaults = {
+          shell = false,
+          file = true,
+          remote = false,
+        },
+      },
+    },
   },
   picker = {
     backend = "fzf",
@@ -80,6 +90,15 @@ M.opts = {
 
 M.config = function(_, opts)
   if vim.fn.executable "ecolog-lsp" ~= 1 then
+    if #vim.api.nvim_list_uis() > 0 then
+      vim.defer_fn(function()
+        vim.notify(
+          "ecolog-lsp not found in PATH. Run :Lazy build ecolog2.nvim or `cargo install ecolog-lsp`.",
+          vim.log.levels.WARN,
+          { title = "ecolog2.nvim" }
+        )
+      end, 500)
+    end
     return
   end
 
