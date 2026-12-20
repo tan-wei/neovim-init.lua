@@ -70,26 +70,53 @@ local function shorten_cmake_overseer_task_name(task)
   task.name = "CMake Task"
 end
 
-local function get_session_cache_dir()
+local function get_session_dirs()
+  local dirs = {
+    vim.fn.stdpath "data" .. "/cmake_tools_nvim/",
+  }
+
   if require("util.os").is_windows() then
-    return vim.fn.expand "~" .. "/AppData/Local/cmake_tools_nvim/"
+    table.insert(dirs, vim.fn.expand "~" .. "/AppData/Local/cmake_tools_nvim/")
+  else
+    table.insert(dirs, vim.fn.expand "~" .. "/.cache/cmake_tools_nvim/")
   end
 
-  return vim.fn.expand "~" .. "/.cache/cmake_tools_nvim/"
+  return dirs
 end
 
-local function get_session_path(cwd)
+local function get_session_paths(cwd)
   local clean_path = cwd:gsub("/", "")
   clean_path = clean_path:gsub("\\", "")
   clean_path = clean_path:gsub(":", "")
-  return get_session_cache_dir() .. clean_path .. ".lua"
+
+  local paths = {}
+  for _, dir in ipairs(get_session_dirs()) do
+    table.insert(paths, dir .. clean_path .. ".lua")
+  end
+  return paths
+end
+
+local function read_file_bytes(path)
+  local stat = vim.uv.fs_stat(path)
+  if not stat or stat.type ~= "file" then
+    return nil
+  end
+
+  local fd = vim.uv.fs_open(path, "r", 438)
+  if not fd then
+    return nil
+  end
+
+  local data = stat.size > 0 and vim.uv.fs_read(fd, stat.size, 0) or ""
+  vim.uv.fs_close(fd)
+  return type(data) == "string" and data or nil
 end
 
 M.opts = {
   cmake_build_directory = "build/${kit}/${kitGenerator}/${variant:buildType}",
   cmake_build_options = build_options(),
   cmake_compile_commands_options = {
-    action = "soft_link",
+    action = require("util.os").is_windows() and "copy" or "soft_link",
     target = function()
       return require("util.cmake_project").get_active_root() or vim.uv.cwd()
     end,
@@ -221,7 +248,7 @@ M.config = function(_, opts)
   end
 
   local function get_cmake_config()
-    return get_upvalue(cmake_tools.select_kit, "config")
+    return get_upvalue(cmake_tools.select_cwd, "config")
   end
 
   local function filter_completion(items, arglead)
@@ -533,6 +560,183 @@ M.config = function(_, opts)
   kit_scanner.setup(scanner_opts)
   cmake_project.setup(project_discovery_opts)
 
+  local is_windows = require("util.os").is_windows()
+  local Result = require "cmake-tools.result"
+  local Types = require "cmake-tools.types"
+  local orig_compile_commands_from_soft_link = cmake_tools.compile_commands_from_soft_link
+
+  local function resolve_compile_commands_paths()
+    local active_config = get_cmake_config()
+    if not active_config or not active_config:has_build_directory() then
+      return nil, nil
+    end
+
+    local build_dir = active_config:build_directory_path()
+    if not build_dir or build_dir == "" then
+      return nil, nil
+    end
+
+    local target = opts.cmake_compile_commands_options and opts.cmake_compile_commands_options.target
+    if type(target) == "function" then
+      target = target()
+    end
+    target = target or get_project_root()
+    if not target or target == "" then
+      return nil, nil
+    end
+
+    return vim.fs.joinpath(build_dir, "compile_commands.json"), vim.fs.joinpath(target, "compile_commands.json")
+  end
+
+  local function sync_windows_compile_commands()
+    if not is_windows then
+      return false
+    end
+
+    local source, destination = resolve_compile_commands_paths()
+    if not source or not destination then
+      return false
+    end
+
+    if vim.fs.normalize(source) == vim.fs.normalize(destination) then
+      return false
+    end
+
+    local src_stat = vim.uv.fs_stat(source)
+    if not src_stat or src_stat.type ~= "file" then
+      return false
+    end
+
+    local dst_stat = vim.uv.fs_stat(destination)
+    if dst_stat and dst_stat.type == "file" and dst_stat.size == src_stat.size then
+      local src_bytes = read_file_bytes(source)
+      local dst_bytes = read_file_bytes(destination)
+      if src_bytes ~= nil and src_bytes == dst_bytes then
+        return false
+      end
+    end
+
+    vim.fn.mkdir(vim.fs.dirname(destination), "p")
+    local ok = vim.uv.fs_copyfile(source, destination)
+    return ok == true
+  end
+
+  local function install_cmake_hooks()
+    -- Upstream utils.softlink() does not remove an existing symlink pointing to
+    -- a previous build directory before creating the new link (causing EEXIST
+    -- when switching kits or build types). Unlink stale symlinks first on Unix.
+    if not is_windows then
+      cmake_tools.compile_commands_from_soft_link = function()
+        local source, destination = resolve_compile_commands_paths()
+        if source and destination and vim.uv.fs_stat(source) ~= nil then
+          local stat = vim.uv.fs_lstat(destination)
+          if stat and stat.type == "link" and vim.uv.fs_readlink(destination) ~= source then
+            pcall(vim.uv.fs_unlink, destination)
+          end
+        end
+
+        return orig_compile_commands_from_soft_link()
+      end
+    end
+
+    -- Wrap select_kit so automatic kit prompts during :CMakeGenerate / :CMakeBuild
+    -- / :CMakeRun / :CMakeDebug auto-scan when the global kits file is still
+    -- empty ([]), and never pass an empty list to vim.ui.select (which causes
+    -- snacks.picker to fail with "No results found for `select`").
+    cmake_tools.select_kit = function(callback)
+      callback = type(callback) == "function" and callback
+        or function(result)
+          if result and result:is_ok() then
+            generate_with_quickfix({ bang = false, fargs = {} }, on_cmake_done)
+          end
+        end
+
+      local cmake_utils = require "cmake-tools.utils"
+      local active_config = get_cmake_config()
+      if active_config and cmake_utils.has_active_job(active_config.runner, active_config.executor) then
+        callback(Result:new_error(Types.ANOTHER_JOB_RUNNING, "Another CMake job already running"))
+        return
+      end
+
+      local cwd = (active_config and active_config.cwd) or get_project_root()
+      local config_check = cmake_utils.get_cmake_configuration(cwd)
+      if not config_check:is_ok() then
+        callback(config_check)
+        vim.notify(config_check.message, vim.log.levels.ERROR)
+        return
+      end
+
+      local function prompt_kits(kits)
+        if not kits or #kits == 0 then
+          vim.notify("No CMake kits found. Install gcc/clang or add a local CMakeKits.json first.", vim.log.levels.WARN)
+          callback(Result:new_error(Types.CANNOT_FIND_CMAKE_KITS, "Cannot find CMakeKits"))
+          return
+        end
+
+        table.sort(kits, function(left, right)
+          if active_config and left.name == active_config.kit then
+            return true
+          end
+          if active_config and right.name == active_config.kit then
+            return false
+          end
+          return (left.name or "") < (right.name or "")
+        end)
+
+        vim.ui.select(
+          kits,
+          {
+            prompt = "Select CMake kit",
+            format_item = function(item)
+              return kit_scanner.format_selection_item(item, { verbose = false })
+            end,
+          },
+          vim.schedule_wrap(function(choice)
+            if not choice then
+              callback(Result:new_error(Types.NOT_SELECT_KIT, "No kit selected: cancelled"))
+              return
+            end
+
+            if active_config and active_config.kit ~= choice.name then
+              active_config.kit = choice.name
+            end
+            callback(Result:new(Types.SUCCESS, nil, nil))
+          end)
+        )
+      end
+
+      local kits = kit_scanner.read_effective_kits(cwd)
+      if #kits == 0 and not kit_scanner.has_project_local_kits(cwd) then
+        run_scan({}, function(scan_result)
+          prompt_kits(scan_result and scan_result.kits or {})
+        end)
+        return
+      end
+
+      prompt_kits(kits)
+    end
+  end
+
+  install_cmake_hooks()
+
+  if is_windows then
+    vim.api.nvim_create_autocmd("FocusGained", {
+      group = discovery_group,
+      desc = "Sync root compile_commands.json with active CMake build dir on Windows",
+      callback = function()
+        sync_windows_compile_commands()
+      end,
+    })
+    vim.api.nvim_create_autocmd("User", {
+      group = discovery_group,
+      pattern = "CMakeToolsEnterProject",
+      desc = "Sync root compile_commands.json when switching CMake project on Windows",
+      callback = function()
+        sync_windows_compile_commands()
+      end,
+    })
+  end
+
   -- Existing databases are handled by util.compile_commands' watcher. Restart
   -- here only when CMake has created (or switched to) a database that was not
   -- watchable before. Inspect all matching clangd/ccls clients across buffers
@@ -540,6 +744,7 @@ M.config = function(_, opts)
   on_cmake_done = function(result)
     if result:is_ok() then
       vim.schedule(function()
+        sync_windows_compile_commands()
         local active_root = cmake_project.get_active_root()
         local normalized_active = active_root and vim.fs.normalize(active_root) or nil
         local clients = {}
@@ -797,20 +1002,24 @@ M.config = function(_, opts)
       return
     end
 
-    local session_path = get_session_path(cwd)
-    local existed = vim.uv.fs_stat(session_path) ~= nil
-
-    if existed and vim.fn.delete(session_path) ~= 0 then
-      vim.notify("Failed to remove cmake-tools session: " .. session_path, vim.log.levels.ERROR)
-      return
+    local removed_any = false
+    for _, session_path in ipairs(get_session_paths(cwd)) do
+      if vim.uv.fs_stat(session_path) ~= nil then
+        if vim.fn.delete(session_path) ~= 0 then
+          vim.notify("Failed to remove cmake-tools session: " .. session_path, vim.log.levels.ERROR)
+          return
+        end
+        removed_any = true
+      end
     end
 
     cmake_tools.setup(vim.deepcopy(cmake_opts))
+    install_cmake_hooks()
     if cwd ~= vim.uv.cwd() then
       cmake_project.select_root(cwd)
     end
 
-    if existed then
+    if removed_any then
       vim.notify("Cleared cmake-tools session for " .. cwd)
     else
       vim.notify("Reset cmake-tools state for " .. cwd .. " (no persisted session file found)")
