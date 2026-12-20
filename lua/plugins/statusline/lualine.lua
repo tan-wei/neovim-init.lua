@@ -21,7 +21,8 @@ M.config = function()
   jj_status.setup()
 
   local wider_than = function(width)
-    return vim.fn.winwidth(0) > width
+    local available = vim.o.laststatus == 3 and vim.o.columns or vim.fn.winwidth(0)
+    return available > width
   end
 
   local hide_in_width = function()
@@ -352,8 +353,15 @@ M.config = function()
         return ""
       end
 
-      local max_len = wider_than(140) and 28 or wider_than(100) and 18 or 12
-      return "󱂬 " .. truncate(session_name, max_len)
+      if not wider_than(105) then
+        return "󱂬"
+      end
+
+      if wider_than(160) then
+        return "󱂬 " .. session_name
+      end
+
+      return "󱂬 " .. truncate(session_name, 18)
     end,
   }
 
@@ -505,12 +513,15 @@ M.config = function()
     function()
       local scheme = vim.g.colors_name or "none"
 
-      if not wider_than(95) then
+      if not wider_than(105) then
         return ""
       end
 
-      local max_len = wider_than(140) and 16 or 10
-      return " " .. truncate(scheme, max_len)
+      if wider_than(155) then
+        return " " .. scheme
+      end
+
+      return " " .. truncate(scheme, 14)
     end,
     on_click = function(_, mouse_button)
       if mouse_button ~= "l" then
@@ -586,8 +597,11 @@ M.config = function()
         return ""
       end
 
-      local max_len = wider_than(150) and 24 or 18
-      return " " .. truncate_left(label, max_len)
+      if wider_than(160) then
+        return " " .. label
+      end
+
+      return " " .. truncate_left(label, 18)
     end,
     cond = function()
       return vim.g.project_config_local_active == true
@@ -637,8 +651,11 @@ M.config = function()
         return "󰌾"
       end
 
-      local max_len = wider_than(150) and 18 or 12
-      return "󰌾 " .. truncate(active_file, max_len)
+      if wider_than(160) then
+        return "󰌾 " .. active_file
+      end
+
+      return "󰌾 " .. truncate(active_file, 14)
     end,
     cond = function()
       return get_ecolog_env_file() ~= nil
