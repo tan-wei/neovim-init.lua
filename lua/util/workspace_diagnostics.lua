@@ -6,9 +6,13 @@ local M = {}
 local MAX_FILES = 250
 local DEFAULT_MAX_SIZE = 1.5 * 1024 * 1024
 local BATCH_SIZE = 10
+local CLANGD_CONCURRENCY = 2
+local CLANGD_FILE_TIMEOUT_MS = 15000
+local CLANGD_SUPPRESS_CLEAR_TIMEOUT_MS = 5000
 local uri_from_fname = (vim.uri and vim.uri.from_fname) or vim.uri_from_fname
 
 local loaded_clients = {}
+local active_scans = {}
 
 -- ccls diagnostics are intentionally silenced in lua/user/lsp/settings/ccls.lua
 -- (clangd provides C/C++ diagnostics), so pre-opening files for ccls only wastes I/O.
@@ -53,6 +57,31 @@ local skip_path_fragments = {
   "/.deps/",
 }
 
+local function stop_client_scan(client_id)
+  local scan = active_scans[client_id]
+  if not scan then
+    return
+  end
+
+  active_scans[client_id] = nil
+  for _, entry in pairs(scan.in_flight) do
+    if entry.timer and not entry.timer:is_closing() then
+      entry.timer:stop()
+      entry.timer:close()
+    end
+  end
+  for _, entry in pairs(scan.suppress_empty_clear) do
+    if entry.timer and not entry.timer:is_closing() then
+      entry.timer:stop()
+      entry.timer:close()
+    end
+  end
+
+  if scan.client and not scan.client:is_stopped() and scan.handler_installed then
+    scan.client.handlers["textDocument/publishDiagnostics"] = scan.prev_handler
+  end
+end
+
 local cleanup_group = vim.api.nvim_create_augroup("user-workspace-diagnostics", { clear = true })
 vim.api.nvim_create_autocmd("LspDetach", {
   group = cleanup_group,
@@ -64,12 +93,14 @@ vim.api.nvim_create_autocmd("LspDetach", {
 
     local client = vim.lsp.get_client_by_id(client_id)
     if not client or client:is_stopped() then
+      stop_client_scan(client_id)
       loaded_clients[client_id] = nil
       return
     end
 
     local buffers = vim.lsp.get_buffers_by_client_id(client_id)
     if #buffers == 0 or (#buffers == 1 and buffers[1] == args.buf) then
+      stop_client_scan(client_id)
       loaded_clients[client_id] = nil
     end
   end,
@@ -262,7 +293,205 @@ local function collect_target_files(root, git_root, rel_paths, target_filetypes,
   return collect_candidates_from_paths(root, fullpaths, target_filetypes, attached_paths, max_size, skip_headers)
 end
 
+local function is_real_loaded_buffer(path)
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) then
+      local name = normalize_path(vim.api.nvim_buf_get_name(bufnr))
+      if name == path then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Stream clangd candidates through a small concurrency window and immediately
+-- didClose each synthetic file after its diagnostics arrive so clangd never
+-- accumulates dozens of open disk PCH / preamble FDs or hundreds of MB of PCHs.
+-- For files that reported diagnostics, suppress the single empty publishDiagnostics
+-- clangd emits in response to didClose so Trouble / nvim-tree keep the results
+-- until the user actually opens the file.
+local function scan_clangd_candidates(client, candidates)
+  if #candidates == 0 then
+    return
+  end
+
+  stop_client_scan(client.id)
+
+  local prev_handler = client.handlers["textDocument/publishDiagnostics"]
+  local scan = {
+    client = client,
+    candidates = candidates,
+    index = 1,
+    scanned = 0,
+    in_flight = {},
+    in_flight_count = 0,
+    suppress_empty_clear = {},
+    prev_handler = prev_handler,
+    handler_installed = true,
+  }
+  active_scans[client.id] = scan
+
+  local pump
+
+  local function is_exhausted()
+    return scan.index > #scan.candidates or scan.scanned >= MAX_FILES
+  end
+
+  local function maybe_finish_scan()
+    if
+      active_scans[client.id] == scan
+      and is_exhausted()
+      and scan.in_flight_count == 0
+      and next(scan.suppress_empty_clear) == nil
+    then
+      stop_client_scan(client.id)
+    end
+  end
+
+  local function clear_suppression(uri)
+    local entry = scan.suppress_empty_clear[uri]
+    if not entry then
+      return
+    end
+    scan.suppress_empty_clear[uri] = nil
+    if entry.timer and not entry.timer:is_closing() then
+      entry.timer:stop()
+      entry.timer:close()
+    end
+  end
+
+  local function finish_uri(uri, has_diagnostics)
+    local item = scan.in_flight[uri]
+    if not item then
+      return
+    end
+
+    scan.in_flight[uri] = nil
+    scan.in_flight_count = math.max(0, scan.in_flight_count - 1)
+    if item.timer and not item.timer:is_closing() then
+      item.timer:stop()
+      item.timer:close()
+    end
+
+    if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+      stop_client_scan(client.id)
+      loaded_clients[client.id] = nil
+      return
+    end
+
+    if not is_real_loaded_buffer(item.path) then
+      if has_diagnostics then
+        clear_suppression(uri)
+        local timer = vim.uv.new_timer()
+        scan.suppress_empty_clear[uri] = { path = item.path, timer = timer }
+        timer:start(
+          CLANGD_SUPPRESS_CLEAR_TIMEOUT_MS,
+          0,
+          vim.schedule_wrap(function()
+            if active_scans[client.id] == scan then
+              clear_suppression(uri)
+              maybe_finish_scan()
+            end
+          end)
+        )
+      end
+
+      client:notify("textDocument/didClose", {
+        textDocument = { uri = uri },
+      })
+    end
+
+    vim.schedule(pump)
+  end
+
+  client.handlers["textDocument/publishDiagnostics"] = function(err, result, ctx, config)
+    local uri = result and result.uri
+    local diagnostics = result and result.diagnostics
+    local is_empty = type(diagnostics) ~= "table" or #diagnostics == 0
+
+    if active_scans[client.id] == scan and uri then
+      local suppressed = scan.suppress_empty_clear[uri]
+      if suppressed then
+        clear_suppression(uri)
+        if is_empty and not is_real_loaded_buffer(suppressed.path) then
+          vim.schedule(maybe_finish_scan)
+          return
+        end
+      end
+    end
+
+    local handler = prev_handler or vim.lsp.handlers["textDocument/publishDiagnostics"]
+    local ret
+    if handler then
+      ret = handler(err, result, ctx, config)
+    end
+
+    if active_scans[client.id] == scan and uri and scan.in_flight[uri] then
+      finish_uri(uri, not is_empty)
+    end
+
+    return ret
+  end
+
+  pump = function()
+    if active_scans[client.id] ~= scan then
+      return
+    end
+
+    if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+      stop_client_scan(client.id)
+      loaded_clients[client.id] = nil
+      return
+    end
+
+    while scan.in_flight_count < CLANGD_CONCURRENCY and scan.index <= #scan.candidates and scan.scanned < MAX_FILES do
+      local entry = scan.candidates[scan.index]
+      scan.index = scan.index + 1
+
+      if not is_real_loaded_buffer(entry.path) then
+        local content = read_text_file(entry.path, entry.size)
+        if content ~= nil then
+          local uri = uri_from_fname(entry.path)
+          local timer = vim.uv.new_timer()
+          scan.in_flight[uri] = { path = entry.path, timer = timer }
+          scan.in_flight_count = scan.in_flight_count + 1
+          scan.scanned = scan.scanned + 1
+
+          timer:start(
+            CLANGD_FILE_TIMEOUT_MS,
+            0,
+            vim.schedule_wrap(function()
+              if active_scans[client.id] == scan then
+                finish_uri(uri, false)
+              end
+            end)
+          )
+
+          client:notify("textDocument/didOpen", {
+            textDocument = {
+              uri = uri,
+              version = 0,
+              text = content,
+              languageId = entry.filetype,
+            },
+          })
+        end
+      end
+    end
+
+    maybe_finish_scan()
+  end
+
+  vim.schedule(pump)
+end
+
 local function notify_candidates_batched(client, candidates)
+  if client.name == "clangd" then
+    scan_clangd_candidates(client, candidates)
+    return
+  end
+
   local index = 1
   local sent = 0
 
@@ -278,8 +507,7 @@ local function notify_candidates_batched(client, candidates)
       index = index + 1
       processed = processed + 1
 
-      local existing_buf = vim.fn.bufnr(entry.path)
-      if existing_buf == -1 or not vim.api.nvim_buf_is_loaded(existing_buf) then
+      if not is_real_loaded_buffer(entry.path) then
         local content = read_text_file(entry.path, entry.size)
         if content ~= nil then
           client:notify("textDocument/didOpen", {
