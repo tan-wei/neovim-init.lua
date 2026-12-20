@@ -1,33 +1,64 @@
 ---@type LazyPluginSpec
 local M = {
   "HakonHarnes/img-clip.nvim",
-  ft = { "markdown" },
-  enabled = false,
+  ft = { "markdown", "typst", "tex", "plaintex" },
+  cmd = { "PasteImage", "PasteImg" },
 }
+
+local function doc_stem_dir()
+  local stem = vim.fn.expand "%:t:r"
+  return stem ~= "" and stem or "assets"
+end
 
 M.opts = {
   default = {
-    file_name = function()
-      vim.fn.inputsave()
-      local name = vim.fn.input "Name: "
-      vim.fn.inputrestore()
-      return name
-    end,
-    prompt_for_file_name = false,
+    dir_path = doc_stem_dir,
+    file_name = "%Y-%m-%d-%H-%M-%S",
+    relative_to_current_file = true,
+    relative_template_path = true,
+    prompt_for_file_name = true,
+    show_dir_path_in_prompt = true,
     insert_mode_after_paste = false,
+    download_images = false,
     drag_and_drop = {
       enabled = false,
     },
   },
   filetypes = {
     markdown = {
-      dir_path = function()
-        return vim.fs.joinpath(vim.fn.expand "%:p:h", vim.fn.expand "%:t:r")
-      end,
-      relative_template_path = true,
       url_encode_path = true,
-      download_images = false,
-      template = "<\n  ./$FILE_PATH\n>",
+      template = "![$CURSOR](./$FILE_PATH)",
+    },
+    typst = {
+      url_encode_path = false,
+      template = [[
+#figure(
+  image("./$FILE_PATH", width: 80%),
+  caption: [$CURSOR],
+) <fig-$LABEL>
+]],
+    },
+    tex = {
+      url_encode_path = false,
+      template = [[
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{./$FILE_PATH}
+  \caption{$CURSOR}
+  \label{fig:$LABEL}
+\end{figure}
+]],
+    },
+    plaintex = {
+      url_encode_path = false,
+      template = [[
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{./$FILE_PATH}
+  \caption{$CURSOR}
+  \label{fig:$LABEL}
+\end{figure}
+]],
     },
   },
 }
@@ -35,7 +66,6 @@ M.opts = {
 M.config = function(_, opts)
   require("img-clip").setup(opts)
 
-  pcall(vim.api.nvim_del_user_command, "PasteImg")
   vim.api.nvim_create_user_command("PasteImg", function()
     require("img-clip").paste_image()
   end, { desc = "Paste image from system clipboard" })
