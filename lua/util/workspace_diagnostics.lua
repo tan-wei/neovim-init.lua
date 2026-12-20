@@ -28,6 +28,18 @@ local skip_extensions = {
   tar = true,
 }
 
+-- Standalone C/C++ headers have no compile_commands.json entry; opening them
+-- directly forces clangd to guess fallback flags from a nearby TU (often wrong).
+local cpp_header_extensions = {
+  h = true,
+  hh = true,
+  hpp = true,
+  hxx = true,
+  ipp = true,
+  tpp = true,
+  inl = true,
+}
+
 local skip_path_fragments = {
   "/.git/",
   "/.cache/",
@@ -178,23 +190,48 @@ local function read_text_file(path, size)
   return content
 end
 
-local function collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size)
+local function relative_to_root(fullpath, root)
+  if not fullpath or not root then
+    return nil
+  end
+
+  if fullpath == root then
+    return ""
+  end
+
+  if fullpath:sub(1, #root + 1) == root .. "/" then
+    return fullpath:sub(#root + 2)
+  end
+
+  return nil
+end
+
+local function is_cpp_header(path)
+  local ext = path:match "%.([^./\\]+)$"
+  return ext ~= nil and cpp_header_extensions[ext:lower()] == true
+end
+
+local function collect_candidates_from_paths(root, fullpaths, target_filetypes, attached_paths, max_size, skip_headers)
   local candidates = {}
 
-  for _, rel_path in ipairs(rel_paths) do
-    if rel_path ~= "" and not should_skip_relative_path(rel_path) then
-      local fullpath = normalize_path(git_root .. "/" .. rel_path)
-      if fullpath and path_is_within(fullpath, root) and not attached_paths[fullpath] then
-        local filetype = vim.filetype.match { filename = fullpath }
-        if filetype and target_filetypes[filetype] then
-          local stat = vim.uv.fs_stat(fullpath)
-          if stat and stat.type == "file" and stat.size and stat.size <= max_size then
-            table.insert(candidates, {
-              path = fullpath,
-              filetype = filetype,
-              size = stat.size,
-            })
-          end
+  for _, fullpath in ipairs(fullpaths) do
+    local rel_path = relative_to_root(fullpath, root)
+    if
+      rel_path
+      and rel_path ~= ""
+      and not should_skip_relative_path(rel_path)
+      and not (skip_headers and is_cpp_header(fullpath))
+      and not attached_paths[fullpath]
+    then
+      local filetype = vim.filetype.match { filename = fullpath }
+      if filetype and target_filetypes[filetype] then
+        local stat = vim.uv.fs_stat(fullpath)
+        if stat and stat.type == "file" and stat.size and stat.size <= max_size then
+          table.insert(candidates, {
+            path = fullpath,
+            filetype = filetype,
+            size = stat.size,
+          })
         end
       end
     end
@@ -208,6 +245,21 @@ local function collect_target_files(root, git_root, rel_paths, target_filetypes,
   end)
 
   return candidates
+end
+
+local function collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size, skip_headers)
+  local fullpaths = {}
+
+  for _, rel_path in ipairs(rel_paths) do
+    if rel_path ~= "" and not should_skip_relative_path(rel_path) then
+      local fullpath = normalize_path(git_root .. "/" .. rel_path)
+      if fullpath and path_is_within(fullpath, root) then
+        table.insert(fullpaths, fullpath)
+      end
+    end
+  end
+
+  return collect_candidates_from_paths(root, fullpaths, target_filetypes, attached_paths, max_size, skip_headers)
 end
 
 local function notify_candidates_batched(client, candidates)
@@ -280,6 +332,35 @@ function M.populate_workspace_diagnostics(client, bufnr)
   loaded_clients[client.id] = true
   local current = vim.api.nvim_buf_is_valid(bufnr) and normalize_path(vim.api.nvim_buf_get_name(bufnr)) or nil
 
+  -- When clangd has a compile_commands.json, only pre-open translation units
+  -- listed in it; never spray non-compiled templates or standalone headers.
+  if client.name == "clangd" then
+    local cc_path = compile_commands.get_client_compile_commands_path(client)
+    if not cc_path then
+      local cc_dir = compile_commands.find_compile_commands_dir(root)
+      cc_path = cc_dir and (cc_dir .. "/compile_commands.json") or nil
+    end
+
+    local cc_files = compile_commands.read_source_files(cc_path)
+    if cc_files ~= nil then
+      vim.schedule(function()
+        if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+          loaded_clients[client.id] = nil
+          return
+        end
+
+        local attached_paths = get_attached_paths(client.id, current)
+        local max_size = resolve_max_size()
+        local candidates =
+          collect_candidates_from_paths(root, cc_files, target_filetypes, attached_paths, max_size, true)
+        notify_candidates_batched(client, candidates)
+      end)
+      return
+    end
+  end
+
+  local skip_headers = client.name == "clangd"
+
   vim.system({ "git", "-C", root, "rev-parse", "--show-toplevel" }, { text = true }, function(rev_res)
     if rev_res.code ~= 0 then
       return
@@ -304,7 +385,8 @@ function M.populate_workspace_diagnostics(client, bufnr)
 
         local attached_paths = get_attached_paths(client.id, current)
         local max_size = resolve_max_size()
-        local candidates = collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size)
+        local candidates =
+          collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size, skip_headers)
         notify_candidates_batched(client, candidates)
       end)
     end)

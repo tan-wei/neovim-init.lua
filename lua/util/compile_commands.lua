@@ -275,6 +275,60 @@ local function client_compile_commands_path(client)
   return vim.uv.fs_realpath(path) or normalize_path(path)
 end
 
+M.get_client_compile_commands_path = client_compile_commands_path
+
+local function is_absolute_path(path)
+  return path:sub(1, 1) == "/" or path:match "^[A-Za-z]:[\\/]" ~= nil
+end
+
+---Read unique source file paths listed in a compile_commands.json file.
+---@param path string|nil
+---@return string[]|nil
+M.read_source_files = function(path)
+  if not path or path == "" then
+    return nil
+  end
+
+  local stat = vim.uv.fs_stat(path)
+  if not stat or stat.type ~= "file" or not stat.size or stat.size > 64 * 1024 * 1024 then
+    return nil
+  end
+
+  local fd = vim.uv.fs_open(path, "r", 438)
+  if not fd then
+    return nil
+  end
+
+  local raw = stat.size > 0 and vim.uv.fs_read(fd, stat.size, 0) or ""
+  vim.uv.fs_close(fd)
+  if type(raw) ~= "string" then
+    return nil
+  end
+
+  local ok, entries = pcall(vim.json.decode, raw)
+  if not ok or type(entries) ~= "table" then
+    return nil
+  end
+
+  local files = {}
+  local seen = {}
+  for _, entry in ipairs(entries) do
+    if type(entry) == "table" and type(entry.file) == "string" and entry.file ~= "" then
+      local file_path = entry.file
+      if not is_absolute_path(file_path) and type(entry.directory) == "string" and entry.directory ~= "" then
+        file_path = entry.directory .. "/" .. file_path
+      end
+      local normalized = normalize_path(file_path)
+      if normalized and not seen[normalized] then
+        seen[normalized] = true
+        table.insert(files, normalized)
+      end
+    end
+  end
+
+  return files
+end
+
 local function clients_for_compile_commands(path)
   local clients = {}
   for _, client in pairs(vim.lsp.get_clients()) do
