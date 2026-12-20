@@ -554,6 +554,58 @@ M.config = function()
     end,
   }, "PmenuSel")
 
+  local get_ecolog_env_file = memo_per_tick(function()
+    if not package.loaded["ecolog"] then
+      return nil
+    end
+
+    local ok, ecolog = pcall(require, "ecolog")
+    if not ok or type(ecolog.statusline) ~= "function" then
+      return nil
+    end
+
+    local ok_sl, sl = pcall(ecolog.statusline)
+    if not ok_sl or type(sl) ~= "table" or not sl.is_running() then
+      return nil
+    end
+
+    return sl.get_active_file()
+  end)
+
+  local ecolog_env = badge({
+    function()
+      local active_file = get_ecolog_env_file()
+      if not active_file then
+        return ""
+      end
+
+      if not wider_than(115) then
+        return "󰌾"
+      end
+
+      local max_len = wider_than(150) and 18 or 12
+      return "󰌾 " .. truncate(active_file, max_len)
+    end,
+    cond = function()
+      return get_ecolog_env_file() ~= nil
+    end,
+    on_click = function(_, mouse_button)
+      if mouse_button == "l" then
+        vim.schedule(function()
+          vim.cmd "Ecolog list"
+        end)
+      elseif mouse_button == "r" then
+        vim.schedule(function()
+          vim.cmd "Ecolog files select"
+        end)
+      elseif mouse_button == "m" then
+        vim.schedule(function()
+          vim.cmd "Ecolog files open_active"
+        end)
+      end
+    end,
+  }, "PmenuSel")
+
   local encoding = {
     function()
       return "󰈙 " .. vim.opt.fileencoding:get()
@@ -876,7 +928,7 @@ M.config = function()
       },
       lualine_b = { { "fancy_mode", width = 8 } },
       lualine_c = vim.list_extend(
-        { cwd, project_config, session, colorscheme, harpoon_status, multicursor_status },
+        { cwd, project_config, ecolog_env, session, colorscheme, harpoon_status, multicursor_status },
         macro_components_c
       ),
       lualine_x = vim.list_extend(
