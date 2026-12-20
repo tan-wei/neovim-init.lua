@@ -294,7 +294,7 @@ M.has_native_cursor_animation = function()
 end
 
 M.supports_truecolor = function()
-  if M.is_gui_client() then
+  if M.is_gui_client() or #vim.api.nvim_list_uis() == 0 then
     return true
   end
 
