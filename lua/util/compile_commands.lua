@@ -76,19 +76,30 @@ local function get_upvalue(fn, target)
   return nil
 end
 
-local function get_session_cache_dir()
+local function get_session_dirs()
+  local dirs = {
+    vim.fn.stdpath "data" .. "/cmake_tools_nvim/",
+  }
+
   if require("util.os").is_windows() then
-    return vim.fn.expand "~" .. "/AppData/Local/cmake_tools_nvim/"
+    table.insert(dirs, vim.fn.expand "~" .. "/AppData/Local/cmake_tools_nvim/")
+  else
+    table.insert(dirs, vim.fn.expand "~" .. "/.cache/cmake_tools_nvim/")
   end
 
-  return vim.fn.expand "~" .. "/.cache/cmake_tools_nvim/"
+  return dirs
 end
 
-local function get_session_path(root_dir)
+local function get_session_paths(root_dir)
   local clean_path = root_dir:gsub("/", "")
   clean_path = clean_path:gsub("\\", "")
   clean_path = clean_path:gsub(":", "")
-  return get_session_cache_dir() .. clean_path .. ".lua"
+
+  local paths = {}
+  for _, dir in ipairs(get_session_dirs()) do
+    table.insert(paths, dir .. clean_path .. ".lua")
+  end
+  return paths
 end
 
 local function get_path_filename(path)
@@ -143,17 +154,16 @@ local function get_active_cmake_build_dir(root_dir)
 end
 
 local function get_cached_cmake_build_dir(root_dir)
-  local session_path = get_session_path(root_dir)
-  if vim.uv.fs_stat(session_path) == nil then
-    return nil
+  for _, session_path in ipairs(get_session_paths(root_dir)) do
+    if vim.uv.fs_stat(session_path) ~= nil then
+      local ok, session = pcall(dofile, session_path)
+      if ok and type(session) == "table" and session.build_directory then
+        return normalize_path(session.build_directory)
+      end
+    end
   end
 
-  local ok, session = pcall(dofile, session_path)
-  if not ok or type(session) ~= "table" then
-    return nil
-  end
-
-  return normalize_path(session.build_directory)
+  return nil
 end
 
 local function collect_candidate_dirs(root_dir)
