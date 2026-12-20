@@ -57,6 +57,51 @@ local skip_path_fragments = {
   "/.deps/",
 }
 
+-- Send synthetic background didOpen/didClose straight over JSON-RPC so Neovim
+-- does not fire `LspNotify` on the active foreground buffer (which would reset
+-- and re-request inlay hints and semantic tokens on every scanned file).
+local function notify_background(client, method, params)
+  if not client or client:is_stopped() then
+    return false
+  end
+
+  if client.rpc and type(client.rpc.notify) == "function" then
+    return client.rpc.notify(method, params)
+  end
+
+  return client:notify(method, params)
+end
+
+local function emit_lsp_progress(client_id, token, value)
+  local handler = vim.lsp.handlers["$/progress"]
+  if type(handler) ~= "function" then
+    return
+  end
+  if not vim.lsp.get_client_by_id(client_id) then
+    return
+  end
+
+  pcall(handler, nil, {
+    token = token,
+    value = value,
+  }, {
+    client_id = client_id,
+    method = "$/progress",
+  })
+end
+
+local function finish_scan_progress(scan)
+  if not scan or not scan.progress_active then
+    return
+  end
+
+  scan.progress_active = false
+  emit_lsp_progress(scan.client.id, scan.progress_token, {
+    kind = "end",
+    message = string.format("%d/%d", scan.completed, scan.total),
+  })
+end
+
 local function stop_client_scan(client_id)
   local scan = active_scans[client_id]
   if not scan then
@@ -64,6 +109,7 @@ local function stop_client_scan(client_id)
   end
 
   active_scans[client_id] = nil
+  finish_scan_progress(scan)
   for _, entry in pairs(scan.in_flight) do
     if entry.timer and not entry.timer:is_closing() then
       entry.timer:stop()
@@ -318,12 +364,17 @@ local function scan_clangd_candidates(client, candidates)
 
   stop_client_scan(client.id)
 
+  local total = math.min(#candidates, MAX_FILES)
   local prev_handler = client.handlers["textDocument/publishDiagnostics"]
   local scan = {
     client = client,
     candidates = candidates,
     index = 1,
     scanned = 0,
+    completed = 0,
+    total = total,
+    progress_token = "workspace-diagnostics:" .. client.id,
+    progress_active = true,
     in_flight = {},
     in_flight_count = 0,
     suppress_empty_clear = {},
@@ -332,20 +383,47 @@ local function scan_clangd_candidates(client, candidates)
   }
   active_scans[client.id] = scan
 
+  emit_lsp_progress(client.id, scan.progress_token, {
+    kind = "begin",
+    title = "Workspace diagnostics",
+    message = string.format("0/%d", total),
+    percentage = 0,
+  })
+  emit_lsp_progress(client.id, scan.progress_token, {
+    kind = "report",
+    message = string.format("0/%d", total),
+    percentage = 0,
+  })
+
   local pump
+
+  local function report_progress()
+    if not scan.progress_active or scan.total <= 0 then
+      return
+    end
+
+    local percentage = math.floor(scan.completed * 100 / scan.total)
+    emit_lsp_progress(client.id, scan.progress_token, {
+      kind = "report",
+      message = string.format("%d/%d", scan.completed, scan.total),
+      percentage = percentage,
+    })
+  end
 
   local function is_exhausted()
     return scan.index > #scan.candidates or scan.scanned >= MAX_FILES
   end
 
   local function maybe_finish_scan()
-    if
-      active_scans[client.id] == scan
-      and is_exhausted()
-      and scan.in_flight_count == 0
-      and next(scan.suppress_empty_clear) == nil
-    then
-      stop_client_scan(client.id)
+    if active_scans[client.id] ~= scan then
+      return
+    end
+
+    if is_exhausted() and scan.in_flight_count == 0 then
+      finish_scan_progress(scan)
+      if next(scan.suppress_empty_clear) == nil then
+        stop_client_scan(client.id)
+      end
     end
   end
 
@@ -369,6 +447,7 @@ local function scan_clangd_candidates(client, candidates)
 
     scan.in_flight[uri] = nil
     scan.in_flight_count = math.max(0, scan.in_flight_count - 1)
+    scan.completed = math.min(scan.total, scan.completed + 1)
     if item.timer and not item.timer:is_closing() then
       item.timer:stop()
       item.timer:close()
@@ -379,6 +458,8 @@ local function scan_clangd_candidates(client, candidates)
       loaded_clients[client.id] = nil
       return
     end
+
+    report_progress()
 
     if not is_real_loaded_buffer(item.path) then
       if has_diagnostics then
@@ -397,7 +478,7 @@ local function scan_clangd_candidates(client, candidates)
         )
       end
 
-      client:notify("textDocument/didClose", {
+      notify_background(client, "textDocument/didClose", {
         textDocument = { uri = uri },
       })
     end
@@ -468,7 +549,7 @@ local function scan_clangd_candidates(client, candidates)
             end)
           )
 
-          client:notify("textDocument/didOpen", {
+          notify_background(client, "textDocument/didOpen", {
             textDocument = {
               uri = uri,
               version = 0,
@@ -476,7 +557,13 @@ local function scan_clangd_candidates(client, candidates)
               languageId = entry.filetype,
             },
           })
+        else
+          scan.completed = math.min(scan.total, scan.completed + 1)
+          report_progress()
         end
+      else
+        scan.completed = math.min(scan.total, scan.completed + 1)
+        report_progress()
       end
     end
 
@@ -492,8 +579,21 @@ local function notify_candidates_batched(client, candidates)
     return
   end
 
+  local total = math.min(#candidates, MAX_FILES)
+  if total == 0 then
+    return
+  end
+
+  local progress_token = "workspace-diagnostics:" .. client.id
   local index = 1
   local sent = 0
+
+  emit_lsp_progress(client.id, progress_token, {
+    kind = "begin",
+    title = "Workspace diagnostics",
+    message = string.format("0/%d", total),
+    percentage = 0,
+  })
 
   local function send_batch()
     if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
@@ -510,7 +610,7 @@ local function notify_candidates_batched(client, candidates)
       if not is_real_loaded_buffer(entry.path) then
         local content = read_text_file(entry.path, entry.size)
         if content ~= nil then
-          client:notify("textDocument/didOpen", {
+          notify_background(client, "textDocument/didOpen", {
             textDocument = {
               uri = uri_from_fname(entry.path),
               version = 0,
@@ -523,14 +623,24 @@ local function notify_candidates_batched(client, candidates)
       end
     end
 
+    local done = math.min(index - 1, total)
+    emit_lsp_progress(client.id, progress_token, {
+      kind = "report",
+      message = string.format("%d/%d", done, total),
+      percentage = math.floor(done * 100 / total),
+    })
+
     if index <= #candidates and sent < MAX_FILES then
       vim.schedule(send_batch)
+    else
+      emit_lsp_progress(client.id, progress_token, {
+        kind = "end",
+        message = string.format("%d/%d", done, total),
+      })
     end
   end
 
-  if #candidates > 0 then
-    vim.schedule(send_batch)
-  end
+  vim.schedule(send_batch)
 end
 
 function M.populate_workspace_diagnostics(client, bufnr)
