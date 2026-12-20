@@ -859,8 +859,36 @@ local function classify_compiler(name)
   return nil
 end
 
-local function compiler_key(classification)
-  return table.concat({ classification.family, classification.prefix, classification.suffix }, "|")
+local function compiler_key(dir, classification)
+  return table.concat({ dir, classification.family, classification.prefix, classification.suffix }, "|")
+end
+
+local wrapper_basenames = {
+  ccache = true,
+  sccache = true,
+  distcc = true,
+  icecc = true,
+}
+
+local function is_compiler_wrapper(path)
+  if not path or path == "" then
+    return false
+  end
+
+  local orig_base = vim.fs.basename(path):lower():gsub("%.exe$", "")
+  if wrapper_basenames[orig_base] then
+    return true
+  end
+
+  local real_path = vim.uv.fs_realpath(path)
+  if real_path then
+    local real_base = vim.fs.basename(real_path):lower():gsub("%.exe$", "")
+    if wrapper_basenames[real_base] then
+      return true
+    end
+  end
+
+  return false
 end
 
 local function scan_directory(dir, state)
@@ -890,7 +918,7 @@ local function scan_directory(dir, state)
   for name, path in pairs(entries) do
     local classification = classify_compiler(name)
     if classification and entries[classification.partner] then
-      local key = compiler_key(classification)
+      local key = compiler_key(dir, classification)
       local candidate = state.candidates[key]
         or {
           family = classification.family,
@@ -907,8 +935,35 @@ local function scan_directory(dir, state)
   return interesting
 end
 
-local function canonicalize_compiler(path)
-  return vim.uv.fs_realpath(path) or path
+local function resolve_compiler_pair(c_path, cxx_path)
+  if is_compiler_wrapper(c_path) or is_compiler_wrapper(cxx_path) then
+    return nil, nil
+  end
+
+  local c_real = vim.uv.fs_realpath(c_path)
+  local cxx_real = vim.uv.fs_realpath(cxx_path)
+  local cxx_real_base = cxx_real and vim.fs.basename(cxx_real):lower() or ""
+
+  -- Only follow file symlinks when both resolve cleanly and the C++ driver
+  -- keeps a C++ executable name (never collapse clang++/g++ into clang/gcc).
+  if
+    c_real
+    and cxx_real
+    and c_real ~= cxx_real
+    and cxx_real_base:find "%+%+" ~= nil
+    and vim.fs.dirname(c_real) == vim.fs.dirname(cxx_real)
+  then
+    return normalize_dir(c_real), normalize_dir(cxx_real)
+  end
+
+  local c_dir = vim.fs.dirname(c_path)
+  local cxx_dir = vim.fs.dirname(cxx_path)
+  local resolved_c_dir = (c_dir and vim.uv.fs_realpath(c_dir)) or c_dir
+  local resolved_cxx_dir = (cxx_dir and vim.uv.fs_realpath(cxx_dir)) or cxx_dir
+  local resolved_c = resolved_c_dir and vim.fs.joinpath(resolved_c_dir, vim.fs.basename(c_path)) or c_path
+  local resolved_cxx = resolved_cxx_dir and vim.fs.joinpath(resolved_cxx_dir, vim.fs.basename(cxx_path)) or cxx_path
+
+  return normalize_dir(resolved_c), normalize_dir(resolved_cxx)
 end
 
 local function build_candidate_list(state)
@@ -917,19 +972,20 @@ local function build_candidate_list(state)
 
   for _, candidate in pairs(state.candidates) do
     if candidate.C and candidate.CXX then
-      local canonical_c = canonicalize_compiler(candidate.C)
-      local canonical_cxx = canonicalize_compiler(candidate.CXX)
-      local pair_key = table.concat({ canonical_c, canonical_cxx }, "|")
-      if not seen_pairs[pair_key] then
-        seen_pairs[pair_key] = true
-        table.insert(candidates, {
-          family = candidate.family,
-          prefix = candidate.prefix,
-          suffix = candidate.suffix,
-          dir = candidate.dir,
-          C = canonical_c,
-          CXX = canonical_cxx,
-        })
+      local canonical_c, canonical_cxx = resolve_compiler_pair(candidate.C, candidate.CXX)
+      if canonical_c and canonical_cxx then
+        local pair_key = table.concat({ canonical_c, canonical_cxx }, "|")
+        if not seen_pairs[pair_key] then
+          seen_pairs[pair_key] = true
+          table.insert(candidates, {
+            family = candidate.family,
+            prefix = candidate.prefix,
+            suffix = candidate.suffix,
+            dir = vim.fs.dirname(canonical_cxx) or candidate.dir,
+            C = canonical_c,
+            CXX = canonical_cxx,
+          })
+        end
       end
     end
   end
@@ -939,79 +995,150 @@ local function build_candidate_list(state)
   return candidates
 end
 
-local function detect_gcc_version(compiler_path)
+local function parse_clang_banner(first_line)
+  if not first_line then
+    return nil, false
+  end
+
+  local is_apple = first_line:find("Apple clang", 1, true) ~= nil
+  local is_clang = is_apple or first_line:find("clang version", 1, true) ~= nil
+  if not is_clang then
+    return nil, false
+  end
+
+  local version = first_line:match "clang version%s+([%w%._-]+)" or first_line:match "(%d[%w%._-]+)" or "unknown"
+  return version, is_apple
+end
+
+local function apply_version_metadata(candidate, version, is_clang_banner, is_apple_clang)
+  candidate.version = version or "unknown"
+  candidate.is_apple_clang = is_apple_clang == true
+  candidate.is_clang_alias = candidate.family == "gcc" and is_clang_banner == true
+end
+
+local function detect_gcc_metadata(compiler_path)
+  local output = read_command_output { compiler_path, "--version" }
+  local first_line = output and output[1] or nil
+  local clang_version, is_apple = parse_clang_banner(first_line)
+  if clang_version then
+    return clang_version, true, is_apple
+  end
+
   local version_lines = read_command_output { compiler_path, "-dumpfullversion", "-dumpversion" }
   if version_lines then
     local version = vim.trim(table.concat(version_lines, "\n"))
     if version ~= "" then
-      return version
+      return version, false, false
     end
   end
 
+  return first_line and (first_line:match "(%d[%w%._-]+)" or "unknown") or "unknown", false, false
+end
+
+local function detect_clang_metadata(compiler_path)
   local output = read_command_output { compiler_path, "--version" }
-  if not output or not output[1] then
-    return "unknown"
+  local first_line = output and output[1] or nil
+  local clang_version, is_apple = parse_clang_banner(first_line)
+  if clang_version then
+    return clang_version, true, is_apple
   end
 
-  return output[1]:match "(%d[%w%._-]+)" or "unknown"
+  return first_line and (first_line:match "(%d[%w%._-]+)" or "unknown") or "unknown", true, false
 end
 
-local function detect_clang_version(compiler_path)
-  local output = read_command_output { compiler_path, "--version" }
-  if not output or not output[1] then
-    return "unknown"
+local function detect_candidate_metadata(candidate)
+  if candidate.family == "gcc" then
+    local version, is_clang, is_apple = detect_gcc_metadata(candidate.CXX)
+    apply_version_metadata(candidate, version, is_clang, is_apple)
+    return
+  elseif candidate.family == "msvc" then
+    apply_version_metadata(candidate, candidate.version or "unknown", false, false)
+    return
   end
 
-  return output[1]:match "clang version%s+([%w%._-]+)" or output[1]:match "(%d[%w%._-]+)" or "unknown"
+  local version, is_clang, is_apple = detect_clang_metadata(candidate.CXX)
+  apply_version_metadata(candidate, version, is_clang, is_apple)
 end
 
-local function detect_version(family, compiler_path)
-  if family == "gcc" then
-    return detect_gcc_version(compiler_path)
-  elseif family == "msvc" then
-    return "unknown"
-  end
+local function detect_gcc_metadata_async(compiler_path, callback)
+  system_text_async({ compiler_path, "--version" }, function(version_res)
+    local first_line = split_lines(version_res.stdout)[1]
+    local clang_version, is_apple = parse_clang_banner(first_line)
+    if clang_version then
+      callback(clang_version, true, is_apple)
+      return
+    end
 
-  return detect_clang_version(compiler_path)
-end
-
-local function detect_gcc_version_async(compiler_path, callback)
-  system_text_async({ compiler_path, "-dumpfullversion", "-dumpversion" }, function(result)
-    if result.code == 0 then
-      local version = vim.trim(result.stdout or "")
-      if version ~= "" then
-        callback(version)
-        return
+    system_text_async({ compiler_path, "-dumpfullversion", "-dumpversion" }, function(dump_res)
+      if dump_res.code == 0 then
+        local version = vim.trim(dump_res.stdout or "")
+        if version ~= "" then
+          callback(version, false, false)
+          return
+        end
       end
-    end
 
-    system_text_async({ compiler_path, "--version" }, function(fallback)
-      local first_line = split_lines(fallback.stdout)[1]
-      callback(first_line and (first_line:match "(%d[%w%._-]+)" or "unknown") or "unknown")
+      callback(first_line and (first_line:match "(%d[%w%._-]+)" or "unknown") or "unknown", false, false)
     end)
   end)
 end
 
-local function detect_clang_version_async(compiler_path, callback)
+local function detect_clang_metadata_async(compiler_path, callback)
   system_text_async({ compiler_path, "--version" }, function(result)
     local first_line = split_lines(result.stdout)[1]
-    callback(
-      first_line and (first_line:match "clang version%s+([%w%._-]+)" or first_line:match "(%d[%w%._-]+)" or "unknown")
-        or "unknown"
-    )
+    local clang_version, is_apple = parse_clang_banner(first_line)
+    if clang_version then
+      callback(clang_version, true, is_apple)
+      return
+    end
+
+    callback(first_line and (first_line:match "(%d[%w%._-]+)" or "unknown") or "unknown", true, false)
   end)
 end
 
-local function detect_version_async(family, compiler_path, callback)
-  if family == "gcc" then
-    detect_gcc_version_async(compiler_path, callback)
+local function detect_candidate_metadata_async(candidate, callback)
+  if candidate.family == "gcc" then
+    detect_gcc_metadata_async(candidate.CXX, function(version, is_clang, is_apple)
+      apply_version_metadata(candidate, version, is_clang, is_apple)
+      callback()
+    end)
     return
-  elseif family == "msvc" then
-    callback "unknown"
+  elseif candidate.family == "msvc" then
+    apply_version_metadata(candidate, candidate.version or "unknown", false, false)
+    callback()
     return
   end
 
-  detect_clang_version_async(compiler_path, callback)
+  detect_clang_metadata_async(candidate.CXX, function(version, is_clang, is_apple)
+    apply_version_metadata(candidate, version, is_clang, is_apple)
+    callback()
+  end)
+end
+
+local function describe_compiler_location(compiler_dir)
+  if not compiler_dir or compiler_dir == "" then
+    return "local"
+  end
+
+  if compiler_dir:find("Xcode.app", 1, true) then
+    return "Xcode"
+  end
+  if compiler_dir:find("CommandLineTools", 1, true) then
+    return "CommandLineTools"
+  end
+  if compiler_dir == "/usr/bin" then
+    return "/usr/bin"
+  end
+
+  local base = vim.fs.basename(compiler_dir)
+  if base == "bin" then
+    local parent = vim.fs.basename(vim.fs.dirname(compiler_dir))
+    if parent and parent ~= "" and parent ~= "/" then
+      return parent
+    end
+  end
+
+  return base
 end
 
 local function ensure_unique_name(base_name, compiler_dir, used_names)
@@ -1020,7 +1147,7 @@ local function ensure_unique_name(base_name, compiler_dir, used_names)
     return base_name
   end
 
-  local with_dir = base_name .. " (" .. vim.fs.basename(compiler_dir) .. ")"
+  local with_dir = base_name .. " (" .. describe_compiler_location(compiler_dir) .. ")"
   if not used_names[with_dir] then
     used_names[with_dir] = true
     return with_dir
@@ -1043,11 +1170,23 @@ local function build_kit(candidate, has_ninja, used_names)
   end
 
   local compiler_dir = vim.fs.dirname(candidate.C)
-  local version = candidate.version or detect_version(candidate.family, candidate.CXX)
+  if not candidate.version then
+    detect_candidate_metadata(candidate)
+  end
+  local version = candidate.version or "unknown"
   local base_name = candidate.name_hint
 
   if not base_name then
-    local vendor = candidate.family == "gcc" and "GCC" or candidate.family == "msvc" and "MSVC" or "Clang"
+    local vendor
+    if candidate.is_apple_clang then
+      vendor = "Apple Clang"
+    elseif candidate.family == "gcc" and not candidate.is_clang_alias then
+      vendor = "GCC"
+    elseif candidate.family == "msvc" then
+      vendor = "MSVC"
+    else
+      vendor = "Clang"
+    end
     local prefix = candidate.prefix and candidate.prefix:gsub("-$", "") or ""
     base_name = vendor .. " " .. version
     if prefix ~= "" then
@@ -1316,13 +1455,23 @@ render_scan_progress = function(session)
 end
 
 local function build_scanned_kits(candidates, has_ninja)
+  local clang_dirs = {}
+  for _, candidate in ipairs(candidates) do
+    if candidate.family == "clang" and candidate.CXX then
+      clang_dirs[vim.fs.dirname(candidate.CXX)] = true
+    end
+  end
+
   local used_names = {}
   local kits = {}
 
   for _, candidate in ipairs(candidates) do
-    local kit = build_kit(candidate, has_ninja, used_names)
-    if kit then
-      table.insert(kits, kit)
+    local skip_apple_gcc_shim = candidate.is_clang_alias and candidate.CXX and clang_dirs[vim.fs.dirname(candidate.CXX)]
+    if not skip_apple_gcc_shim then
+      local kit = build_kit(candidate, has_ninja, used_names)
+      if kit then
+        table.insert(kits, kit)
+      end
     end
   end
 
@@ -1465,7 +1614,7 @@ function M.scan()
 
   for _, candidate in ipairs(candidates) do
     if not candidate.version then
-      candidate.version = detect_version(candidate.family, candidate.CXX)
+      detect_candidate_metadata(candidate)
     end
   end
 
@@ -1554,8 +1703,7 @@ function M.scan_async(opts, on_complete)
       if candidate.version then
         on_candidate_resolved(candidate)
       else
-        detect_version_async(candidate.family, candidate.CXX, function(version)
-          candidate.version = version or "unknown"
+        detect_candidate_metadata_async(candidate, function()
           on_candidate_resolved(candidate)
         end)
       end
