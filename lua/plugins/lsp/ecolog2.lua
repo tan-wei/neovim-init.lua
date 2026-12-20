@@ -17,14 +17,80 @@ local M = {
   cmd = "Ecolog",
 }
 
-M.opts = {}
+local function source_priority(var)
+  local source = var.source or ""
+  if source == "System Environment" then
+    return 3
+  end
+  if source:match "^Remote" then
+    return 2
+  end
+  return 1
+end
+
+M.opts = {
+  vim_env = false,
+  lsp = {
+    backend = "auto",
+    filetypes = {
+      "bash",
+      "c",
+      "cpp",
+      "cs",
+      "elixir",
+      "go",
+      "java",
+      "javascript",
+      "javascriptreact",
+      "kotlin",
+      "lua",
+      "php",
+      "python",
+      "ruby",
+      "rust",
+      "sh",
+      "typescript",
+      "typescriptreact",
+      "zig",
+      "zsh",
+    },
+    sources = {
+      defaults = {
+        shell = false,
+        file = true,
+        remote = false,
+      },
+    },
+  },
+  picker = {
+    backend = "fzf",
+  },
+  statusline = {
+    hidden_mode = true,
+  },
+  sort_var_fn = function(a, b)
+    local pa = source_priority(a)
+    local pb = source_priority(b)
+    if pa ~= pb then
+      return pa < pb
+    end
+    return a.name < b.name
+  end,
+}
 
 M.config = function(_, opts)
   if vim.fn.executable "ecolog-lsp" ~= 1 then
     return
   end
 
-  require("ecolog").setup(opts)
+  local ecolog = require "ecolog"
+  ecolog.setup(opts)
+
+  ecolog.hooks().register("on_lsp_attach", function(ctx)
+    if ctx and ctx.bufnr then
+      require("user.keymap.registry").apply_buffer("lsp", ctx.bufnr)
+    end
+  end)
 end
 
 return M
