@@ -9,17 +9,14 @@ local d = luasnip.dynamic_node
 local fmt = require("luasnip.extras.fmt").fmt
 local events = require "luasnip.util.events"
 
+local header_guard = require "util.header_guard"
+
 local function build_header_guard()
-  return require("plugins.edit.vim-template").build_header_guard_from_prefix_and_path()
+  return header_guard.build_header_guard()
 end
 
 local function matching_header_name()
-  local stem = vim.fn.expand "%:t:r"
-  if stem == "" then
-    return "header.hpp"
-  end
-
-  return stem .. ".hpp"
+  return header_guard.resolve_matching_header()
 end
 
 local function is_source_extension(extension)
@@ -313,7 +310,7 @@ class {} {{
     {
       trig = "hguard",
       name = "Header Guard",
-      dscr = "Guard block using vim-template guard naming",
+      dscr = "Guard block using project header guard naming",
     },
     fmt(
       [[
