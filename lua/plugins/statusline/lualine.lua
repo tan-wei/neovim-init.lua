@@ -531,9 +531,63 @@ M.config = function()
     end,
   }, "PmenuSel")
 
+  local function truncate_left(text, max_len)
+    local len = vim.fn.strchars(text)
+    if len > max_len then
+      return "…" .. vim.fn.strcharpart(text, len - (max_len - 1), max_len - 1)
+    end
+
+    return text
+  end
+
+  local function format_project_config_label(filename)
+    if type(filename) ~= "string" or filename == "" then
+      return nil
+    end
+
+    local normalized = vim.fs.normalize(filename)
+    local cwd = vim.fs.normalize(vim.uv.cwd() or "")
+    if cwd ~= "" then
+      local rel = vim.fs.relpath(cwd, normalized)
+      if rel and rel ~= "" then
+        return rel
+      end
+
+      local tail = vim.fs.basename(normalized)
+      local parent = vim.fs.dirname(normalized)
+      local config_dir = parent
+      if parent and vim.fs.basename(parent) == ".nvim" then
+        tail = ".nvim/" .. tail
+        config_dir = vim.fs.dirname(parent)
+      end
+
+      if config_dir and config_dir ~= "" then
+        local cwd_rel = vim.fs.relpath(config_dir, cwd)
+        if cwd_rel and cwd_rel ~= "" and cwd_rel ~= "." then
+          local depth = #vim.split(cwd_rel, "/", { plain = true, trimempty = true })
+          if depth > 0 and depth <= 3 then
+            return string.rep("../", depth) .. tail
+          end
+        end
+      end
+    end
+
+    return vim.fn.fnamemodify(normalized, ":~:."):gsub("\\", "/")
+  end
+
   local project_config = badge({
     function()
-      return ""
+      if not wider_than(115) then
+        return ""
+      end
+
+      local label = format_project_config_label(vim.g.project_config_local_file)
+      if not label or label == "" then
+        return ""
+      end
+
+      local max_len = wider_than(150) and 24 or 18
+      return " " .. truncate_left(label, max_len)
     end,
     cond = function()
       return vim.g.project_config_local_active == true
