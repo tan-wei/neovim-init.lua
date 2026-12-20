@@ -30,19 +30,6 @@ local M = {
     "jmbuhr/cmp-pandoc-references", -- pandoc references
     "Dynge/gitmoji.nvim", -- gitmoji
 
-    -- ecolog.nvim: reads .env files and provides completions (native blink support)
-    {
-      "ph1losof/ecolog.nvim",
-      branch = "v1",
-      lazy = true,
-      opts = {
-        integrations = {
-          blink_cmp = true,
-          nvim_cmp = false,
-        },
-      },
-    },
-
     -- nvim-cmp sources used via blink.compat
     "hrsh7th/cmp-calc",
     "amarz45/nvim-cmp-fonts",
@@ -112,7 +99,6 @@ M.config = function()
     -- treesitter = "TREESITTER", -- disabled, see cmp-treesitter note in dependencies
     latex = "LATEX",
     rg = "RG",
-    ecolog = "ECOLOG",
     git = "GIT",
     spell = "SPELL",
     yank = "YANK",
@@ -135,7 +121,6 @@ M.config = function()
     "fonts",
     -- "treesitter", -- disabled, see cmp-treesitter note in dependencies
     "rg",
-    "ecolog",
     "git",
     "yank",
     "copilot",
@@ -279,11 +264,6 @@ M.config = function()
       name = "calc",
       module = "blink.compat.source",
       score_offset = -3,
-    },
-    ecolog = {
-      name = "ecolog",
-      module = "ecolog.integrations.cmp.blink_cmp",
-      score_offset = -5,
     },
     nvim_lsp_document_symbol = {
       name = "nvim_lsp_document_symbol",
