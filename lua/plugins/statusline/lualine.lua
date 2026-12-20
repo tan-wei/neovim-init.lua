@@ -572,7 +572,7 @@ M.config = function()
     return sl.get_active_file()
   end)
 
-  local ecolog_env = badge({
+  local ecolog_env = badge {
     function()
       local active_file = get_ecolog_env_file()
       if not active_file then
@@ -589,6 +589,9 @@ M.config = function()
     cond = function()
       return get_ecolog_env_file() ~= nil
     end,
+    color = function()
+      return rendered_background "DiffAdd" and "DiffAdd" or "Search"
+    end,
     on_click = function(_, mouse_button)
       if mouse_button == "l" then
         vim.schedule(function()
@@ -604,7 +607,7 @@ M.config = function()
         end)
       end
     end,
-  }, "PmenuSel")
+  }
 
   local encoding = {
     function()
