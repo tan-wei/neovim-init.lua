@@ -1,5 +1,36 @@
 local compile_commands = require "util.compile_commands"
 
+local MIN_NOFILE = 4096
+
+local function wrap_with_nofile_limit(cmd)
+  if require("util.os").is_windows() or vim.fn.executable "/bin/sh" == 0 then
+    return cmd
+  end
+
+  local script = table.concat({
+    "cur=$(ulimit -Sn 2>/dev/null || true)",
+    'case "$cur" in',
+    '  ""|*[!0-9]*) ;;',
+    "  *)",
+    '    if [ "$cur" -lt ' .. MIN_NOFILE .. " ]; then",
+    "      ulimit -Sn " .. MIN_NOFILE .. " 2>/dev/null || {",
+    "        hard=$(ulimit -Hn 2>/dev/null || true)",
+    '        case "$hard" in',
+    '          ""|*[!0-9]*) ;;',
+    '          *) [ "$hard" -gt "$cur" ] && ulimit -Sn "$hard" 2>/dev/null || true ;;',
+    "        esac",
+    "      }",
+    "    fi",
+    "    ;;",
+    "esac",
+    'exec "$@"',
+  }, "\n")
+
+  local wrapped = { "/bin/sh", "-c", script, "--" }
+  vim.list_extend(wrapped, cmd)
+  return wrapped
+end
+
 local function get_compile_commands_arg_index(cmd)
   for i, value in ipairs(cmd) do
     if value:find "%-%-compile%-commands%-dir=" then
@@ -129,7 +160,7 @@ local M = {
     local resolved_cmd = build_clangd_cmd(config)
     config._resolved_cmd = resolved_cmd
 
-    return vim.lsp.rpc.start(resolved_cmd, dispatchers, {
+    return vim.lsp.rpc.start(wrap_with_nofile_limit(resolved_cmd), dispatchers, {
       cwd = config.cmd_cwd or config.root_dir,
       env = config.cmd_env,
       detached = config.detached,
