@@ -10,10 +10,10 @@ local M = {
 -- multiple templates or if no specific group matches.
 local extension_pattern_map = {
   h = "c_header",
-  hpp = "c_header",
-  hh = "c_header",
-  hxx = "c_header",
   c = "c_source",
+  hpp = "cpp_header",
+  hh = "cpp_header",
+  hxx = "cpp_header",
   cpp = "cpp_source",
   cc = "cpp_source",
   cxx = "cpp_source",
