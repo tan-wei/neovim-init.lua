@@ -39,6 +39,7 @@ M.opts = {
       "cs",
       "dotenv",
       "elixir",
+      "env",
       "go",
       "java",
       "javascript",
@@ -105,7 +106,33 @@ M.config = function(_, opts)
   local ecolog = require "ecolog"
   ecolog.setup(opts)
 
+  local env_filetypes = {
+    dotenv = true,
+    env = true,
+  }
+
+  local function scope_ecolog_rename(client)
+    if not client or client._ecolog_rename_scoped then
+      return
+    end
+
+    client._ecolog_rename_scoped = true
+    local orig_supports_method = client.supports_method
+    client.supports_method = function(self, method, bufnr)
+      if method == "textDocument/rename" or method == "textDocument/prepareRename" then
+        local target_buf = bufnr and vim._resolve_bufnr(bufnr) or vim.api.nvim_get_current_buf()
+        if vim.api.nvim_buf_is_valid(target_buf) and not env_filetypes[vim.bo[target_buf].filetype] then
+          return false
+        end
+      end
+      return orig_supports_method(self, method, bufnr)
+    end
+  end
+
   ecolog.hooks().register("on_lsp_attach", function(ctx)
+    if ctx and ctx.client then
+      scope_ecolog_rename(ctx.client)
+    end
     if ctx and ctx.bufnr then
       require("user.keymap.registry").apply_buffer("lsp", ctx.bufnr)
     end
