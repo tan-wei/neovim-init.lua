@@ -104,22 +104,29 @@ M.config = function(_, opts)
   end
 
   local ecolog = require "ecolog"
-  ecolog.setup(opts)
 
   local env_filetypes = {
     dotenv = true,
     env = true,
   }
 
-  local function scope_ecolog_rename(client)
-    if not client or client._ecolog_rename_scoped then
+  local env_only_methods = {
+    ["textDocument/rename"] = true,
+    ["textDocument/prepareRename"] = true,
+    ["textDocument/inlayHint"] = true,
+    ["textDocument/references"] = true,
+    ["workspace/symbol"] = true,
+  }
+
+  local function scope_ecolog_capabilities(client)
+    if not client or client._ecolog_capabilities_scoped then
       return
     end
 
-    client._ecolog_rename_scoped = true
+    client._ecolog_capabilities_scoped = true
     local orig_supports_method = client.supports_method
     client.supports_method = function(self, method, bufnr)
-      if method == "textDocument/rename" or method == "textDocument/prepareRename" then
+      if env_only_methods[method] then
         local target_buf = bufnr and vim._resolve_bufnr(bufnr) or vim.api.nvim_get_current_buf()
         if vim.api.nvim_buf_is_valid(target_buf) and not env_filetypes[vim.bo[target_buf].filetype] then
           return false
@@ -129,14 +136,22 @@ M.config = function(_, opts)
     end
   end
 
+  -- Register before ecolog.setup() because native backend starts the client
+  -- immediately during setup when the current buffer matches filetypes.
   ecolog.hooks().register("on_lsp_attach", function(ctx)
     if ctx and ctx.client then
-      scope_ecolog_rename(ctx.client)
+      scope_ecolog_capabilities(ctx.client)
     end
     if ctx and ctx.bufnr then
       require("user.keymap.registry").apply_buffer("lsp", ctx.bufnr)
     end
   end)
+
+  ecolog.setup(opts)
+
+  for _, client in ipairs(vim.lsp.get_clients { name = "ecolog" }) do
+    scope_ecolog_capabilities(client)
+  end
 end
 
 return M
