@@ -66,6 +66,68 @@ local function is_ctest_test_file(file)
     or matches_any_pattern(stem, ctest_test_file_patterns.stem)
 end
 
+local function find_cmake_target_for_file(cmake, file_path)
+  local cfg = cmake.get_config()
+  if not cfg or type(cfg.build_targets_with_sources) ~= "function" then
+    return nil
+  end
+
+  local all_targets = cfg:build_targets_with_sources()
+  local sources = all_targets and all_targets.data and all_targets.data.sources
+  if type(sources) ~= "table" then
+    return nil
+  end
+
+  local target_file = vim.fs.normalize(file_path):lower()
+  for _, entry in ipairs(sources) do
+    if type(entry.path) == "string" and vim.fs.normalize(entry.path):lower() == target_file then
+      return entry.name
+    end
+  end
+
+  return nil
+end
+
+local function wrap_ctest_with_cmake_tools(adapter)
+  local orig_build_spec = adapter.build_spec
+
+  adapter.build_spec = function(args)
+    local pos = args and args.tree and args.tree:data()
+    if not pos or not pos.path then
+      return orig_build_spec(args)
+    end
+
+    local nio = require "nio"
+    nio.scheduler()
+
+    if require("util.project_config").get "neotest_ctest_auto_build" == false then
+      return orig_build_spec(args)
+    end
+
+    local ok, cmake = pcall(require, "cmake-tools")
+    if not ok or not cmake.is_cmake_project() then
+      return orig_build_spec(args)
+    end
+
+    local target = find_cmake_target_for_file(cmake, pos.path)
+    local build_opts = target and { target = target }
+      or (cmake.get_build_target() == nil and not cmake.has_cmake_preset() and { target = "all" } or {})
+
+    local done = nio.control.future()
+    cmake.build(build_opts, function(result)
+      pcall(done.set, result and result:is_ok() or false)
+    end)
+
+    if not done.wait() then
+      return nil
+    end
+
+    return orig_build_spec(args)
+  end
+
+  return adapter
+end
+
 M.config = function()
   local neotest_ns = vim.api.nvim_create_namespace "neotest"
   vim.diagnostic.config({
@@ -131,9 +193,9 @@ M.config = function()
       require "rustaceanvim.neotest",
       -- CTest may launch a wrapper instead of the test binary; neotest-ctest also expects
       -- CTest's JUnit output after DAP runs, so leave C/C++ test debugging disabled.
-      require("neotest-ctest").setup {
+      wrap_ctest_with_cmake_tools(require("neotest-ctest").setup {
         is_test_file = is_ctest_test_file,
-      },
+      }),
     },
   }
 end
