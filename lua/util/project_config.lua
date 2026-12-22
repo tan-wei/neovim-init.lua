@@ -34,6 +34,13 @@ local sections = {
     },
   },
   {
+    title = "Testing",
+    fields = {
+      -- Incrementally build the matching CMake target before running CTest in neotest-ctest.
+      { name = "neotest_ctest_auto_build", default = true },
+    },
+  },
+  {
     title = "Linters",
     fields = {
       {
