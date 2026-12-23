@@ -104,6 +104,25 @@ local function include_choice_node()
   return sn(nil, { c(1, choices) })
 end
 
+local function enclosing_class_name()
+  local ok, node = pcall(vim.treesitter.get_node, { bufnr = 0 })
+  while ok and node do
+    local node_type = node:type()
+    if node_type == "class_specifier" or node_type == "struct_specifier" or node_type == "union_specifier" then
+      local name_node = node:field("name")[1]
+      if name_node then
+        local name = vim.trim(vim.treesitter.get_node_text(name_node, 0) or "")
+        if name ~= "" then
+          return name
+        end
+      end
+    end
+    node = node:parent()
+  end
+
+  return "ClassName"
+end
+
 local function repeated_class_name(args)
   local name = args[1][1]
   if name == nil or name == "" then
@@ -122,7 +141,7 @@ local function special_members_defaulted()
 ~{}() = default;
       ]],
       {
-        i(1, "ClassName"),
+        i(1, enclosing_class_name()),
         f(repeated_class_name, { 1 }),
       }
     )
@@ -140,7 +159,7 @@ local function special_members_rule_of_three()
 {}& operator=(const {}& other);
       ]],
       {
-        i(1, "ClassName"),
+        i(1, enclosing_class_name()),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
@@ -164,7 +183,7 @@ local function special_members_rule_of_five()
 {}& operator=({}&& other) noexcept;
       ]],
       {
-        i(1, "ClassName"),
+        i(1, enclosing_class_name()),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
@@ -192,7 +211,7 @@ local function special_members_noncopyable()
 {}& operator=({}&& other) = delete;
       ]],
       {
-        i(1, "ClassName"),
+        i(1, enclosing_class_name()),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
         f(repeated_class_name, { 1 }),
@@ -205,6 +224,17 @@ local function special_members_noncopyable()
       }
     )
   )
+end
+
+local function special_members_choice_node()
+  return sn(nil, {
+    c(1, {
+      special_members_defaulted(),
+      special_members_rule_of_three(),
+      special_members_rule_of_five(),
+      special_members_noncopyable(),
+    }),
+  })
 end
 
 local function add_header_callback()
@@ -265,19 +295,23 @@ class {} {{
     dscr = "Choice-based include with companion and local headers",
   }, d(1, include_choice_node, {})),
 
-  s(
-    {
-      trig = "smf",
-      name = "Special Member Functions",
-      dscr = "Choice-based Rule of 0/3/5 special member declarations",
-    },
-    c(1, {
-      special_members_defaulted(),
-      special_members_rule_of_three(),
-      special_members_rule_of_five(),
-      special_members_noncopyable(),
-    })
-  ),
+  s({
+    trig = "smf",
+    name = "Special Member Functions",
+    dscr = "Choice-based Rule of 0/3/5 special member declarations",
+  }, d(1, special_members_choice_node, {})),
+
+  s({
+    trig = "rule3",
+    name = "Rule of 3",
+    dscr = "Destructor, copy constructor, and copy assignment operator",
+  }, d(1, special_members_rule_of_three, {})),
+
+  s({
+    trig = "rule5",
+    name = "Rule of 5",
+    dscr = "Destructor, copy/move constructors, and copy/move assignment operators",
+  }, d(1, special_members_rule_of_five, {})),
 
   s(
     {
