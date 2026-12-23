@@ -4,12 +4,17 @@ local M = {
   event = "VeryLazy",
 }
 
+local function is_not_floating(_, win)
+  return vim.api.nvim_win_get_config(win).relative == ""
+end
+
 M.opts = {
   animate = { enabled = false },
   left = {
     {
       title = "NvimTree",
       ft = "NvimTree",
+      filter = is_not_floating,
       size = { width = 30 },
       pinned = true,
       open = "NvimTreeOpen",
@@ -26,6 +31,7 @@ M.opts = {
     {
       title = "QuickFix",
       ft = "qf",
+      filter = is_not_floating,
       size = { height = 0.25 },
       wo = {
         winbar = true,
@@ -42,6 +48,7 @@ M.opts = {
     {
       title = "Outline",
       ft = "Outline",
+      filter = is_not_floating,
       size = { width = 60 },
       pinned = false,
       open = "Outline",
@@ -56,31 +63,32 @@ M.opts = {
     {
       title = "Undotree",
       ft = "undotree",
+      filter = is_not_floating,
       size = { width = 60 },
     },
     {
       title = "Undotree Diff",
       ft = "diff",
-      filter = function(buf)
-        return vim.b[buf].isUndotreeBuffer == 1
+      filter = function(buf, win)
+        return is_not_floating(buf, win) and vim.b[buf].isUndotreeBuffer == 1
       end,
       size = { width = 60 },
     },
     {
       title = "Atone",
       ft = "atone",
-      filter = function(buf)
+      filter = function(buf, win)
         local core = package.loaded["atone.core"]
-        return core and buf == core._tree_buf
+        return is_not_floating(buf, win) and core and buf == core._tree_buf
       end,
       size = { width = 60 },
     },
     {
       title = "Atone Diff",
       ft = "atone",
-      filter = function(buf)
+      filter = function(buf, win)
         local core = package.loaded["atone.core"]
-        return core and buf == core._auto_diff_buf
+        return is_not_floating(buf, win) and core and buf == core._auto_diff_buf
       end,
       size = { width = 60 },
     },
