@@ -863,6 +863,16 @@ return {
         end,
         opts = default_opts,
       },
+      {
+        mode = "n",
+        lhs = "<F7>",
+        rhs = function()
+          require("lazy").load { plugins = { "overseer.nvim" } }
+          vim.cmd.OverseerShell()
+        end,
+        desc = "Overseer: Run shell command",
+        opts = default_opts,
+      },
     },
   },
   {

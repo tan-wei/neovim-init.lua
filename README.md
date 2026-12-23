@@ -297,6 +297,7 @@ Scope notes:
 | `v` | `<F3>`, `<F4>` | Add / remove highlight | No | Repo-owned highlighting helpers |
 | `n` | `<F5>` | `OverseerRun` | No | Repo-owned task runner shortcut |
 | `n` | `<F6>` | DAP continue | No | Repo-owned debug helper |
+| `n` | `<F7>` | `OverseerShell` | No | Repo-owned one-off shell task shortcut |
 | `n` | `<F8>` | Randomize colorscheme | No | Repo-owned theme rotation shortcut |
 | `n` | `<F9>`, `<F10>`, `<F11>` | DAP breakpoint / step over / step into | No | Repo-owned debug helpers |
 | `n` | `<F17>`, `<F23>` | DAP terminate / step out | No | Repo-owned debug helpers |
