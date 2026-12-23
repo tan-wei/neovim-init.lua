@@ -88,12 +88,50 @@ local function find_cmake_target_for_file(cmake, file_path)
   return nil
 end
 
+local function make_build_failed_spec(message)
+  local output_path = vim.fn.tempname()
+  local file = io.open(output_path, "w")
+  if file then
+    file:write(message .. "\n")
+    file:close()
+  end
+
+  return {
+    command = {},
+    strategy = function()
+      return {
+        is_complete = function()
+          return true
+        end,
+        output = function()
+          return output_path
+        end,
+        stop = function() end,
+        output_stream = function()
+          return function()
+            return nil
+          end
+        end,
+        attach = function() end,
+        result = function()
+          return 1
+        end,
+      }
+    end,
+    context = {
+      cmake_build_failed = true,
+      build_error = message,
+    },
+  }
+end
+
 local function wrap_ctest_with_cmake_tools(adapter)
   local orig_build_spec = adapter.build_spec
+  local orig_results = adapter.results
 
   adapter.build_spec = function(args)
     local pos = args and args.tree and args.tree:data()
-    if not pos or not pos.path then
+    if not pos or not pos.path or (pos.type ~= "file" and pos.type ~= "namespace" and pos.type ~= "test") then
       return orig_build_spec(args)
     end
 
@@ -115,14 +153,34 @@ local function wrap_ctest_with_cmake_tools(adapter)
 
     local done = nio.control.future()
     cmake.build(build_opts, function(result)
-      pcall(done.set, result and result:is_ok() or false)
+      pcall(done.set, result)
     end)
 
-    if not done.wait() then
-      return nil
+    local result = done.wait()
+    if not (result and result:is_ok()) then
+      nio.scheduler()
+      local detail = (result and result.message and result.message ~= "") and result.message
+        or ("CMake build failed" .. (target and (" for target " .. target) or ""))
+      return make_build_failed_spec(detail)
     end
 
     return orig_build_spec(args)
+  end
+
+  adapter.results = function(spec, result, tree)
+    if spec and spec.context and spec.context.cmake_build_failed then
+      local failed = {}
+      for _, node in tree:iter() do
+        failed[node.id] = {
+          status = "failed",
+          short = spec.context.build_error,
+          output = result.output,
+        }
+      end
+      return failed
+    end
+
+    return orig_results(spec, result, tree)
   end
 
   return adapter
