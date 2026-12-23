@@ -47,6 +47,58 @@ local function open_overseer_task_list()
   end
 end
 
+local tracked_cmake_qf = nil
+
+local function attach_cmake_quickfix_lifecycle(task)
+  if type(task) ~= "table" or type(task.subscribe) ~= "function" then
+    return
+  end
+
+  local initial_qf = vim.fn.getqflist { id = 0, winid = 0 }
+  local had_qf_before_start = initial_qf.winid ~= 0
+  local was_tracked_failed_qf = tracked_cmake_qf ~= nil
+    and initial_qf.winid ~= 0
+    and initial_qf.winid == tracked_cmake_qf.winid
+    and initial_qf.id == tracked_cmake_qf.qf_id
+
+  if not was_tracked_failed_qf and tracked_cmake_qf ~= nil then
+    tracked_cmake_qf = nil
+  end
+
+  local expected_qf = was_tracked_failed_qf and vim.deepcopy(tracked_cmake_qf) or nil
+
+  task:subscribe("on_complete", function(completed_task, status)
+    vim.schedule(function()
+      local cur_qf = vim.fn.getqflist { id = 0, winid = 0, context = 0 }
+
+      if status == "FAILURE" then
+        if
+          cur_qf.winid ~= 0
+          and cur_qf.context == completed_task.id
+          and (not had_qf_before_start or was_tracked_failed_qf)
+        then
+          tracked_cmake_qf = {
+            winid = cur_qf.winid,
+            qf_id = cur_qf.id,
+          }
+        end
+        return
+      end
+
+      if status == "SUCCESS" and expected_qf then
+        if
+          cur_qf.winid ~= 0
+          and cur_qf.winid == expected_qf.winid
+          and (cur_qf.id == expected_qf.qf_id or cur_qf.context == completed_task.id)
+        then
+          pcall(vim.cmd.cclose)
+        end
+        tracked_cmake_qf = nil
+      end
+    end)
+  end)
+end
+
 local function shorten_cmake_overseer_task_name(task)
   if type(task) ~= "table" or type(task.name) ~= "string" then
     return
@@ -177,6 +229,7 @@ M.opts = {
         },
         on_new_task = function(task)
           shorten_cmake_overseer_task_name(task)
+          attach_cmake_quickfix_lifecycle(task)
         end,
       },
       terminal = {},
