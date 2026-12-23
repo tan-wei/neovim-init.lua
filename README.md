@@ -401,10 +401,12 @@ Scope notes:
 | `<leader>H` | `Hs`, `He`, `Hc`, `Hl`, `Hf`, `Hn`, `Hp`, `H]`, `H[`, `H}`, `H{`, `Hq` | vim-highlighter word/selection/position highlights, pattern/color/nearest jumps, and search-to-quickfix export (`Hq`) | No | Highlight namespace; prefix `Hs` with a count to pick a specific color slot |
 | `<leader>j` | `jj`, `jk`, `jcj`, `jck`, `jgj`, `jgk`, `jhj`, `jhk`, `jqj`, `jqk`, `jv`, `jl` | Portal jumplist / changelist / grapple / harpoon / quickfix jumps, mini.jump2d visible word / line | No | Jump namespace; `jv` / `jl` from mini.jump2d |
 | `<leader>L` | `Ld`, `Lr` | Linediff and reset | No | Line-diff namespace |
-| `<leader>l` | `la`, `ld`, `lD`, `lf`, `lF`, `lh`, `li`, `lI`, `lj`, `lk`, `ll`, `lo`, `lq`, `lr`, `ls`, `lS` | LSP code actions, diagnostics, symbols, format, hover, rename, signature, outline | No | LSP namespace |
+| `<leader>l` | `la`, `ld`, `lD`, `lf`, `lF`, `lh`, `li`, `lI`, `lj`, `lk`, `ll`, `lo`, `lq`, `lr`, `ls`, `lS`, `lR` | LSP code actions, diagnostics, symbols, format, hover, rename, signature, outline, refactor | No | LSP namespace; `lR` opens the refactoring.nvim group |
+| `<leader>lR` | `lRs`, `lRe`, `lRE`, `lRv`, `lRi`, `lRI` | Refactor select, extract function / to file, extract variable, inline variable / function | No | refactoring.nvim (`n` / `x` operators) |
 | `<leader>M` | `Mg`, `Mj`, `Ms`, `Mt` | Grapple mark / select / scopes / tags | No | Marks namespace |
 | `<leader>m` | `ma`, `mm`, `mn`, `mp`, `m1`, `m2`, `m3`, `m4` | Harpoon toggle, menu, prev/next, select slot | No | Harpoon namespace |
 | `<leader>o` | `o` | Smart open (frecency) | No | Standalone action |
+| `<leader>P` | `Pv`, `PV`, `Pe`, `PE`, `Pp`, `PP`, `Pc` | Debug print variable / expression / location (below/above) and cleanup | No | refactoring.nvim debug print namespace (`n` / `x`) |
 | `<leader>p` | `pd`, `pc`, `pu`, `pU`, `pf`, `ps`, `pv`, `pt`, `po` | Overlook peek / close / restore / focus / split / vsplit / tab / current window | No | Popup namespace |
 | `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
 | `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |

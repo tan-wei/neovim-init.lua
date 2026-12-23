@@ -510,7 +510,7 @@ function M.entries()
     { "<leader>Lr", "<cmd>LinediffReset<cr>", desc = "[L]ine diff [r]eset", mode = "n" },
 
     -- l --
-    { "<leader>l", group = "[l]sp", mode = "n" },
+    { "<leader>l", group = "[l]sp", mode = { "n", "x" } },
     -- Transition: also mapped to <leader><leader>a; can be removed once familiar
     {
       "<leader>la",
@@ -558,6 +558,60 @@ function M.entries()
       mode = "n",
     },
     { "<leader>lS", "<cmd>FzfLua lsp_live_workspace_symbols<cr>", desc = "[l]sp workspace [S]ymbols", mode = "n" },
+    { "<leader>lR", group = "[l]sp [R]efactor", mode = { "n", "x" } },
+    {
+      "<leader>lRs",
+      function()
+        require("refactoring").select_refactor()
+      end,
+      desc = "[l]sp [R]efactor [s]elect",
+      mode = { "n", "x" },
+    },
+    {
+      "<leader>lRe",
+      function()
+        return require("refactoring").extract_func()
+      end,
+      desc = "[l]sp [R]efactor [e]xtract function",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>lRE",
+      function()
+        return require("refactoring").extract_func_to_file()
+      end,
+      desc = "[l]sp [R]efactor [E]xtract function to file",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>lRv",
+      function()
+        return require("refactoring").extract_var()
+      end,
+      desc = "[l]sp [R]efactor extract [v]ariable",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>lRi",
+      function()
+        return require("refactoring").inline_var()
+      end,
+      desc = "[l]sp [R]efactor [i]nline variable",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>lRI",
+      function()
+        return require("refactoring").inline_func()
+      end,
+      desc = "[l]sp [R]efactor [I]nline function",
+      mode = { "n", "x" },
+      expr = true,
+    },
 
     -- M --
     { "<leader>M", group = "[M]arks (grapple)", mode = "n" },
@@ -686,6 +740,97 @@ function M.entries()
     },
 
     -- P --
+    { "<leader>P", group = "[P]rint debug", mode = { "n", "x" } },
+    {
+      "<leader>Pv",
+      function()
+        return require("refactoring.debug").print_var { output_location = "below" } .. "iw"
+      end,
+      desc = "[P]rint debug [v]ar below",
+      mode = "n",
+      expr = true,
+    },
+    {
+      "<leader>Pv",
+      function()
+        return require("refactoring.debug").print_var { output_location = "below" }
+      end,
+      desc = "[P]rint debug [v]ar below",
+      mode = "x",
+      expr = true,
+    },
+    {
+      "<leader>PV",
+      function()
+        return require("refactoring.debug").print_var { output_location = "above" } .. "iw"
+      end,
+      desc = "[P]rint debug [V]ar above",
+      mode = "n",
+      expr = true,
+    },
+    {
+      "<leader>PV",
+      function()
+        return require("refactoring.debug").print_var { output_location = "above" }
+      end,
+      desc = "[P]rint debug [V]ar above",
+      mode = "x",
+      expr = true,
+    },
+    {
+      "<leader>Pe",
+      function()
+        return require("refactoring.debug").print_exp { output_location = "below" }
+      end,
+      desc = "[P]rint debug [e]xp below",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>PE",
+      function()
+        return require("refactoring.debug").print_exp { output_location = "above" }
+      end,
+      desc = "[P]rint debug [E]xp above",
+      mode = { "n", "x" },
+      expr = true,
+    },
+    {
+      "<leader>Pp",
+      function()
+        return require("refactoring.debug").print_loc { output_location = "below" }
+      end,
+      desc = "[P]rint debug [p]osition below",
+      mode = "n",
+      expr = true,
+    },
+    {
+      "<leader>PP",
+      function()
+        return require("refactoring.debug").print_loc { output_location = "above" }
+      end,
+      desc = "[P]rint debug [P]osition above",
+      mode = "n",
+      expr = true,
+    },
+    {
+      "<leader>Pc",
+      function()
+        return "gg" .. require("refactoring.debug").cleanup { restore_view = true } .. "G"
+      end,
+      desc = "[P]rint debug [c]leanup buffer",
+      mode = "n",
+      expr = true,
+    },
+    {
+      "<leader>Pc",
+      function()
+        return require("refactoring.debug").cleanup { restore_view = true }
+      end,
+      desc = "[P]rint debug [c]leanup selection",
+      mode = "x",
+      expr = true,
+    },
 
     -- p --
     { "<leader>p", group = "[p]opup (overlook)", mode = "n" },
