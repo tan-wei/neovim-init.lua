@@ -744,92 +744,118 @@ function M.entries()
     {
       "<leader>Pv",
       function()
-        return require("refactoring.debug").print_var { output_location = "below" } .. "iw"
+        require("debugprint").debugprint { variable = true }
       end,
       desc = "[P]rint debug [v]ar below",
-      mode = "n",
-      expr = true,
-    },
-    {
-      "<leader>Pv",
-      function()
-        return require("refactoring.debug").print_var { output_location = "below" }
-      end,
-      desc = "[P]rint debug [v]ar below",
-      mode = "x",
-      expr = true,
+      mode = { "n", "x" },
     },
     {
       "<leader>PV",
       function()
-        return require("refactoring.debug").print_var { output_location = "above" } .. "iw"
+        require("debugprint").debugprint { above = true, variable = true }
       end,
       desc = "[P]rint debug [V]ar above",
-      mode = "n",
-      expr = true,
-    },
-    {
-      "<leader>PV",
-      function()
-        return require("refactoring.debug").print_var { output_location = "above" }
-      end,
-      desc = "[P]rint debug [V]ar above",
-      mode = "x",
-      expr = true,
+      mode = { "n", "x" },
     },
     {
       "<leader>Pe",
       function()
-        return require("refactoring.debug").print_exp { output_location = "below" }
+        return require("debugprint").debugprint { motion = true }
       end,
-      desc = "[P]rint debug [e]xp below",
-      mode = { "n", "x" },
+      desc = "[P]rint debug [e]xp/motion below",
+      mode = "n",
       expr = true,
     },
     {
       "<leader>PE",
       function()
-        return require("refactoring.debug").print_exp { output_location = "above" }
+        return require("debugprint").debugprint { motion = true, above = true }
       end,
-      desc = "[P]rint debug [E]xp above",
-      mode = { "n", "x" },
+      desc = "[P]rint debug [E]xp/motion above",
+      mode = "n",
       expr = true,
+    },
+    {
+      "<leader>Pi",
+      function()
+        require("debugprint").debugprint { variable = true, ignore_treesitter = true }
+      end,
+      desc = "[P]rint debug [i]nput expr below",
+      mode = "n",
+    },
+    {
+      "<leader>PI",
+      function()
+        require("debugprint").debugprint { above = true, variable = true, ignore_treesitter = true }
+      end,
+      desc = "[P]rint debug [I]nput expr above",
+      mode = "n",
     },
     {
       "<leader>Pp",
       function()
-        return require("refactoring.debug").print_loc { output_location = "below" }
+        require("debugprint").debugprint {}
       end,
-      desc = "[P]rint debug [p]osition below",
+      desc = "[P]rint debug [p]lain below",
       mode = "n",
-      expr = true,
     },
     {
       "<leader>PP",
       function()
-        return require("refactoring.debug").print_loc { output_location = "above" }
+        require("debugprint").debugprint { above = true }
       end,
-      desc = "[P]rint debug [P]osition above",
+      desc = "[P]rint debug [P]lain above",
       mode = "n",
-      expr = true,
     },
     {
       "<leader>Pc",
-      function()
-        return "gg" .. require("refactoring.debug").cleanup { restore_view = true } .. "G"
-      end,
-      desc = "[P]rint debug [c]leanup buffer",
+      "<cmd>Debugprint commenttoggle<cr>",
+      desc = "[P]rint debug [c]omment toggle",
       mode = "n",
-      expr = true,
     },
     {
       "<leader>Pc",
-      function()
-        return require("refactoring.debug").cleanup { restore_view = true }
-      end,
-      desc = "[P]rint debug [c]leanup selection",
+      ":Debugprint commenttoggle<cr>",
+      desc = "[P]rint debug [c]omment toggle selection",
       mode = "x",
-      expr = true,
+    },
+    {
+      "<leader>Pd",
+      "<cmd>Debugprint delete<cr>",
+      desc = "[P]rint debug [d]elete all",
+      mode = "n",
+    },
+    {
+      "<leader>Pd",
+      ":Debugprint delete<cr>",
+      desc = "[P]rint debug [d]elete selection",
+      mode = "x",
+    },
+    {
+      "<leader>Ps",
+      "<cmd>Debugprint search<cr>",
+      desc = "[P]rint debug [s]earch project",
+      mode = "n",
+    },
+    {
+      "<leader>Pq",
+      "<cmd>Debugprint qflist<cr>",
+      desc = "[P]rint debug [q]uickfix list",
+      mode = "n",
+    },
+    {
+      "<leader>Pr",
+      "<cmd>Debugprint resetcounter<cr>",
+      desc = "[P]rint debug [r]eset counter",
+      mode = "n",
+    },
+    {
+      "<leader>Pl",
+      function()
+        require("util.debugprint_loggers").select()
+      end,
+      desc = "[P]rint debug [l]ogger select",
+      mode = "n",
     },
 
     -- p --

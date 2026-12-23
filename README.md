@@ -406,7 +406,7 @@ Scope notes:
 | `<leader>M` | `Mg`, `Mj`, `Ms`, `Mt` | Grapple mark / select / scopes / tags | No | Marks namespace |
 | `<leader>m` | `ma`, `mm`, `mn`, `mp`, `m1`, `m2`, `m3`, `m4` | Harpoon toggle, menu, prev/next, select slot | No | Harpoon namespace |
 | `<leader>o` | `o` | Smart open (frecency) | No | Standalone action |
-| `<leader>P` | `Pv`, `PV`, `Pe`, `PE`, `Pp`, `PP`, `Pc` | Debug print variable / expression / location (below/above) and cleanup | No | refactoring.nvim debug print namespace (`n` / `x`) |
+| `<leader>P` | `Pv`, `PV`, `Pe`, `PE`, `Pi`, `PI`, `Pp`, `PP`, `Pc`, `Pd`, `Ps`, `Pq`, `Pr`, `Pl` | Debug print var / motion / prompt / plain (below/above), comment toggle, delete, search, quickfix, reset counter, select logger | No | debugprint.nvim namespace (`n` / `x`); per-project logger presets via `.nvim/nvim.lua` |
 | `<leader>p` | `pd`, `pc`, `pu`, `pU`, `pf`, `ps`, `pv`, `pt`, `po` | Overlook peek / close / restore / focus / split / vsplit / tab / current window | No | Popup namespace |
 | `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
 | `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |
