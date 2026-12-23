@@ -337,25 +337,6 @@ function M.entries()
     { "<leader>Ct", "<cmd>ClangdTypeHierarchy<cr>", desc = "[C]pp view [t]ype hierarchy", mode = "n" },
     { "<leader>Cm", "<cmd>ClangdMemoryUsage<cr>", desc = "[C]pp view [m]emory usage", mode = "n" },
     { "<leader>CD", "<cmd>DogeGenerate<cr>", desc = "[C]pp [D]oge docblock", mode = "n" },
-    { "<leader>Cf", "<cmd>TSCppDefineClassFunc<cr>", desc = "[C]pp define member [f]unctions", mode = "n" },
-    {
-      "<leader>Cc",
-      "<cmd>TSCppMakeConcreteClass<cr>",
-      desc = "[C]pp make [c]oncrete class",
-      mode = "n",
-    },
-    {
-      "<leader>C3",
-      "<cmd>TSCppRuleOf3<cr>",
-      desc = "[C]pp rule of [3]",
-      mode = "n",
-    },
-    {
-      "<leader>C5",
-      "<cmd>TSCppRuleOf5<cr>",
-      desc = "[C]pp rule of [5]",
-      mode = "n",
-    },
 
     -- c --
     { "<leader>c", "<cmd>BdeleteOrClose<cr>", desc = "[c]lose current buffer", mode = "n" },
