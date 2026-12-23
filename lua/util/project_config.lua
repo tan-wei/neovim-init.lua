@@ -41,6 +41,21 @@ local sections = {
     },
   },
   {
+    title = "Debug print",
+    fields = {
+      -- C++ logger preset ("cout", "cerr", "println", "spdlog", "fmtlog", "quill",
+      -- "boost_log", "log4cpp", "loguru", "plog", "glog") or a custom debugprint table.
+      { name = "debugprint_cpp_logger", default = "cout" },
+      -- Logger handle/expression used by handle-based C++ loggers (quill, log4cpp).
+      { name = "debugprint_cpp_logger_handle", default = "logger" },
+      -- Python logger preset ("print", "logging", "logger", "loguru", "structlog",
+      -- "icecream", "rich", "pprint") or a custom debugprint table.
+      { name = "debugprint_python_logger", default = "print" },
+      -- Logger handle/expression used by handle-based Python loggers (logger, loguru, structlog).
+      { name = "debugprint_python_logger_handle", default = "logger" },
+    },
+  },
+  {
     title = "Linters",
     fields = {
       {
