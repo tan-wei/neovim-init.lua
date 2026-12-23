@@ -125,6 +125,8 @@ local function make_build_failed_spec(message)
   }
 end
 
+local pending_qf_win = nil
+
 local function wrap_ctest_with_cmake_tools(adapter)
   local orig_build_spec = adapter.build_spec
   local orig_results = adapter.results
@@ -147,6 +149,7 @@ local function wrap_ctest_with_cmake_tools(adapter)
       return orig_build_spec(args)
     end
 
+    local origin_win = vim.api.nvim_get_current_win()
     local target = find_cmake_target_for_file(cmake, pos.path)
     local build_opts = target and { target = target }
       or (cmake.get_build_target() == nil and not cmake.has_cmake_preset() and { target = "all" } or {})
@@ -159,6 +162,19 @@ local function wrap_ctest_with_cmake_tools(adapter)
     local result = done.wait()
     if not (result and result:is_ok()) then
       nio.scheduler()
+      -- Keep focus out of quickfix while neotest's output_panel initializes its
+      -- temporary floating window (avoids nvim-bqf WinLeave error on floating qf),
+      -- then restore focus to the quickfix window right after results finish.
+      local cur_win = vim.api.nvim_get_current_win()
+      if
+        vim.bo[vim.api.nvim_win_get_buf(cur_win)].buftype == "quickfix"
+        and vim.api.nvim_win_is_valid(origin_win)
+        and origin_win ~= cur_win
+      then
+        pending_qf_win = cur_win
+        vim.api.nvim_set_current_win(origin_win)
+      end
+
       local detail = (result and result.message and result.message ~= "") and result.message
         or ("CMake build failed" .. (target and (" for target " .. target) or ""))
       return make_build_failed_spec(detail)
@@ -246,6 +262,21 @@ M.config = function()
   require("neotest").setup {
     consumers = {
       overseer = require "neotest.consumers.overseer",
+      cmake_qf_focus = function(client)
+        client.listeners.results = function(_, _, partial)
+          if partial or not pending_qf_win then
+            return
+          end
+
+          local win = pending_qf_win
+          pending_qf_win = nil
+          vim.defer_fn(function()
+            if vim.api.nvim_win_is_valid(win) then
+              vim.api.nvim_set_current_win(win)
+            end
+          end, 50)
+        end
+      end,
     },
     adapters = {
       require "rustaceanvim.neotest",
