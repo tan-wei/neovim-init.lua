@@ -26,6 +26,23 @@ function M.first(names, key, fallback, opts)
   return fallback
 end
 
+---@param color? integer|string
+---@return integer?
+function M.parse_color(color)
+  if type(color) == "number" then
+    return math.floor(color)
+  end
+
+  if type(color) == "string" then
+    local hex = color:match "^#?(%x%x%x%x%x%x)$"
+    if hex then
+      return tonumber(hex, 16)
+    end
+  end
+
+  return nil
+end
+
 ---@param color? integer
 ---@return string?
 function M.hex(color)
@@ -33,6 +50,33 @@ function M.hex(color)
     return nil
   end
   return string.format("#%06x", color)
+end
+
+---@param fg integer|string
+---@param bg integer|string
+---@param alpha number 0.0 = bg, 1.0 = fg
+---@return integer?
+function M.blend(fg, bg, alpha)
+  local fg_num = M.parse_color(fg)
+  local bg_num = M.parse_color(bg)
+  if not fg_num or not bg_num then
+    return fg_num or bg_num
+  end
+
+  local t = math.max(0, math.min(1, alpha))
+  local fr = math.floor(fg_num / 0x10000) % 0x100
+  local fg_g = math.floor(fg_num / 0x100) % 0x100
+  local fb = fg_num % 0x100
+
+  local br = math.floor(bg_num / 0x10000) % 0x100
+  local bg_g = math.floor(bg_num / 0x100) % 0x100
+  local bb = bg_num % 0x100
+
+  local r = math.floor(br + (fr - br) * t + 0.5)
+  local g = math.floor(bg_g + (fg_g - bg_g) * t + 0.5)
+  local b = math.floor(bb + (fb - bb) * t + 0.5)
+
+  return r * 0x10000 + g * 0x100 + b
 end
 
 ---@param names string[]
