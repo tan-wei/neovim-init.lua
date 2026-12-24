@@ -173,7 +173,6 @@ local M = {
   },
   flags = { debounce_text_changes = 150 },
   filetypes = { "c", "cpp", "objc", "objcpp", "cuda", "proto" },
-  single_file_support = true,
 }
 
 return M
