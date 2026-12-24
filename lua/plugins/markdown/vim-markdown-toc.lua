@@ -1,6 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "mzlogin/vim-markdown-toc",
+  -- Load on markdown buffers as well as commands so `vmt_auto_update_on_save`
+  -- can fire on `:w` without running a TOC command first.
+  ft = "markdown",
   cmd = {
     "GenTocGFM",
     "GenTocGitLab",
