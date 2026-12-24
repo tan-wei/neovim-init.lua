@@ -65,7 +65,7 @@ local function comment_right(ctype)
 end
 
 local function mark_choices()
-  local username = vim.env.USER or "user"
+  local username = vim.env.USER or vim.env.USERNAME or "user"
 
   return {
     t "",
