@@ -65,6 +65,11 @@ M.config = function()
         enabled = false,
       },
     },
+    format = {
+      spinner = {
+        name = "moon",
+      },
+    },
     routes = {
       {
         filter = {
