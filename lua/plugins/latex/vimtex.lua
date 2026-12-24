@@ -40,7 +40,7 @@ local function configure_viewer(configured_method)
   end
 end
 
-M.init = function()
+local function apply_vimtex_config()
   local project_config = require "util.project_config"
 
   configure_viewer(project_config.get "vimtex_view_method")
@@ -68,6 +68,18 @@ M.init = function()
 
   -- Avoid popping up quickfix on harmless warnings (e.g. Overfull \hbox).
   vim.g.vimtex_quickfix_open_on_warning = 0
+end
+
+M.init = function()
+  apply_vimtex_config()
+
+  -- `M.init` runs before nvim-config-local sources `.nvim/nvim.lua`, so reapply
+  -- VimTeX globals whenever project-local config loads, reloads, or resets.
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("user_vimtex_project_config", { clear = true }),
+    pattern = "ProjectConfigChanged",
+    callback = apply_vimtex_config,
+  })
 end
 
 return M
