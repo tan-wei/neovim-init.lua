@@ -4,51 +4,38 @@ local M = {
   event = "VeryLazy",
 }
 
-local RAINBOW_LABEL_PREFIX = "FlashRainbowLabel"
-
-local state_caches = setmetatable({}, { __mode = "k" })
-
-local function apply_flash_rainbow_highlights()
+local function apply_flash_rainbow_palette()
   local highlight = require "util.highlight"
   local rainbow = require "util.rainbow"
+  local flash_rainbow = require "flash.rainbow"
   local palette = rainbow.resolve()
 
+  local names = {}
   for i, bg in ipairs(palette.colors) do
-    local fg = highlight.contrast_fg(bg, palette.dark_fg, palette.light_fg)
-    vim.api.nvim_set_hl(0, RAINBOW_LABEL_PREFIX .. i, {
-      bg = bg,
-      fg = fg,
-      bold = true,
-    })
-  end
-end
+    local name = "theme" .. i
+    local bg_hex = highlight.hex(bg):sub(2)
+    local fg_hex = highlight.hex(highlight.contrast_fg(bg, palette.dark_fg, palette.light_fg)):sub(2)
 
-local function format_theme_rainbow_label(opts)
-  local count = #require("util.rainbow").SLOTS
-  local cache = state_caches[opts.state]
-  if not cache then
-    cache = { map = {}, count = 0 }
-    state_caches[opts.state] = cache
-  end
-
-  local match = opts.match
-  local buf = match.win and vim.api.nvim_win_is_valid(match.win) and vim.api.nvim_win_get_buf(match.win) or 0
-  local key
-  if match.depth ~= nil then
-    key = "depth:" .. tostring(match.depth)
-  else
-    key = ("%d:%d:%d"):format(buf, match.pos[1], match.pos[2])
+    names[i] = name
+    -- Populate bg across shades 100..800 and contrast fg at flash.rainbow's
+    -- fg lookup shades (50 / 900 / 950) so every shade works cleanly.
+    flash_rainbow.colors[name] = {
+      [50] = fg_hex,
+      [100] = bg_hex,
+      [200] = bg_hex,
+      [300] = bg_hex,
+      [400] = bg_hex,
+      [500] = bg_hex,
+      [600] = bg_hex,
+      [700] = bg_hex,
+      [800] = bg_hex,
+      [900] = fg_hex,
+      [950] = fg_hex,
+    }
   end
 
-  local hl = cache.map[key]
-  if not hl then
-    cache.count = cache.count + 1
-    local idx = ((cache.count - 1) % count) + 1
-    hl = RAINBOW_LABEL_PREFIX .. idx
-    cache.map[key] = hl
-  end
-
-  return { { match.label, hl } }
+  flash_rainbow.rainbow = names
+  flash_rainbow.hl = {}
 end
 
 M.opts = {
@@ -75,21 +62,19 @@ M.opts = {
   },
   label = {
     rainbow = {
-      -- Disabled so flash.nvim does not override labels with hardcoded Tailwind colors;
-      -- theme-native rainbow labels are supplied through `label.format` instead.
-      enabled = false,
+      enabled = true,
+      shade = 5,
     },
-    format = format_theme_rainbow_label,
   },
 }
 
 M.config = function(_, opts)
   require("flash").setup(opts)
-  apply_flash_rainbow_highlights()
+  apply_flash_rainbow_palette()
 
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = vim.api.nvim_create_augroup("UserFlashThemeRainbow", { clear = true }),
-    callback = apply_flash_rainbow_highlights,
+    callback = apply_flash_rainbow_palette,
   })
 end
 
