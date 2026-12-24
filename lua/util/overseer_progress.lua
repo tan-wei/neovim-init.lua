@@ -176,12 +176,12 @@ function M.status(opts)
 
   opts = opts or {}
   if opts.show_name == false then
-    return frame
+    return frame .. " "
   end
 
   local primary = running_tasks[1]
   local name = truncate(clean_task_name(primary.name), opts.max_name_len or 24)
-  local parts = { frame, name }
+  local parts = { frame, "", name }
 
   if opts.show_detail ~= false then
     local meta = task_meta[primary.id]
