@@ -19,6 +19,7 @@ M.config = function()
   local indent_icon = devicons.get_icon_by_filetype("editorconfig", { default = true }) or "↹"
   local jj_status = require "util.jj_status"
   jj_status.setup()
+  local overseer_progress = require "util.overseer_progress"
 
   local wider_than = function(width)
     local available = vim.o.laststatus == 3 and vim.o.columns or vim.fn.winwidth(0)
@@ -986,6 +987,25 @@ M.config = function()
     end,
   }
 
+  local overseer_spinner = {
+    function()
+      return overseer_progress.status {
+        show_name = wider_than(80),
+        show_detail = wider_than(100),
+      }
+    end,
+    cond = function()
+      return overseer_progress.is_running()
+    end,
+    color = function()
+      local hl = vim.api.nvim_get_hl(0, { name = "OverseerRUNNING", link = false })
+      if hl and hl.fg then
+        return { fg = string.format("#%06x", hl.fg) }
+      end
+      return { fg = "#e0af68" }
+    end,
+  }
+
   local config = {
     options = {
       icons_enabled = true,
@@ -1033,7 +1053,7 @@ M.config = function()
       ),
       lualine_x = vim.list_extend(
         noice_components_x,
-        { csv_status, "overseer", blame, "fancy_searchcount", spaces, encoding, "fancy_filetype" }
+        { csv_status, overseer_spinner, "overseer", blame, "fancy_searchcount", spaces, encoding, "fancy_filetype" }
       ),
       lualine_y = { "fancy_location", progress },
       lualine_z = vim.list_extend(macro_components_z, { "fancy_lsp_servers", linter_status }),
