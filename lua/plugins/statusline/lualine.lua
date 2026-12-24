@@ -6,7 +6,6 @@ local M = {
     "nvim-tree/nvim-web-devicons",
     "meuter/lualine-so-fancy.nvim",
     "abccsss/nvim-gitstatus",
-    "arkav/lualine-lsp-progress",
     "bwpge/lualine-pretty-path",
   },
   event = "VeryLazy",
@@ -1050,31 +1049,237 @@ M.config = function()
     table.insert(config.sections.lualine_x, component)
   end
 
-  ins_left {
-    "lsp_progress",
-    -- With spinner
-    -- display_components = { 'lsp_client_name', 'spinner', { 'title', 'percentage', 'message' }},
-    -- colors = {
-    --   percentage = colors.cyan,
-    --   title = colors.cyan,
-    --   message = colors.cyan,
-    --   spinner = colors.cyan,
-    --   lsp_client_name = colors.magenta,
-    --   use = true,
-    -- },
-    separators = {
-      component = " ",
-      progress = " | ",
-      message = { pre = "(", post = ")", commenced = "In Progress", completed = "Completed" },
-      percentage = { pre = "", post = "%% " },
-      title = { pre = "", post = ": " },
-      lsp_client_name = { pre = "[", post = "]" },
-      spinner = { pre = "", post = "" },
-    },
-    display_components = { "lsp_client_name", "spinner", { "title", "percentage", "message" } },
-    timer = { progress_enddelay = 500, spinner = 1000, lsp_client_name_enddelay = 1000 },
-    spinner_symbols = { "🌑 ", "🌒 ", "🌓 ", "🌔 ", "🌕 ", "🌖 ", "🌗 ", "🌘 " },
+  local lsp_progress_spinner = { "🌑 ", "🌒 ", "🌓 ", "🌔 ", "🌕 ", "🌖 ", "🌗 ", "🌘 " }
+  local lsp_progress_state = {}
+  local lsp_progress_frame = 1
+  local lsp_progress_timer = nil
+  local lsp_progress_refresh_scheduled = false
+
+  local function schedule_lsp_progress_refresh()
+    if lsp_progress_refresh_scheduled then
+      return
+    end
+    lsp_progress_refresh_scheduled = true
+    vim.schedule(function()
+      lsp_progress_refresh_scheduled = false
+      pcall(lualine.refresh, { place = { "statusline" } })
+    end)
+  end
+
+  local function has_active_lsp_progress()
+    for _, entry in pairs(lsp_progress_state) do
+      for _, item in pairs(entry.tokens) do
+        if not item.done then
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  local function sync_lsp_progress_timer()
+    if has_active_lsp_progress() then
+      if not lsp_progress_timer then
+        lsp_progress_timer = vim.uv.new_timer()
+        if lsp_progress_timer then
+          lsp_progress_timer:start(125, 125, function()
+            lsp_progress_frame = (lsp_progress_frame % #lsp_progress_spinner) + 1
+            schedule_lsp_progress_refresh()
+          end)
+        end
+      end
+    elseif lsp_progress_timer then
+      lsp_progress_timer:stop()
+      lsp_progress_timer:close()
+      lsp_progress_timer = nil
+    end
+  end
+
+  -- Drive LSP progress from Neovim's native `LspProgress` event instead of
+  -- overriding `vim.lsp.handlers["$/progress"]` (also receives custom progress
+  -- emitted by `util.workspace_diagnostics`).
+  local lsp_progress_group = vim.api.nvim_create_augroup("user-lualine-lsp-progress", { clear = true })
+  vim.api.nvim_create_autocmd("LspProgress", {
+    group = lsp_progress_group,
+    callback = function(args)
+      local data = args.data
+      if type(data) ~= "table" then
+        return
+      end
+
+      local client_id = data.client_id
+      local params = data.params
+      local value = type(params) == "table" and params.value or nil
+      if not client_id or type(value) ~= "table" then
+        return
+      end
+
+      local client = vim.lsp.get_client_by_id(client_id)
+      local entry = lsp_progress_state[client_id]
+      if not entry then
+        entry = {
+          name = client and client.name or tostring(client_id),
+          tokens = {},
+        }
+        lsp_progress_state[client_id] = entry
+      elseif client and client.name then
+        entry.name = client.name
+      end
+
+      local token_key = tostring(params.token)
+      local item = entry.tokens[token_key] or {}
+      entry.tokens[token_key] = item
+
+      local kind = value.kind
+      if value.title and value.title ~= "" then
+        item.title = value.title
+      end
+      if value.message ~= nil then
+        item.message = value.message
+      end
+      if value.percentage ~= nil then
+        item.percentage = value.percentage
+      end
+
+      if kind == "end" then
+        item.done = true
+        if item.percentage ~= nil then
+          item.percentage = 100
+        end
+        item.message = (value.message and value.message ~= "") and value.message or "Completed"
+        local done_seq = (item.seq or 0) + 1
+        item.seq = done_seq
+        vim.defer_fn(function()
+          local cur_entry = lsp_progress_state[client_id]
+          local cur_item = cur_entry and cur_entry.tokens[token_key]
+          if cur_item and cur_item.done and cur_item.seq == done_seq then
+            cur_entry.tokens[token_key] = nil
+            if next(cur_entry.tokens) == nil then
+              lsp_progress_state[client_id] = nil
+            end
+            sync_lsp_progress_timer()
+            schedule_lsp_progress_refresh()
+          end
+        end, 500)
+      else
+        item.done = false
+        item.seq = (item.seq or 0) + 1
+      end
+
+      sync_lsp_progress_timer()
+      schedule_lsp_progress_refresh()
+    end,
+  })
+
+  vim.api.nvim_create_autocmd("LspDetach", {
+    group = lsp_progress_group,
+    callback = function(args)
+      local client_id = args.data and args.data.client_id
+      if not client_id then
+        return
+      end
+      local client = vim.lsp.get_client_by_id(client_id)
+      if not client or client:is_stopped() then
+        lsp_progress_state[client_id] = nil
+        sync_lsp_progress_timer()
+        schedule_lsp_progress_refresh()
+      end
+    end,
+  })
+
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = lsp_progress_group,
+    callback = function()
+      if lsp_progress_timer then
+        lsp_progress_timer:stop()
+        lsp_progress_timer:close()
+        lsp_progress_timer = nil
+      end
+    end,
+  })
+
+  local function format_lsp_progress_item(item, wide)
+    local parts = {}
+    if item.title and item.title ~= "" then
+      table.insert(
+        parts,
+        item.title .. (wide and (item.percentage ~= nil or (item.message and item.message ~= "")) and ": " or "")
+      )
+    end
+    if item.percentage ~= nil then
+      table.insert(parts, string.format("%d%%", item.percentage))
+    end
+    if wide and item.message and item.message ~= "" then
+      local msg = item.message:gsub("%c", " ")
+      table.insert(parts, "(" .. msg .. ")")
+    end
+    return table.concat(parts, " "):gsub(":  ", ": ")
+  end
+
+  local lsp_progress = {
+    function()
+      if next(lsp_progress_state) == nil then
+        return ""
+      end
+
+      local client_ids = {}
+      for client_id in pairs(lsp_progress_state) do
+        if vim.lsp.get_client_by_id(client_id) then
+          table.insert(client_ids, client_id)
+        else
+          lsp_progress_state[client_id] = nil
+        end
+      end
+      if #client_ids == 0 then
+        sync_lsp_progress_timer()
+        return ""
+      end
+      table.sort(client_ids)
+
+      local wide = wider_than(150)
+      local medium = wider_than(110)
+      local spinner = lsp_progress_spinner[lsp_progress_frame]
+      local client_chunks = {}
+
+      for _, client_id in ipairs(client_ids) do
+        local entry = lsp_progress_state[client_id]
+        local token_keys = vim.tbl_keys(entry.tokens)
+        table.sort(token_keys)
+
+        local details = {}
+        local pct_only = nil
+        for _, key in ipairs(token_keys) do
+          local item = entry.tokens[key]
+          if pct_only == nil and item.percentage ~= nil then
+            pct_only = item.percentage
+          end
+          if medium then
+            local formatted = format_lsp_progress_item(item, wide)
+            if formatted ~= "" then
+              table.insert(details, formatted)
+            end
+          end
+        end
+
+        local chunk = "[" .. entry.name .. "] " .. spinner
+        if medium and #details > 0 then
+          local detail_text = truncate(table.concat(details, " | "), wide and 64 or 32)
+          chunk = chunk .. detail_text
+        elseif pct_only ~= nil then
+          chunk = chunk .. string.format("%d%%", pct_only)
+        end
+
+        table.insert(client_chunks, chunk)
+      end
+
+      return table.concat(client_chunks, " "):gsub("%%", "%%%%")
+    end,
+    cond = function()
+      return next(lsp_progress_state) ~= nil
+    end,
   }
+
+  ins_left(lsp_progress)
 
   ins_left(function()
     if not package.loaded["lint"] then
