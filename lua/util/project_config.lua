@@ -34,6 +34,21 @@ local sections = {
     },
   },
   {
+    title = "Godbolt",
+    fields = {
+      -- Compiler Explorer instance URL (override for a self-hosted instance).
+      { name = "godbolt_url", default = "https://godbolt.org" },
+      -- Default Compiler Explorer compiler IDs and pre-filled CLI flags per language.
+      -- Run :GodboltCompiler or check https://godbolt.org/api/compilers for valid IDs.
+      { name = "godbolt_cpp_compiler", default = "clang_trunk" },
+      { name = "godbolt_cpp_flags", default = "" },
+      { name = "godbolt_c_compiler", default = "cclang_trunk" },
+      { name = "godbolt_c_flags", default = "" },
+      { name = "godbolt_rust_compiler", default = "nightly" },
+      { name = "godbolt_rust_flags", default = "" },
+    },
+  },
+  {
     title = "Testing",
     fields = {
       -- Incrementally build the matching CMake target before running CTest in neotest-ctest.
