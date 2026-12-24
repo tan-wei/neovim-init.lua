@@ -8,7 +8,7 @@ local M = {
 }
 
 local INDENT_BLEND_ALPHA = 0.18
-local SCOPE_BLEND_ALPHA = 0.62
+local SCOPE_BLEND_ALPHA = 0.72
 
 M.init = function()
   vim.opt.list = true

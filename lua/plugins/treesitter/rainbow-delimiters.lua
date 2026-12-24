@@ -58,8 +58,14 @@ end
 
 M.config = function()
   local rainbow_delimiters = require "rainbow-delimiters"
+  local rainbow = require "util.rainbow"
   patch_vim_rainbow_query()
-  require("util.rainbow").setup()
+  rainbow.setup()
+
+  local highlight_groups = {}
+  for _, group in ipairs(rainbow.delimiter_groups()) do
+    table.insert(highlight_groups, group)
+  end
 
   vim.g.rainbow_delimiters = {
     strategy = {
@@ -70,22 +76,7 @@ M.config = function()
       [""] = "rainbow-delimiters",
       lua = "rainbow-blocks",
     },
-    highlight = {
-      "RainbowDelimiterRed",
-      "RainbowDelimiterYellow",
-      "RainbowDelimiterBlue",
-      "RainbowDelimiterOrange",
-      "RainbowDelimiterGreen",
-      "RainbowDelimiterViolet",
-      "RainbowDelimiterCyan",
-      "RainbowDelimiterRed",
-      "RainbowDelimiterYellow",
-      "RainbowDelimiterBlue",
-      "RainbowDelimiterOrange",
-      "RainbowDelimiterGreen",
-      "RainbowDelimiterViolet",
-      "RainbowDelimiterCyan",
-    },
+    highlight = highlight_groups,
   }
 end
 
