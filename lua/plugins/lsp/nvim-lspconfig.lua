@@ -59,9 +59,29 @@ M.config = function()
     server = vim.split(server, "@")[1]
 
     local require_ok, conf_opts = pcall(require, "user.lsp.settings." .. server)
-    if require_ok then
-      opts = vim.tbl_deep_extend("force", conf_opts, opts)
-    else
+    if require_ok and type(conf_opts) == "table" then
+      local server_on_attach = conf_opts.on_attach
+      local server_capabilities = conf_opts.capabilities
+
+      -- Let server-specific settings take precedence while chaining shared
+      -- `on_attach` and deep-merging shared `capabilities`.
+      opts = vim.tbl_deep_extend("force", opts, conf_opts)
+
+      if type(server_capabilities) == "table" then
+        opts.capabilities = vim.tbl_deep_extend("force", handlers.capabilities, server_capabilities)
+      else
+        opts.capabilities = handlers.capabilities
+      end
+
+      if type(server_on_attach) == "function" then
+        opts.on_attach = function(client, bufnr)
+          handlers.on_attach(client, bufnr)
+          server_on_attach(client, bufnr)
+        end
+      else
+        opts.on_attach = handlers.on_attach
+      end
+    elseif not require_ok then
       vim.notify("Server [" .. server .. "] is not available")
     end
 
