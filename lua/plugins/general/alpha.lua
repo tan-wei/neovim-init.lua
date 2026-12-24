@@ -37,14 +37,14 @@ M.config = function()
 
   local function footer()
     local v = vim.version()
-    -- FIXME: datetime is not working on Windows now
-    local datetime = os.date " %d-%m-%Y   %H:%M:%S"
-    local os = require "util.os"
-    local platform = os.is_windows() and "" or os.is_macos() and "" or ""
+    -- Keep UTF-8 icons outside `os.date()` so Windows MSVC `strftime` does not fail.
+    local datetime = " " .. os.date "%d-%m-%Y" .. "   " .. os.date "%H:%M:%S"
+    local os_util = require "util.os"
+    local platform = os_util.is_windows() and "" or os_util.is_macos() and "" or ""
     local stats = require("lazy").stats()
     local ms = (math.floor(stats.startuptime * 100 + 0.5) / 100)
     return string.format(
-      "%d plugins %d colorschemes  %s   %d.%d.%d  %s, %d plugins loaded in %d ms",
+      "%d plugins %d colorschemes  %s   %d.%d.%d  %s, %d plugins loaded in %.2f ms",
       stats.count,
       #require("util.colorschemes").all(),
       platform,
@@ -73,8 +73,6 @@ M.config = function()
   vim.api.nvim_create_autocmd("User", {
     pattern = "LazyVimStarted",
     callback = function()
-      local stats = require("lazy").stats()
-      local ms = (math.floor(stats.startuptime * 100 + 0.5) / 100)
       dashboard.section.footer.val = footer()
       pcall(vim.cmd.AlphaRedraw)
     end,
