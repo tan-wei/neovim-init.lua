@@ -1,8 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "rachartier/tiny-inline-diagnostic.nvim",
-  event = "LspAttach",
-  priority = 1000, -- needs to be loaded in first
+  -- Load on DiagnosticChanged as well as LspAttach so non-LSP diagnostics
+  -- (e.g. nvim-lint) still render inline when no LSP client is attached.
+  event = { "LspAttach", "DiagnosticChanged" },
 }
 
 local function dedupe_diagnostics(diagnostics)
