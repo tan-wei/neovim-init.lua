@@ -45,39 +45,42 @@ local M = {
     sc.workspaceSymbolProvider = false
     sc.renameProvider = false
     sc.hoverProvider = false
+    sc.signatureHelpProvider = false
     sc.codeActionProvider = false
+    sc.declarationProvider = false
     sc.definitionProvider = false
+    sc.implementationProvider = false
+    sc.typeDefinitionProvider = false
     sc.referencesProvider = false
   end,
-  -- Suppress diagnostics, signature, and "not indexed" response errors from ccls.
-  -- Wrap common request handlers to silently ignore -32600 ("not indexed") errors.
+  -- Suppress diagnostics, signature help, and -32600 ("not indexed") errors from ccls.
+  -- Only wrap methods still present in `vim.lsp.handlers`: Neovim 0.11+ removed
+  -- definition/references/implementation/typeDefinition/codeAction/codeLens from
+  -- `vim.lsp.handlers`, so wrapping those with a nil fallback would drop responses.
   handlers = (function()
-    local function wrap_handler(method)
-      return function(err, result, ctx, config)
-        if err and err.code == -32600 then
-          return -- silently ignore "not indexed"
-        end
-        -- Fall through to default handler when still present in Neovim's global table
-        local default_handler = vim.lsp.handlers[method]
-        if default_handler then
+    local handlers = {
+      ["textDocument/publishDiagnostics"] = noopfn,
+      ["textDocument/signatureHelp"] = noopfn,
+    }
+
+    local wrapped_methods = {
+      "callHierarchy/incomingCalls",
+      "callHierarchy/outgoingCalls",
+    }
+
+    for _, method in ipairs(wrapped_methods) do
+      local default_handler = vim.lsp.handlers[method]
+      if default_handler then
+        handlers[method] = function(err, result, ctx, config)
+          if err and err.code == -32600 then
+            return -- silently ignore "not indexed"
+          end
           return default_handler(err, result, ctx, config)
         end
       end
     end
-    return {
-      ["textDocument/publishDiagnostics"] = noopfn,
-      ["textDocument/signatureHelp"] = noopfn,
-      ["textDocument/definition"] = wrap_handler "textDocument/definition",
-      ["textDocument/references"] = wrap_handler "textDocument/references",
-      ["textDocument/hover"] = wrap_handler "textDocument/hover",
-      ["textDocument/implementation"] = wrap_handler "textDocument/implementation",
-      ["textDocument/typeDefinition"] = wrap_handler "textDocument/typeDefinition",
-      ["textDocument/documentSymbol"] = wrap_handler "textDocument/documentSymbol",
-      ["textDocument/codeAction"] = wrap_handler "textDocument/codeAction",
-      ["textDocument/codeLens"] = wrap_handler "textDocument/codeLens",
-      ["callHierarchy/incomingCalls"] = wrap_handler "callHierarchy/incomingCalls",
-      ["callHierarchy/outgoingCalls"] = wrap_handler "callHierarchy/outgoingCalls",
-    }
+
+    return handlers
   end)(),
   init_options = {
     index = {
