@@ -105,6 +105,15 @@ end
 ---@param path string
 local function open_pdf(path)
   local opener = os_util.open_cmd()
+  if os_util.is_wsl() and opener:lower():match "explorer%.exe$" then
+    vim.system({ "wslpath", "-w", path }, { text = true }, function(result)
+      local target = (result.code == 0 and result.stdout and vim.trim(result.stdout) ~= "") and vim.trim(result.stdout)
+        or path
+      vim.system({ opener, target }, { detach = true })
+    end)
+    return
+  end
+
   vim.system({ opener, path }, { detach = true })
 end
 
