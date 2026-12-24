@@ -987,6 +987,20 @@ M.config = function()
     end,
   }
 
+  local function on_overseer_click(_, mouse_button)
+    if mouse_button == "l" then
+      vim.schedule(function()
+        require("lazy").load { plugins = { "overseer.nvim" } }
+        require("overseer").toggle()
+      end)
+    elseif mouse_button == "r" then
+      vim.schedule(function()
+        require("lazy").load { plugins = { "overseer.nvim" } }
+        vim.cmd.OverseerTaskAction()
+      end)
+    end
+  end
+
   local overseer_spinner = {
     function()
       return overseer_progress.status {
@@ -1004,6 +1018,12 @@ M.config = function()
       end
       return { fg = "#e0af68" }
     end,
+    on_click = on_overseer_click,
+  }
+
+  local overseer_status = {
+    "overseer",
+    on_click = on_overseer_click,
   }
 
   local config = {
@@ -1051,10 +1071,16 @@ M.config = function()
         { cwd, project_config, ecolog_env, session, colorscheme, harpoon_status, multicursor_status },
         macro_components_c
       ),
-      lualine_x = vim.list_extend(
-        noice_components_x,
-        { csv_status, overseer_spinner, "overseer", blame, "fancy_searchcount", spaces, encoding, "fancy_filetype" }
-      ),
+      lualine_x = vim.list_extend(noice_components_x, {
+        csv_status,
+        overseer_spinner,
+        overseer_status,
+        blame,
+        "fancy_searchcount",
+        spaces,
+        encoding,
+        "fancy_filetype",
+      }),
       lualine_y = { "fancy_location", progress },
       lualine_z = vim.list_extend(macro_components_z, { "fancy_lsp_servers", linter_status }),
     },
