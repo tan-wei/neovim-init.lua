@@ -78,9 +78,13 @@ M.config = function()
         return false
       end
 
+      -- Hide short control-flow blocks to avoid visual noise (stricter than the
+      -- global `min_rows` threshold). Use line span from `node:range()` rather
+      -- than `node:child_count()`, because Tree-sitter's direct child count stays
+      -- small (e.g. 3 for C/C++ if/while) regardless of how long the block body is.
       if node_type == "if_statement" or node_type == "for_statement" or node_type == "while_statement" then
-        local child_count = node:child_count()
-        if child_count < 986 then
+        local start_row, _, end_row = node:range()
+        if (end_row - start_row) < 8 then
           return false
         end
       end
