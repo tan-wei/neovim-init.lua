@@ -9,9 +9,10 @@ M.init = function()
     if args.bang then
       -- FormatDisable! will disable formatting just for this buffer
       vim.b.disable_autoformat = true
-      print "Disable format on save for this buffer"
+      vim.notify("Disabled format on save for this buffer", vim.log.levels.INFO, { title = "Conform" })
     else
       vim.g.disable_autoformat = true
+      vim.notify("Disabled format on save globally", vim.log.levels.INFO, { title = "Conform" })
     end
   end, {
     desc = "Disable autoformat-on-save",
@@ -21,7 +22,7 @@ M.init = function()
     vim.b.disable_autoformat = false
     vim.g.disable_autoformat = false
 
-    print "Re-enable format on save for this buffer"
+    vim.notify("Re-enabled format on save", vim.log.levels.INFO, { title = "Conform" })
   end, {
     desc = "Re-enable autoformat-on-save",
   })
