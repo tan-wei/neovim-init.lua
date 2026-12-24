@@ -151,6 +151,7 @@ local M = {
   "kusto",
   "lalrpop",
   "latex",
+  "lean",
   "ledger",
   "leo",
   "linkerscript",
