@@ -62,9 +62,20 @@ M.config = function()
       return true
     end
 
-    if opts.notify ~= false and notified_roots[root_dir] ~= "error:" .. tostring(err) then
-      vim.notify("ClassLayout: failed to link compile_commands.json: " .. tostring(err), vim.log.levels.ERROR)
-      notified_roots[root_dir] = "error:" .. tostring(err)
+    -- Fall back to copying when symlinks are unavailable (e.g. Windows without Developer Mode).
+    local copy_ok, copy_err = vim.uv.fs_copyfile(source_compile_commands, root_compile_commands)
+    if copy_ok then
+      if opts.notify ~= false and notified_roots[root_dir] ~= source_compile_commands then
+        vim.notify("ClassLayout: copied compile_commands.json <- " .. source_compile_commands, vim.log.levels.INFO)
+      end
+      notified_roots[root_dir] = source_compile_commands
+      return true
+    end
+
+    local err_msg = tostring(copy_err or err)
+    if opts.notify ~= false and notified_roots[root_dir] ~= "error:" .. err_msg then
+      vim.notify("ClassLayout: failed to prepare compile_commands.json: " .. err_msg, vim.log.levels.ERROR)
+      notified_roots[root_dir] = "error:" .. err_msg
     end
 
     return false
