@@ -52,18 +52,20 @@ M.init = function()
     },
   }
 
-  -- Reload rust-analyzer workspace when mod.rs or Cargo.toml is saved
+  -- Reload rust-analyzer workspace when mod.rs or Cargo.toml is saved.
+  -- Query active rust-analyzer clients directly instead of buffer 0, since
+  -- Cargo.toml buffers only attach crates.nvim and not rust-analyzer.
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = vim.api.nvim_create_augroup("rust_analyzer_reload", { clear = true }),
     pattern = { "mod.rs", "Cargo.toml" },
     desc = "Reload rust-analyzer workspace on mod.rs or Cargo.toml changes",
-    callback = function()
-      local ok, _ = pcall(function()
-        vim.cmd "RustLsp reloadWorkspace"
-      end)
-      if not ok then
-        -- If RustLsp command not available, try direct LSP workspace reload
-        vim.lsp.buf_request_all(0, "rust-analyzer/reloadWorkspace", nil, function() end)
+    callback = function(args)
+      local saved_file = args.file ~= "" and vim.fs.normalize(args.file) or nil
+      for _, client in ipairs(vim.lsp.get_clients { name = "rust-analyzer" }) do
+        local root = client.root_dir and vim.fs.normalize(client.root_dir) or nil
+        if not saved_file or not root or vim.fs.relpath(root, saved_file) ~= nil then
+          client:request("rust-analyzer/reloadWorkspace", nil, function() end)
+        end
       end
     end,
   })
