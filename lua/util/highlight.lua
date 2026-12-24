@@ -99,6 +99,92 @@ function M.contrast_fg(bg, dark_fg, light_fg)
   return luminance > 0.5 and dark or light
 end
 
+---@param color integer|string
+---@return number?, number?, number? h (0..360), s (0..1), l (0..1)
+function M.to_hsl(color)
+  local num = M.parse_color(color)
+  if not num then
+    return nil, nil, nil
+  end
+
+  local r = (math.floor(num / 0x10000) % 0x100) / 255
+  local g = (math.floor(num / 0x100) % 0x100) / 255
+  local b = (num % 0x100) / 255
+
+  local max_c = math.max(r, g, b)
+  local min_c = math.min(r, g, b)
+  local l = (max_c + min_c) / 2
+  local d = max_c - min_c
+
+  if d == 0 then
+    return 0, 0, l
+  end
+
+  local s = l > 0.5 and (d / (2 - max_c - min_c)) or (d / (max_c + min_c))
+  local h
+  if max_c == r then
+    h = ((g - b) / d + (g < b and 6 or 0)) * 60
+  elseif max_c == g then
+    h = ((b - r) / d + 2) * 60
+  else
+    h = ((r - g) / d + 4) * 60
+  end
+
+  return h, s, l
+end
+
+---@param h number 0..360
+---@param s number 0..1
+---@param l number 0..1
+---@return integer
+function M.from_hsl(h, s, l)
+  h = h % 360
+  s = math.max(0, math.min(1, s))
+  l = math.max(0, math.min(1, l))
+
+  local c = (1 - math.abs(2 * l - 1)) * s
+  local x = c * (1 - math.abs((h / 60) % 2 - 1))
+  local m = l - c / 2
+
+  local r, g, b
+  if h < 60 then
+    r, g, b = c, x, 0
+  elseif h < 120 then
+    r, g, b = x, c, 0
+  elseif h < 180 then
+    r, g, b = 0, c, x
+  elseif h < 240 then
+    r, g, b = 0, x, c
+  elseif h < 300 then
+    r, g, b = x, 0, c
+  else
+    r, g, b = c, 0, x
+  end
+
+  local ri = math.floor((r + m) * 255 + 0.5)
+  local gi = math.floor((g + m) * 255 + 0.5)
+  local bi = math.floor((b + m) * 255 + 0.5)
+  return ri * 0x10000 + gi * 0x100 + bi
+end
+
+--- Perceptual redmean color distance (0 = identical, ~765 = black vs white).
+---@param c1 integer|string
+---@param c2 integer|string
+---@return number
+function M.distance(c1, c2)
+  local n1 = M.parse_color(c1)
+  local n2 = M.parse_color(c2)
+  if not n1 or not n2 then
+    return 0
+  end
+
+  local r1, g1, b1 = math.floor(n1 / 0x10000) % 0x100, math.floor(n1 / 0x100) % 0x100, n1 % 0x100
+  local r2, g2, b2 = math.floor(n2 / 0x10000) % 0x100, math.floor(n2 / 0x100) % 0x100, n2 % 0x100
+  local rmean = (r1 + r2) / 2
+  local dr, dg, db = r1 - r2, g1 - g2, b1 - b2
+  return math.sqrt(((2 + rmean / 256) * dr * dr) + (4 * dg * dg) + ((2 + (255 - rmean) / 256) * db * db))
+end
+
 ---@param names string[]
 ---@param key string
 ---@param fallback? string
