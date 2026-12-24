@@ -95,6 +95,18 @@ local function ensure_smoke_fixtures()
   write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rb"), {
     "puts 'bootstrap smoke'",
   })
+
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.c"), {
+    "int main(void) {",
+    "  return 0;",
+    "}",
+  })
+
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.cpp"), {
+    "int main() {",
+    "  return 0;",
+    "}",
+  })
 end
 
 local function smoke_cases()
@@ -106,8 +118,8 @@ local function smoke_cases()
     { path = vim.fs.joinpath(repo_root, "justfile") },
     { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.go") },
     { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rb") },
-    { path = vim.fs.joinpath(repo_root, "templates", "vim-template", "=template=.c") },
-    { path = vim.fs.joinpath(repo_root, "templates", "vim-template", "=template=.cpp") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.c") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.cpp") },
     { path = vim.fs.joinpath(repo_root, "README.md") },
   }
 end
@@ -350,6 +362,12 @@ end
 function M.startup_smoke()
   run_step(function()
     for _, case in ipairs(smoke_cases()) do
+      -- Fail loudly if a fixture path goes stale instead of silently editing a
+      -- brand-new empty buffer.
+      if not vim.uv.fs_stat(case.path) then
+        error("Missing smoke fixture: " .. case.path)
+      end
+
       vim.v.errmsg = ""
       vim.cmd("silent edit " .. vim.fn.fnameescape(case.path))
       vim.wait(case.wait_ms or 500, function()
