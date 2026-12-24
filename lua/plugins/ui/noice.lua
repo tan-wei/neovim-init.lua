@@ -45,7 +45,7 @@ local M = {
 }
 
 M.config = function()
-  local use_cmp = require("user.config").completion_engine == "cmp"
+  local use_cmp = vim.g.completion_engine ~= "blink"
 
   require("noice").setup {
     lsp = {
