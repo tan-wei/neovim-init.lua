@@ -203,6 +203,80 @@ M.config = function()
     return nil
   end
 
+  -- JjDecorator: surfaces Jujutsu file/directory status (including JJ conflicts
+  -- invisible to Git in colocated JJ-over-Git repos and all changes in pure JJ
+  -- repos) using the shared `util.jj_status` cache.
+  local jj_status = require "util.jj_status"
+  local JjDecorator = require("nvim-tree.api").decorator.UserDecorator:extend()
+  local jj_augroup = vim.api.nvim_create_augroup("nvim-tree-decorator-jj", { clear = true })
+  local jj_autocmds_setup = false
+
+  local function setup_jj_autocmds()
+    if jj_autocmds_setup then
+      return
+    end
+    jj_autocmds_setup = true
+    jj_status.setup()
+
+    vim.api.nvim_create_autocmd("User", {
+      group = jj_augroup,
+      pattern = "JjStatusUpdated",
+      callback = function()
+        if nvim_tree_api.tree.is_visible() then
+          pcall(nvim_tree_api.tree.reload)
+        end
+      end,
+    })
+  end
+
+  function JjDecorator:new()
+    self.enabled = true
+    self.highlight_range = "none"
+    self.icon_placement = "before"
+    self.jj_icons = {
+      conflict = { str = "", hl = { "NvimTreeGitMergeIcon" } },
+      modified = { str = "", hl = { "NvimTreeGitDirtyIcon" } },
+      added = { str = "U", hl = { "NvimTreeGitNewIcon" } },
+      renamed = { str = "➜", hl = { "NvimTreeGitRenamedIcon" } },
+      deleted = { str = "", hl = { "NvimTreeGitDeletedIcon" } },
+    }
+    for _, icon in pairs(self.jj_icons) do
+      self:define_sign(icon)
+    end
+    setup_jj_autocmds()
+  end
+
+  function JjDecorator:icons(node)
+    if not node or node.name == ".." or not node.absolute_path then
+      return nil
+    end
+
+    local state = jj_status.get_for_path(node.absolute_path)
+    if not state then
+      return nil
+    end
+
+    local norm_path = vim.fs.normalize(node.absolute_path)
+    local status = node.type == "directory" and (state.dir_status and state.dir_status[norm_path])
+      or (state.file_status and state.file_status[norm_path])
+    if not status then
+      return nil
+    end
+
+    -- In colocated JJ-over-Git repos, avoid duplicating non-conflict icons
+    -- already rendered by nvim-tree's built-in Git decorator; always show JJ
+    -- conflicts since Git does not track them.
+    if status ~= "conflict" and type(node.get_git_xy) == "function" then
+      local git_xy = node:get_git_xy()
+      if git_xy ~= nil and next(git_xy) ~= nil then
+        return nil
+      end
+    end
+
+    local icon = self.jj_icons[status]
+    return icon and { icon } or nil
+  end
+
   nvim_tree.setup {
     sync_root_with_cwd = true,
     respect_buf_cwd = false,
@@ -240,6 +314,7 @@ M.config = function()
       },
       decorators = {
         "Git",
+        JjDecorator,
         "Open",
         "Hidden",
         "Modified",
