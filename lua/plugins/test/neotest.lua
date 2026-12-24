@@ -66,12 +66,7 @@ local function is_ctest_test_file(file)
     or matches_any_pattern(stem, ctest_test_file_patterns.stem)
 end
 
-local function find_cmake_target_for_file(cmake, file_path)
-  local cfg = cmake.get_config()
-  if not cfg or type(cfg.build_targets_with_sources) ~= "function" then
-    return nil
-  end
-
+local function lookup_cmake_target_for_file(cfg, file_path)
   local all_targets = cfg:build_targets_with_sources()
   local sources = all_targets and all_targets.data and all_targets.data.sources
   if type(sources) ~= "table" then
@@ -86,6 +81,51 @@ local function find_cmake_target_for_file(cmake, file_path)
   end
 
   return nil
+end
+
+local function find_cmake_target_for_file(cmake, file_path)
+  local cfg = cmake.get_config()
+  if not cfg or type(cfg.build_targets_with_sources) ~= "function" then
+    return nil
+  end
+
+  local target = lookup_cmake_target_for_file(cfg, file_path)
+  if target then
+    return target
+  end
+
+  -- cmake-tools caches _virtual_targets in memory; refresh from CMake File API
+  -- replies when a newly added file (e.g. via external configure) is missing.
+  if type(cfg.update_targets) == "function" then
+    pcall(cfg.update_targets, cfg)
+    return lookup_cmake_target_for_file(cfg, file_path)
+  end
+
+  return nil
+end
+
+local function has_empty_ctest_filter(spec)
+  local command = spec and spec.command
+  if type(command) ~= "string" then
+    return false
+  end
+
+  return command:match "%-I 0,0,0,%s*$" ~= nil or command:match "%-I 0,0,0,%s+" ~= nil
+end
+
+local function warn_if_no_ctest_matches(spec, file_path, nio)
+  if not has_empty_ctest_filter(spec) then
+    return
+  end
+
+  nio.scheduler()
+  vim.notify(
+    ("neotest-ctest: CTest found no matching tests for %s; run :CMakeGenerate or reconfigure the project."):format(
+      vim.fs.basename(file_path)
+    ),
+    vim.log.levels.WARN,
+    { title = "neotest-ctest" }
+  )
 end
 
 local function make_build_failed_spec(message)
@@ -141,12 +181,16 @@ local function wrap_ctest_with_cmake_tools(adapter)
     nio.scheduler()
 
     if require("util.project_config").get "neotest_ctest_auto_build" == false then
-      return orig_build_spec(args)
+      local spec = orig_build_spec(args)
+      warn_if_no_ctest_matches(spec, pos.path, nio)
+      return spec
     end
 
     local ok, cmake = pcall(require, "cmake-tools")
     if not ok or not cmake.is_cmake_project() then
-      return orig_build_spec(args)
+      local spec = orig_build_spec(args)
+      warn_if_no_ctest_matches(spec, pos.path, nio)
+      return spec
     end
 
     local origin_win = vim.api.nvim_get_current_win()
@@ -180,7 +224,17 @@ local function wrap_ctest_with_cmake_tools(adapter)
       return make_build_failed_spec(detail)
     end
 
-    return orig_build_spec(args)
+    if not target then
+      nio.scheduler()
+      local cfg = cmake.get_config()
+      if cfg and type(cfg.update_targets) == "function" then
+        pcall(cfg.update_targets, cfg)
+      end
+    end
+
+    local spec = orig_build_spec(args)
+    warn_if_no_ctest_matches(spec, pos.path, nio)
+    return spec
   end
 
   adapter.results = function(spec, result, tree)
