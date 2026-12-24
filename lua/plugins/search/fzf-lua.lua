@@ -4,7 +4,9 @@ local M = {
   dependencies = {
     {
       "junegunn/fzf",
-      build = "./install --bin",
+      -- `./install --bin` requires a POSIX shell; use fzf's built-in
+      -- Vimscript installer (`install.ps1`) on native Windows.
+      build = require("util.os").is_windows() and ":call fzf#install()" or "./install --bin",
     },
     "nvim-tree/nvim-web-devicons",
     "phanen/fzf-lua-extra",
