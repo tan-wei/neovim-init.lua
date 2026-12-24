@@ -131,13 +131,44 @@ local function save_early_retirement_pins()
         if name ~= "" then
           table.insert(
             cmds,
-            string.format("lua vim.api.nvim_buf_set_var(vim.fn.bufnr([[%s]]), 'ignore_early_retirement', true)", name)
+            string.format(
+              "lua local b = vim.fn.bufnr(%q); if b ~= -1 then vim.api.nvim_buf_set_var(b, 'ignore_early_retirement', true) end",
+              name
+            )
           )
         end
       end
     end
   end
   return cmds
+end
+
+local function set_treesitter_context(enabled)
+  if not package.loaded["treesitter-context"] then
+    return
+  end
+
+  local ok, ts_context = pcall(require, "treesitter-context")
+  if ok then
+    pcall(enabled and ts_context.enable or ts_context.disable)
+  end
+end
+
+local function refresh_lualine()
+  if not package.loaded["lualine"] then
+    return
+  end
+
+  local ok, lualine = pcall(require, "lualine")
+  if ok then
+    pcall(lualine.refresh)
+  end
+end
+
+local function set_winsep(action)
+  if vim.fn.exists ":Winsep" == 2 then
+    pcall(vim.cmd, "Winsep " .. action)
+  end
 end
 
 M.config = function()
@@ -178,7 +209,7 @@ M.config = function()
           vim.cmd [[ScopeSaveState]]
         end
 
-        require("treesitter-context").disable()
+        set_treesitter_context(false)
         ------------------------------------------------
       end,
     },
@@ -186,10 +217,13 @@ M.config = function()
       function()
         ------------------------------------------------
         -- ref: https://github.com/b0o/nvim-conf/blob/3f9c92550f79921326a453f3140be9dcf843eb3d/lua/user/fn.lua#L352
-        require("treesitter-context").enable()
+        set_treesitter_context(true)
 
         -- Refresh winsep separators after session save window changes
         vim.schedule(function()
+          if not package.loaded["colorful-winsep.view"] then
+            return
+          end
           pcall(function()
             require("colorful-winsep.view").render()
           end)
@@ -220,10 +254,10 @@ M.config = function()
         if require("util.package").is_loaded "cmake-tools.nvim" then
           vim.notify("Change CWD to " .. vim.fn.getcwd() .. " for cmake-tools.nvim")
           require("util.cmake_project").select_root(vim.fn.getcwd())
-          require("lualine").refresh()
+          refresh_lualine()
         end
 
-        require("treesitter-context").enable()
+        set_treesitter_context(true)
 
         local session_name = require("auto-session.lib").current_session_name(true)
 
@@ -245,17 +279,17 @@ M.config = function()
         -- LSP has fully detached, leading to "Failed to delete autocmd" errors.
         stop_lsp_clients()
 
-        vim.cmd "Winsep disable"
+        set_winsep "disable"
       end,
     },
     post_cwd_changed_cmds = {
       function()
-        require("lualine").refresh()
+        refresh_lualine()
         vim.defer_fn(function()
           vim.cmd "filetype detect"
         end, 1000)
 
-        vim.cmd "Winsep enable"
+        set_winsep "enable"
       end,
     },
   }
