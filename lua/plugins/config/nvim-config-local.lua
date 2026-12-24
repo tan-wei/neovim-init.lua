@@ -77,17 +77,44 @@ local M = {
     })
 
     local augroup = vim.api.nvim_create_augroup("config-local-local", { clear = true })
+    local handled_config_local_finished = false
+
+    local function notify_project_config_changed()
+      vim.api.nvim_exec_autocmds("User", {
+        pattern = "ProjectConfigChanged",
+        modeline = false,
+      })
+    end
 
     vim.api.nvim_create_autocmd("User", {
       group = augroup,
       pattern = "ConfigLocalFinished",
-      callback = refresh_project_config_status,
+      callback = function()
+        handled_config_local_finished = true
+        refresh_project_config_status()
+        notify_project_config_changed()
+      end,
+    })
+
+    vim.api.nvim_create_autocmd("DirChangedPre", {
+      group = augroup,
+      desc = "Reset project-local globals before changing directory",
+      callback = function()
+        project_config.reset_all()
+      end,
     })
 
     vim.api.nvim_create_autocmd("DirChanged", {
       group = augroup,
       desc = "Source local configs",
-      callback = config_local.source,
+      callback = function()
+        handled_config_local_finished = false
+        config_local.source()
+        if not handled_config_local_finished then
+          refresh_project_config_status()
+          notify_project_config_changed()
+        end
+      end,
     })
 
     vim.api.nvim_create_autocmd("BufWritePost", {
@@ -98,8 +125,12 @@ local M = {
       end, config_files),
       nested = true,
       callback = function()
+        handled_config_local_finished = false
         config_local.confirm()
-        refresh_project_config_status()
+        if not handled_config_local_finished then
+          refresh_project_config_status()
+          notify_project_config_changed()
+        end
       end,
     })
 

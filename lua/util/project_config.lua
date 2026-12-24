@@ -201,6 +201,30 @@ function M.get(name)
   return M.default(name)
 end
 
+---Reset all project-local `vim.g.*` fields back to their baseline defaults so
+---settings from one repository never leak after `:cd` into another directory.
+function M.reset_all()
+  local ok_user_config, user_config = pcall(require, "user.config")
+
+  for _, section in ipairs(sections) do
+    for _, field in ipairs(section.fields) do
+      if field.name == "linters" then
+        vim.g.linters = nil
+      elseif
+        field.name == "restore_overseer_tasks"
+        and ok_user_config
+        and user_config.restore_overseer_tasks ~= nil
+      then
+        vim.g.restore_overseer_tasks = user_config.restore_overseer_tasks
+      elseif field.default ~= nil then
+        vim.g[field.name] = copy_value(field.default)
+      else
+        vim.g[field.name] = nil
+      end
+    end
+  end
+end
+
 function M.render_template()
   local lines = {
     "-- Project-local Neovim config.",
