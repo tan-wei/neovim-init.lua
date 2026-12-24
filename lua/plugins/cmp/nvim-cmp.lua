@@ -8,7 +8,6 @@ local M = {
     "hrsh7th/cmp-buffer",
     "hrsh7th/cmp-nvim-lsp",
     "hrsh7th/cmp-nvim-lsp-signature-help",
-    "hrsh7th/cmp-buffer",
     "hrsh7th/cmp-path",
     "hrsh7th/cmp-cmdline",
     "hrsh7th/cmp-calc",
@@ -116,7 +115,7 @@ M.config = function()
     { name = "rg", keyword_length = 3, dup = 0 },
     { name = "dotenv" },
     { name = "git" },
-    { name = "doxygen" },
+    -- { name = "doxygen" }, -- disabled, see cmp-doxygen note in dependencies
     {
       name = "spell",
       option = {
@@ -145,16 +144,26 @@ M.config = function()
   local buf_is_cargo_toml = make_buf_is_checker "Cargo.toml"
 
   vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+    group = vim.api.nvim_create_augroup("UserNvimCmpBufferSources", { clear = true }),
     callback = function(t)
-      local sources = default_cmp_sources
+      local extra_sources = {}
 
       if require("util.font_completion").is_enabled(t.buf) then
-        sources[#sources + 1] = { name = "fonts", option = { space_filter = "-" } }
+        extra_sources[#extra_sources + 1] = { name = "fonts", option = { space_filter = "-" } }
       end
 
       if buf_is_cargo_toml(t.buf) then
-        sources[#sources + 1] = { name = "crates" }
+        extra_sources[#extra_sources + 1] = { name = "crates" }
       end
+
+      if #extra_sources == 0 then
+        return
+      end
+
+      -- Copy `default_cmp_sources` instead of mutating it in place so buffer-specific
+      -- sources (fonts, crates) do not leak into subsequent buffers.
+      local sources = vim.list_extend({}, default_cmp_sources)
+      vim.list_extend(sources, extra_sources)
 
       cmp.setup.buffer {
         sources = sources,
