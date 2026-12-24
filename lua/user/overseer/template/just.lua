@@ -297,12 +297,37 @@ local function add_recipes(task_list, justfile, cwd, recipes, cache)
   end
 end
 
----@param parent table
+---@param task_list overseer.TemplateDefinition[]
+---@param justfile string
+---@param cwd string
+---@param node? table
+---@param cache table<string, any>
+local function collect_recipes(task_list, justfile, cwd, node, cache)
+  if type(node) ~= "table" then
+    return
+  end
+
+  if type(node.recipes) == "table" then
+    add_recipes(task_list, justfile, cwd, node.recipes, cache)
+  end
+
+  if type(node.modules) == "table" then
+    for _, mod in pairs(node.modules) do
+      collect_recipes(task_list, justfile, cwd, mod, cache)
+    end
+  end
+end
+
+---@param parent? table
 ---@param candidate_module string
 ---@return boolean
 local function includes_module(parent, candidate_module)
+  if type(parent) ~= "table" or type(parent.modules) ~= "table" then
+    return false
+  end
+
   for _, mod in pairs(parent.modules) do
-    if mod.source == candidate_module then
+    if type(mod) == "table" and (mod.source == candidate_module or includes_module(mod, candidate_module)) then
       return true
     end
   end
@@ -386,12 +411,7 @@ return {
       local cwd = vim.fs.dirname(selected_file)
       local data = data_map[selected_file]
       local default_cache = {}
-      add_recipes(ret, selected_file, cwd, data.recipes, default_cache)
-      if data.modules then
-        for _, module in pairs(data.modules) do
-          add_recipes(ret, selected_file, cwd, module.recipes or {}, default_cache)
-        end
-      end
+      collect_recipes(ret, selected_file, cwd, data, default_cache)
       cb(ret)
     end)
   end,
