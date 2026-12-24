@@ -8,8 +8,7 @@ local options = {
   cmdheight = 2, -- more space in the neovim command line for displaying messages
   completeopt = { "menuone", "noselect" }, -- mostly just for cmp
   conceallevel = 0, -- so that `` is visible in markdown files
-  fileencodings = "utf-8,gb18030,gbk,gb2312,utf-16le,utf-16be", -- the encoding written to a file
-  encoding = "utf-8", -- set encdoing
+  fileencodings = "utf-8,gb18030,gbk,gb2312,utf-16le,utf-16be", -- fallback encodings when reading files
   hlsearch = true, -- highlight all matches on previous search pattern
   ignorecase = true, -- ignore case in search patterns
   mouse = "a", -- allow the mouse to be used in neovim
@@ -26,7 +25,7 @@ local options = {
   timeoutlen = 300, -- time to wait for a mapped sequence to complete (in milliseconds)
   undofile = true, -- enable persistent undo
   updatetime = 300, -- faster completion (4000ms default)
-  writebackup = false, -- if a file is being edited by :qanother program (or was written to file while editing with another program), it is not allowed to be edited
+  writebackup = false, -- if a file is being edited by another program (or was written to file while editing with another program), it is not allowed to be edited
   expandtab = true, -- convert tabs to spaces
   shiftwidth = 2, -- the number of spaces inserted for each indentation
   tabstop = 2, -- insert 2 spaces for a tab
@@ -45,10 +44,12 @@ local options = {
   scrolloff = 8, -- minimal number of screen lines to keep above and below the cursor
   sidescrolloff = 8, -- minimal number of screen columns either side of cursor if wrap is `false`
   whichwrap = "bs<>[]hl", -- which "horizontal" keys are allowed to travel to prev/next line
-  foldcolumn = "auto:9", -- The width of a colum on the side of the window to indicate folds
-  foldlevel = 99, -- The higher the more folder regions are open
+  foldcolumn = "auto:9", -- The width of a column on the side of the window to indicate folds
+  foldlevel = 99, -- The higher the more fold regions are open
   foldlevelstart = 99, -- Avoid auto fold
-  foldenable = true, -- Default not fold any thing
+  foldenable = true, -- Enable folding (start unfolded via foldlevelstart = 99)
+  foldmethod = "expr", -- Use expression-based folding globally for all windows
+  foldexpr = "v:lua.vim.treesitter.foldexpr()", -- Default to Tree-sitter fold expressions
   fillchars = [[eob: ,fold: ,foldopen:,foldsep:│,foldclose:]], -- Set for foldcolumn
   sessionoptions = "blank,buffers,curdir,folds,globals,help,tabpages,winsize,winpos,terminal,localoptions", -- Session save options
   textwidth = 512, -- Default text width
@@ -86,10 +87,6 @@ end
 
 -- other options
 vim.g.rust_recommended_style = 0
-
--- wo related options
-vim.wo.foldmethod = "expr"
-vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 
 -- clipboard related configuration
 if client.is_ssh() then
