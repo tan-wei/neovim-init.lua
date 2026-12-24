@@ -59,6 +59,7 @@ end
 M.config = function()
   local rainbow_delimiters = require "rainbow-delimiters"
   patch_vim_rainbow_query()
+  require("util.rainbow").setup()
 
   vim.g.rainbow_delimiters = {
     strategy = {
