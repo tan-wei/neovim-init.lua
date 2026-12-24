@@ -15,7 +15,10 @@ local M = {
     tabkey = vim.g.completion_engine == "blink" and "" or "<Tab>",
     backwards_tabkey = vim.g.completion_engine == "blink" and "" or "<S-Tab>",
     act_as_tab = true,
-    act_as_shift_tab = false,
+    -- Fall back to `default_shift_tab` (<C-d>) when not jumping out of a pair,
+    -- matching `act_as_tab` and keeping <S-Tab> useful when blink.cmp delegates
+    -- to `<Plug>(TaboutBack)`.
+    act_as_shift_tab = true,
     default_tab = "<C-t>",
     default_shift_tab = "<C-d>",
     enable_backwards = true,

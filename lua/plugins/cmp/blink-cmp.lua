@@ -55,11 +55,20 @@ local M = {
 }
 
 M.config = function()
+  -- Delegate <Tab>/<S-Tab> to tabout.nvim once its <Plug> mappings exist;
+  -- otherwise return false so blink.cmp continues to "fallback". When loaded,
+  -- tabout.nvim handles non-pair fallbacks via `act_as_tab` / `act_as_shift_tab`.
   local tabout_forward = function()
+    if vim.fn.maparg("<Plug>(Tabout)", "i") == "" then
+      return false
+    end
     return vim.keycode "<Plug>(Tabout)"
   end
 
   local tabout_backward = function()
+    if vim.fn.maparg("<Plug>(TaboutBack)", "i") == "" then
+      return false
+    end
     return vim.keycode "<Plug>(TaboutBack)"
   end
 
