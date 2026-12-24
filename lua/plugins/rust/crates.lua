@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "Saecki/crates.nvim",
-  event = { "BufRead Cargo.toml" },
+  event = { "BufRead Cargo.toml", "BufNewFile Cargo.toml" },
 }
 
 M.config = function()
@@ -28,7 +28,7 @@ M.config = function()
 
   if not is_blink then
     local cmp = require "cmp"
-    vim.api.nvim_create_autocmd("BufRead", {
+    vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
       group = vim.api.nvim_create_augroup("CmpSourceCargo", { clear = true }),
       pattern = "Cargo.toml",
       callback = function()
