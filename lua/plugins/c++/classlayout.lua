@@ -70,29 +70,41 @@ M.config = function()
     return false
   end
 
-  local function ensure_current_buffer_compile_commands()
-    ensure_root_compile_commands(vim.api.nvim_buf_get_name(0))
+  local function ensure_current_buffer_compile_commands(opts)
+    ensure_root_compile_commands(vim.api.nvim_buf_get_name(0), opts)
+  end
+
+  local function apply_classlayout_config()
+    require("classlayout").setup {
+      compiler = "clang",
+      compile_commands = true,
+      -- classlayout.nvim keeps only -D/-std/-I/-isystem from compile_commands.json and
+      -- drops target/architecture flags. Projects that rely on those (e.g. -msse4 for
+      -- SSE intrinsics) fail clang parsing early, so the target class is never dumped.
+      -- Top up the missing flags per project via `classlayout_extra_flags`.
+      args = project_config.get "classlayout_extra_flags" or {},
+    }
   end
 
   ensure_current_buffer_compile_commands()
+  apply_classlayout_config()
 
-  require("classlayout").setup {
-    compiler = "clang",
-    compile_commands = true,
-    -- classlayout.nvim keeps only -D/-std/-I/-isystem from compile_commands.json and
-    -- drops target/architecture flags. Projects that rely on those (e.g. -msse4 for
-    -- SSE intrinsics) fail clang parsing early, so the target class is never dumped.
-    -- Top up the missing flags per project via `classlayout_extra_flags`.
-    args = project_config.get "classlayout_extra_flags" or {},
-  }
+  local augroup = vim.api.nvim_create_augroup("classlayout-project-config", { clear = true })
 
-  local augroup = vim.api.nvim_create_augroup("classlayout-prepare-compile-commands", { clear = true })
+  vim.api.nvim_create_autocmd("User", {
+    group = augroup,
+    pattern = "ProjectConfigChanged",
+    desc = "Reapply project-local classlayout_extra_flags",
+    callback = apply_classlayout_config,
+  })
 
-  -- vim.api.nvim_create_autocmd({ "BufEnter", "DirChanged" }, {
-  --   group = augroup,
-  --   desc = "Prepare root compile_commands.json for classlayout",
-  --   callback = ensure_current_buffer_compile_commands,
-  -- })
+  vim.api.nvim_create_autocmd("DirChanged", {
+    group = augroup,
+    desc = "Refresh root compile_commands.json for classlayout when switching projects",
+    callback = function()
+      ensure_current_buffer_compile_commands { notify = false }
+    end,
+  })
 end
 
 return M
