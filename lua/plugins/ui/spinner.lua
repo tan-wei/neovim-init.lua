@@ -4,11 +4,10 @@ local M = {
   lazy = true,
 }
 
--- Shared spinner framework kept lazy until wired into specific async flows.
+-- Shared spinner framework kept lazy until loaded by async UI flows
+-- (currently drives overseer task progress in lualine via util.overseer_progress).
 -- Intentionally does NOT take over `LspProgress`, which is rendered by
 -- `noice.nvim`'s bottom-right `mini` view.
--- TODO: Wire into future async indicators as needed (e.g. slow `LspRequest`
--- cursor spinner, `:MdToPdf` export, running `nvim-lint`, or AI tasks).
 M.opts = {
   pattern = "dots",
   initial_delay_ms = 250,

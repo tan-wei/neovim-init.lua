@@ -17,6 +17,8 @@ M.config = function()
     },
   }
 
+  require("util.overseer_progress").setup()
+
   overseer.add_template_hook({ name = "^just " }, function(task_defn, util)
     if type(task_defn.cmd) ~= "table" or task_defn.cmd[1] ~= "just" then
       return
