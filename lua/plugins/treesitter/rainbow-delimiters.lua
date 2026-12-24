@@ -4,36 +4,55 @@ local M = {
   event = "BufReadPre",
 }
 
+-- Fallback `vim` query for tree-sitter-vim >= 0.8 (which fixed `dictionnary` ->
+-- `dictionary`, added `literal_dictionary`/`parenthesized_expression`, and
+-- removed direct `"("`/`)` tokens from unary/binary/ternary expressions).
+-- Remove once HiPhish/rainbow-delimiters.nvim updates `queries/vim/rainbow-delimiters.scm`.
+local VIM_V08_RAINBOW_QUERY = [[
+(list
+  "[" @delimiter
+  "]" @delimiter) @container
+
+(dictionary
+  "{" @delimiter
+  (dictionary_entry
+    ":" @delimiter)?
+  "}" @delimiter) @container
+
+(literal_dictionary
+  "#{" @delimiter
+  (dictionary_entry
+    ":" @delimiter)?
+  "}" @delimiter) @container
+
+(lambda_expression
+  "{" @delimiter
+  "}" @delimiter) @container
+
+(call_expression
+  "(" @delimiter
+  ")" @delimiter) @container
+
+(parameters
+  "(" @delimiter
+  ")" @delimiter) @container
+
+(parenthesized_expression
+  "(" @delimiter
+  ")" @delimiter) @container
+]]
+
 local function patch_vim_rainbow_query()
-  -- Work around upstream mismatch when tree-sitter-vim fixes the legacy
-  -- `dictionnary`/`dictionnary_entry` typo before rainbow-delimiters.nvim
-  -- updates its bundled `queries/vim/rainbow-delimiters.scm`. No-op once the
-  -- bundled query parses cleanly against the installed `vim` parser.
-  if pcall(vim.treesitter.query.get, "vim", "rainbow-delimiters") then
+  -- No-op when the bundled `queries/vim/rainbow-delimiters.scm` already parses
+  -- cleanly (either older tree-sitter-vim or once upstream rainbow-delimiters
+  -- catches up with tree-sitter-vim >= 0.8).
+  local ok_get, existing = pcall(vim.treesitter.query.get, "vim", "rainbow-delimiters")
+  if ok_get and existing then
     return
   end
 
-  local files = vim.treesitter.query.get_files("vim", "rainbow-delimiters")
-  if #files == 0 then
-    return
-  end
-
-  local chunks = {}
-  for _, path in ipairs(files) do
-    local ok_read, lines = pcall(vim.fn.readfile, path)
-    if ok_read and type(lines) == "table" then
-      table.insert(chunks, table.concat(lines, "\n"))
-    end
-  end
-  if #chunks == 0 then
-    return
-  end
-
-  local patched =
-    table.concat(chunks, "\n"):gsub("dictionnary_entry", "dictionary_entry"):gsub("dictionnary", "dictionary")
-
-  if pcall(vim.treesitter.query.parse, "vim", patched) then
-    vim.treesitter.query.set("vim", "rainbow-delimiters", patched)
+  if pcall(vim.treesitter.query.parse, "vim", VIM_V08_RAINBOW_QUERY) then
+    vim.treesitter.query.set("vim", "rainbow-delimiters", VIM_V08_RAINBOW_QUERY)
   end
 end
 
