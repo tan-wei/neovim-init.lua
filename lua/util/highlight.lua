@@ -79,6 +79,26 @@ function M.blend(fg, bg, alpha)
   return r * 0x10000 + g * 0x100 + b
 end
 
+---@param bg integer|string
+---@param dark_fg? integer|string
+---@param light_fg? integer|string
+---@return integer
+function M.contrast_fg(bg, dark_fg, light_fg)
+  local dark = M.parse_color(dark_fg) or 0x101010
+  local light = M.parse_color(light_fg) or 0xf8f8f8
+  local bg_num = M.parse_color(bg)
+  if not bg_num then
+    return light
+  end
+
+  local r = math.floor(bg_num / 0x10000) % 0x100
+  local g = math.floor(bg_num / 0x100) % 0x100
+  local b = bg_num % 0x100
+  local luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+
+  return luminance > 0.5 and dark or light
+end
+
 ---@param names string[]
 ---@param key string
 ---@param fallback? string
