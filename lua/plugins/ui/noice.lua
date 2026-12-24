@@ -50,7 +50,11 @@ M.config = function()
   require("noice").setup {
     lsp = {
       progress = {
-        enabled = false,
+        -- Render LSP progress in noice's bottom-right `mini` toast instead of
+        -- lualine so long messages stay fixed in place and never squeeze badges.
+        enabled = true,
+        view = "mini",
+        throttle = 1000 / 30,
       },
       override = {
         ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
