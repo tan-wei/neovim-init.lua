@@ -20,6 +20,7 @@ M.config = function()
   local jj_status = require "util.jj_status"
   jj_status.setup()
   local overseer_progress = require "util.overseer_progress"
+  local task_progress = require "util.task_progress"
 
   local wider_than = function(width)
     local available = vim.o.laststatus == 3 and vim.o.columns or vim.fn.winwidth(0)
@@ -811,7 +812,12 @@ M.config = function()
       end
 
       local max_len = wider_than(160) and 30 or wider_than(120) and 18 or 12
-      return truncate(table.concat(linters, ","), max_len)
+      local label = truncate(table.concat(linters, ","), max_len)
+      local frame = task_progress.lint_spinner(0)
+      if frame ~= "" then
+        return frame .. " " .. label
+      end
+      return label
     end,
     cond = function()
       return #get_current_linters() > 0
@@ -1026,6 +1032,25 @@ M.config = function()
     on_click = on_overseer_click,
   }
 
+  local task_spinner = {
+    function()
+      return task_progress.status {
+        show_label = wider_than(80),
+        show_elapsed = wider_than(100),
+      }
+    end,
+    cond = function()
+      return task_progress.is_running()
+    end,
+    color = function()
+      local hl = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
+      if hl and hl.fg then
+        return { fg = string.format("#%06x", hl.fg) }
+      end
+      return { fg = "#7aa2f7" }
+    end,
+  }
+
   local config = {
     options = {
       icons_enabled = true,
@@ -1073,6 +1098,7 @@ M.config = function()
       ),
       lualine_x = vim.list_extend(noice_components_x, {
         csv_status,
+        task_spinner,
         overseer_spinner,
         overseer_status,
         blame,
