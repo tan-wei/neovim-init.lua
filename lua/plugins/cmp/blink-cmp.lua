@@ -289,8 +289,7 @@ M.config = function()
       module = "blink.compat.source",
       score_offset = -5,
       enabled = function()
-        local bufname = vim.api.nvim_buf_get_name(0)
-        return bufname:sub(-#"ginit.vim") == "ginit.vim" or bufname:sub(-#"goneovim.lua") == "goneovim.lua"
+        return require("util.font_completion").is_enabled(0)
       end,
     },
     -- dadbod has native blink support

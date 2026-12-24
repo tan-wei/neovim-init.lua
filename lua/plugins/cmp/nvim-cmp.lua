@@ -142,15 +142,13 @@ M.config = function()
     end
   end
 
-  local buf_is_ginit_vim = make_buf_is_checker "ginit.vim"
-  local buf_is_goneovim_lua = make_buf_is_checker "goneovim.lua"
   local buf_is_cargo_toml = make_buf_is_checker "Cargo.toml"
 
-  vim.api.nvim_create_autocmd("BufReadPre", {
+  vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
     callback = function(t)
       local sources = default_cmp_sources
 
-      if buf_is_ginit_vim(t.buf) or buf_is_goneovim_lua(t.buf) then
+      if require("util.font_completion").is_enabled(t.buf) then
         sources[#sources + 1] = { name = "fonts", option = { space_filter = "-" } }
       end
 
