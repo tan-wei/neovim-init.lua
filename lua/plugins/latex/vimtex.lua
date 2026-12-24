@@ -87,7 +87,7 @@ M.init = function()
     group = vimtex_group,
     pattern = "VimtexEventCompiling",
     callback = function()
-      require("util.task_progress").start("vimtex", { icon = "", label = "LaTeX" })
+      require("util.task_progress").start("vimtex", { icon = "", label = "LaTeX", pattern = "sand" })
     end,
   })
 

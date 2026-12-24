@@ -372,7 +372,7 @@ function M.export(opts)
   local task_progress = require "util.task_progress"
   local task_key = "md_pdf:" .. out_path
 
-  task_progress.start(task_key, { icon = "", label = "PDF (" .. backend .. ")" })
+  task_progress.start(task_key, { icon = "", label = "PDF (" .. backend .. ")", pattern = "growHorizontal" })
 
   local function finish(ok, export_err)
     task_progress.stop(task_key)

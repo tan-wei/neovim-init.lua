@@ -1,31 +1,36 @@
 local M = {}
 
-local TASK_SPINNER_ID = "task_progress"
+local TASK_SPINNER_PREFIX = "task_progress:"
+local DEFAULT_TASK_PATTERN = "dots"
 local LINT_SPINNER_ID = "nvim_lint"
 
-local task_spinner_configured = false
+local configured_task_patterns = {}
+local running_task_patterns = {}
 local lint_spinner_configured = false
-local task_spinning = false
 local lint_spinning = false
 
----@type table<string, { key: string, icon: string, label: string, started_at: integer, seq: integer }>
+---@type table<string, { key: string, icon: string, label: string, pattern: string, started_at: integer, seq: integer }>
 local active_tasks = {}
 local task_seq = 0
 
 ---@type uv.uv_timer_t?
 local lint_timer = nil
 
-local function ensure_task_spinner()
+local function task_spinner_id(pattern)
+  return TASK_SPINNER_PREFIX .. pattern
+end
+
+local function ensure_task_spinner(pattern)
   local ok, spinner = pcall(require, "spinner")
   if not ok then
     return nil
   end
 
-  if not task_spinner_configured then
-    task_spinner_configured = true
-    spinner.config(TASK_SPINNER_ID, {
+  if not configured_task_patterns[pattern] then
+    configured_task_patterns[pattern] = true
+    spinner.config(task_spinner_id(pattern), {
       kind = "statusline",
-      pattern = "dots",
+      pattern = pattern,
       placeholder = "",
     })
   end
@@ -43,13 +48,40 @@ local function ensure_lint_spinner()
     lint_spinner_configured = true
     spinner.config(LINT_SPINNER_ID, {
       kind = "statusline",
-      pattern = "dots",
+      pattern = "bounce",
       initial_delay_ms = 200,
       placeholder = "",
     })
   end
 
   return spinner
+end
+
+local function sync_task_spinners()
+  local needed = {}
+  for _, entry in pairs(active_tasks) do
+    needed[entry.pattern] = true
+  end
+
+  for pattern in pairs(needed) do
+    if not running_task_patterns[pattern] then
+      local spinner = ensure_task_spinner(pattern)
+      if spinner then
+        running_task_patterns[pattern] = true
+        spinner.start(task_spinner_id(pattern))
+      end
+    end
+  end
+
+  for pattern in pairs(running_task_patterns) do
+    if not needed[pattern] then
+      running_task_patterns[pattern] = nil
+      local spinner = ensure_task_spinner(pattern)
+      if spinner then
+        spinner.stop(task_spinner_id(pattern), true)
+      end
+    end
+  end
 end
 
 local function format_elapsed(seconds)
@@ -76,24 +108,19 @@ local function ordered_tasks()
 end
 
 ---@param key string
----@param opts { icon: string, label: string }
+---@param opts { icon: string, label: string, pattern?: string }
 function M.start(key, opts)
   task_seq = task_seq + 1
   active_tasks[key] = {
     key = key,
     icon = opts.icon or "",
     label = opts.label or key,
+    pattern = opts.pattern or DEFAULT_TASK_PATTERN,
     started_at = os.time(),
     seq = task_seq,
   }
 
-  if not task_spinning then
-    local spinner = ensure_task_spinner()
-    if spinner then
-      task_spinning = true
-      spinner.start(TASK_SPINNER_ID)
-    end
-  end
+  sync_task_spinners()
 end
 
 ---@param key string
@@ -103,14 +130,7 @@ function M.stop(key)
   end
 
   active_tasks[key] = nil
-
-  if next(active_tasks) == nil and task_spinning then
-    task_spinning = false
-    local spinner = ensure_task_spinner()
-    if spinner then
-      spinner.stop(TASK_SPINNER_ID, true)
-    end
-  end
+  sync_task_spinners()
 end
 
 function M.is_running()
@@ -124,15 +144,15 @@ function M.status(opts)
     return ""
   end
 
-  local spinner = ensure_task_spinner()
-  local frame = spinner and spinner.render(TASK_SPINNER_ID) or ""
-  if frame == "" then
-    return ""
-  end
-
   local tasks = ordered_tasks()
   local primary = tasks[1]
   if not primary then
+    return ""
+  end
+
+  local spinner = ensure_task_spinner(primary.pattern)
+  local frame = spinner and spinner.render(task_spinner_id(primary.pattern)) or ""
+  if frame == "" then
     return ""
   end
 

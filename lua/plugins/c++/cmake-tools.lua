@@ -442,7 +442,7 @@ M.config = function(_, opts)
     end
 
     local task_progress = require "util.task_progress"
-    task_progress.start("cmake_kits", { icon = "", label = "CMake Kits" })
+    task_progress.start("cmake_kits", { icon = "", label = "CMake Kits", pattern = "boxBounce2" })
 
     kit_scanner.scan_async(scan_opts, function(result)
       task_progress.stop "cmake_kits"
@@ -590,7 +590,7 @@ M.config = function(_, opts)
       opts = get_generate_quickfix_opts(),
     })
 
-    task_progress.start("cmake_generate", { icon = "", label = "CMake Generate" })
+    task_progress.start("cmake_generate", { icon = "", label = "CMake Generate", pattern = "pipe" })
 
     local function wrapped_callback(result)
       restore_executor()
