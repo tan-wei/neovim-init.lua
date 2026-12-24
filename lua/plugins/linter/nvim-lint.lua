@@ -110,6 +110,7 @@ end
 
 M.config = function()
   local lint = require "lint"
+  local task_progress = require "util.task_progress"
 
   refresh_linters(lint)
 
@@ -117,6 +118,7 @@ M.config = function()
     callback = function()
       refresh_linters(lint)
       lint.try_lint()
+      task_progress.watch_lint()
     end,
   })
 
@@ -131,6 +133,7 @@ M.config = function()
     callback = function()
       refresh_linters(lint)
       lint.try_lint()
+      task_progress.watch_lint()
     end,
   })
 end

@@ -441,7 +441,11 @@ M.config = function(_, opts)
       vim.notify("CMake kits: scanning PATH", vim.log.levels.INFO)
     end
 
+    local task_progress = require "util.task_progress"
+    task_progress.start("cmake_kits", { icon = "", label = "CMake Kits" })
+
     kit_scanner.scan_async(scan_opts, function(result)
+      task_progress.stop "cmake_kits"
       notify_scan_result(result)
       if type(on_complete) == "function" then
         on_complete(result)
@@ -567,6 +571,7 @@ M.config = function(_, opts)
       return cmake_tools.generate(cmd_opts, callback)
     end
 
+    local task_progress = require "util.task_progress"
     local previous_executor = active_config.executor
     local restored = false
 
@@ -577,12 +582,15 @@ M.config = function(_, opts)
 
       restored = true
       active_config.executor = previous_executor
+      task_progress.stop "cmake_generate"
     end
 
     active_config.executor = vim.tbl_deep_extend("force", vim.deepcopy(previous_executor or {}), {
       name = "quickfix",
       opts = get_generate_quickfix_opts(),
     })
+
+    task_progress.start("cmake_generate", { icon = "", label = "CMake Generate" })
 
     local function wrapped_callback(result)
       restore_executor()

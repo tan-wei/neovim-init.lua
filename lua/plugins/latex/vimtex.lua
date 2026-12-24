@@ -73,12 +73,34 @@ end
 M.init = function()
   apply_vimtex_config()
 
+  local vimtex_group = vim.api.nvim_create_augroup("user_vimtex_project_config", { clear = true })
+
   -- `M.init` runs before nvim-config-local sources `.nvim/nvim.lua`, so reapply
   -- VimTeX globals whenever project-local config loads, reloads, or resets.
   vim.api.nvim_create_autocmd("User", {
-    group = vim.api.nvim_create_augroup("user_vimtex_project_config", { clear = true }),
+    group = vimtex_group,
     pattern = "ProjectConfigChanged",
     callback = apply_vimtex_config,
+  })
+
+  vim.api.nvim_create_autocmd("User", {
+    group = vimtex_group,
+    pattern = "VimtexEventCompiling",
+    callback = function()
+      require("util.task_progress").start("vimtex", { icon = "", label = "LaTeX" })
+    end,
+  })
+
+  vim.api.nvim_create_autocmd("User", {
+    group = vimtex_group,
+    pattern = {
+      "VimtexEventCompileSuccess",
+      "VimtexEventCompileFailed",
+      "VimtexEventCompileStopped",
+    },
+    callback = function()
+      require("util.task_progress").stop "vimtex"
+    end,
   })
 end
 

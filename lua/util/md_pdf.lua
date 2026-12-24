@@ -369,11 +369,22 @@ function M.export(opts)
   local src_dir = vim.fn.fnamemodify(src_path, ":p:h")
   local out_path = opts.out_path or (vim.fn.fnamemodify(src_path, ":p:r") .. ".pdf")
   local should_open = opts.open ~= false
+  local task_progress = require "util.task_progress"
+  local task_key = "md_pdf:" .. out_path
+
+  task_progress.start(task_key, { icon = "", label = "PDF (" .. backend .. ")" })
+
+  local function finish(ok, export_err)
+    task_progress.stop(task_key)
+    if opts.on_done then
+      opts.on_done(ok, export_err)
+    end
+  end
 
   if backend == "typst" then
-    export_with_typst(src_path, out_path, src_dir, should_open, opts.on_done)
+    export_with_typst(src_path, out_path, src_dir, should_open, finish)
   else
-    export_with_chrome(src_path, out_path, src_dir, should_open, opts.on_done)
+    export_with_chrome(src_path, out_path, src_dir, should_open, finish)
   end
 end
 
