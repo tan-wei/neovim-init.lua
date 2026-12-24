@@ -222,6 +222,31 @@ M.config = function()
     return text:gsub("%%", "%%%%")
   end
 
+  local function format_jj_counts(counts)
+    if type(counts) ~= "table" then
+      return nil
+    end
+
+    local parts = {}
+    if (counts.conflicted or 0) > 0 then
+      table.insert(parts, counts.conflicted .. "!")
+    end
+    if (counts.added or 0) > 0 then
+      table.insert(parts, counts.added .. "+")
+    end
+    if (counts.modified or 0) > 0 then
+      table.insert(parts, counts.modified .. "*")
+    end
+    if (counts.renamed or 0) > 0 then
+      table.insert(parts, counts.renamed .. "~")
+    end
+    if (counts.deleted or 0) > 0 then
+      table.insert(parts, counts.deleted .. "-")
+    end
+
+    return #parts > 0 and table.concat(parts, " ") or nil
+  end
+
   local jj = badge {
     function()
       local state = jj_status.get()
@@ -232,12 +257,13 @@ M.config = function()
       if not state.change_id then
         return text
       end
+      local counts_text = wider_than(90) and format_jj_counts(state.counts) or nil
       if state.conflict then
-        text = text .. "  conflict"
+        text = text .. "  " .. (counts_text or "conflict")
       elseif state.empty then
         text = text .. " ∅"
       else
-        text = text .. " *"
+        text = text .. " " .. (counts_text or "*")
       end
       if state.divergent then
         text = text .. " divergent"
