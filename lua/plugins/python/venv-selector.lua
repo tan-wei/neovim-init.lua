@@ -2,7 +2,7 @@
 local M = {
   "linux-cultist/venv-selector.nvim",
   dependencies = {
-    "mfussenegger/nvim-dap-python",
+    { "mfussenegger/nvim-dap-python", lazy = true },
   },
   ft = "python",
   cmd = "VenvSelect",

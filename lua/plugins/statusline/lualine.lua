@@ -1027,8 +1027,26 @@ M.config = function()
     on_click = on_overseer_click,
   }
 
+  -- Defer loading overseer.nvim until it is actually used instead of letting
+  -- lualine's built-in "overseer" component trigger it eagerly on startup.
+  local LazyOverseerComponent = require("lualine.component"):extend()
+  function LazyOverseerComponent:init(options)
+    LazyOverseerComponent.super.init(self, options)
+    self._inner = nil
+  end
+  function LazyOverseerComponent:update_status()
+    if not package.loaded["overseer"] then
+      return ""
+    end
+    if not self._inner then
+      local OverseerComponent = require "lualine.components.overseer"
+      self._inner = OverseerComponent(self.options)
+    end
+    return self._inner:update_status()
+  end
+
   local overseer_status = {
-    "overseer",
+    LazyOverseerComponent,
     on_click = on_overseer_click,
   }
 

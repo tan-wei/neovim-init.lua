@@ -21,7 +21,8 @@ local M = {
       },
     },
   },
-  event = "VeryLazy",
+  lazy = true,
+  cmd = "Neotest",
 }
 
 local ctest_source_extensions = {

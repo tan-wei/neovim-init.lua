@@ -1,7 +1,16 @@
 ---@type LazyPluginSpec
 local M = {
   "stevearc/overseer.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = {
+    "OverseerRun",
+    "OverseerShell",
+    "OverseerToggle",
+    "OverseerOpen",
+    "OverseerClose",
+    "OverseerTaskAction",
+    "OverseerBuild",
+  },
 }
 
 -- Third-party integrations are split across plugin configs:
@@ -12,6 +21,7 @@ M.config = function()
   local overseer = require "overseer"
 
   overseer.setup {
+    dap = false,
     disable_template_modules = {
       "overseer.template.just",
     },

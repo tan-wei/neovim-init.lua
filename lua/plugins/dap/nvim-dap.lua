@@ -91,6 +91,10 @@ M.config = function()
   dap.listeners.before.event_exited.dapui_config = function()
     dapui.close()
   end
+
+  if package.loaded["overseer"] then
+    require("overseer").enable_dap()
+  end
 end
 
 M.keys = require("user.keymap.registry").lazy_keys "nvim-dap"
