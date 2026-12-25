@@ -598,7 +598,7 @@ function M.dashboard_section(opts)
 
   local title
   if #targets > 1 then
-    title = ("Git Activity [%d/%d] %s  ([/] switch)"):format(idx, #targets, target.name)
+    title = ("Git Activity [%d/%d] %s  ([ · ] switch)"):format(idx, #targets, target.name)
   else
     title = ("Git Activity (%s · %dw)"):format(target.name, WEEKS)
   end
@@ -657,23 +657,6 @@ function M.dashboard_section(opts)
       { summary, hl = "SnacksDashboardSpecial" },
     },
   })
-
-  if #targets > 1 then
-    table.insert(items, {
-      key = "[",
-      hidden = true,
-      action = function()
-        M.cycle_session(-1)
-      end,
-    })
-    table.insert(items, {
-      key = "]",
-      hidden = true,
-      action = function()
-        M.cycle_session(1)
-      end,
-    })
-  end
 
   return items
 end
