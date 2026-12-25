@@ -62,7 +62,9 @@ M.config = function()
         return buf.name
       end,
       close_command = "BdeleteOrClose %d",
-      right_mouse_command = "BdeleteOrClose %d",
+      right_mouse_command = function(bufnr)
+        require("util.buffer_close").tab_context_menu(bufnr)
+      end,
       left_mouse_command = "buffer %d",
       middle_mouse_command = nil,
       indicator = { style = "icon", icon = "▎" },
