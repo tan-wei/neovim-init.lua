@@ -21,8 +21,16 @@ local function clear_stale_codelens_namespaces(buffers)
 end
 
 M.enable_ccls_codelens = function(client, bufnr)
+  if not (client and client:supports_method "textDocument/codeLens") then
+    return
+  end
+
   clear_stale_codelens_namespaces { [bufnr] = true }
-  vim.lsp.codelens.enable(true, { client_id = client.id, bufnr = bufnr })
+  -- Enable at buffer scope rather than `{ client_id, bufnr }`: in Neovim 0.14's
+  -- `vim.lsp._capability.enable`, passing both only records the client marker
+  -- (`if client ... elseif bufnr`), leaving `is_enabled({ bufnr, client_id })`
+  -- false so `Client:_on_detach` skips `on_detach` and crashes in `codelens.lua`.
+  vim.lsp.codelens.enable(true, { bufnr = bufnr })
 end
 
 M.restart_clients = function(clients, reason)
