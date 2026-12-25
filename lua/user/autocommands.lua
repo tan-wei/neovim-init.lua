@@ -17,6 +17,10 @@ vim.api.nvim_create_user_command("DebugConfigCreate", function()
   require("util.debug_project").create()
 end, { desc = "Create project debug launch and task configs" })
 
+vim.api.nvim_create_user_command("EnvInfo", function()
+  require("util.env_info").open()
+end, { desc = "Inspect OS, client, and provider probe results" })
+
 vim.api.nvim_create_user_command("MdToPdf", function(cmd_opts)
   local backend = cmd_opts.args ~= "" and cmd_opts.args or "auto"
   require("util.md_pdf").export {
