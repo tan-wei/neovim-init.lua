@@ -5,7 +5,7 @@ local M = {
     "kevinhwang91/promise-async",
     "luukvbaal/statuscol.nvim",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

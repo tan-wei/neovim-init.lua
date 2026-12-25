@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "tzachar/highlight-undo.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

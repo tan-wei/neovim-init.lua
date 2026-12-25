@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "mvllow/modes.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

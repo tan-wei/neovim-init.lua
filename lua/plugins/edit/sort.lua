@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "sQVe/sort.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

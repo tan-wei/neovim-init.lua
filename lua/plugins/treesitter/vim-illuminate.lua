@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "RRethy/vim-illuminate",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.init = function()

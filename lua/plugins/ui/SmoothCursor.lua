@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "gen740/SmoothCursor.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "chrisgrieser/nvim-various-textobjs",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.keys = require("user.keymap.registry").lazy_keys "nvim-various-textobjs"

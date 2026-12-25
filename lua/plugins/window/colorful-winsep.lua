@@ -4,7 +4,8 @@ local M = {
   dependencies = {
     "mawkler/modicator.nvim",
   },
-  event = "VeryLazy",
+  event = "WinNew",
+  cmd = { "Winsep", "WinsepColorMode" },
 }
 
 local FLOW_STEPS = 36

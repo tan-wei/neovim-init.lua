@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "karb94/neoscroll.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
   cond = function()
     return not require("util.client").has_native_smooth_scroll()
   end,

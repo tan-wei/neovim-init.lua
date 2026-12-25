@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.init = function()

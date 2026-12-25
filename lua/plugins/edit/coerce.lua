@@ -5,7 +5,7 @@ local M = {
     "gregorias/coop.nvim",
     "folke/which-key.nvim",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = true

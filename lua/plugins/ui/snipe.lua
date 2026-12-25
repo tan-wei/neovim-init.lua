@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "leath-dub/snipe.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {}

@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "nvim-mini/mini.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 local function apply_highlights()

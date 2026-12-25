@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "TaDaa/vimade",
-  event = "VeryLazy",
+  event = "WinNew",
 }
 
 local dim_whitelist_excluded_filetypes = {

@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "sphamba/smear-cursor.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
   cond = function()
     local client = require "util.client"
     return client.is_cui_client() and not client.has_native_cursor_animation() and not client.is_ssh()

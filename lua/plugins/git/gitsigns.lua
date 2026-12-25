@@ -1,7 +1,8 @@
 ---@type LazyPluginSpec
 local M = {
   "lewis6991/gitsigns.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = "Gitsigns",
 }
 
 M.config = function()

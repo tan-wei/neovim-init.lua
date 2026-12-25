@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "jake-stewart/multicursor.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

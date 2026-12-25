@@ -1,7 +1,8 @@
 ---@type LazyPluginSpec
 local M = {
   "stevearc/conform.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = "ConformInfo",
 }
 
 M.init = function()

@@ -5,7 +5,7 @@ local M = {
     "nvim-tree/nvim-web-devicons",
     "nvim-lua/plenary.nvim",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

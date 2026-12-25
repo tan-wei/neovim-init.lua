@@ -4,7 +4,8 @@ local M = {
   dependencies = {
     "folke/which-key.nvim",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  keys = { "yo", "[o", "]o" },
 }
 
 M.config = function()

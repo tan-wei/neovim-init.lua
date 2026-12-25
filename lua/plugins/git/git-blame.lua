@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "f-person/git-blame.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

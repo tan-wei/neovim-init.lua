@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "aaronik/Treewalker.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

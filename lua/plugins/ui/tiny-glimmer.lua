@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "rachartier/tiny-glimmer.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

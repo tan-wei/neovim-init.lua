@@ -1,7 +1,14 @@
 ---@type LazyPluginSpec
 local M = {
   "WhoIsSethDaniel/mason-tool-installer.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = {
+    "MasonToolsInstall",
+    "MasonToolsInstallSync",
+    "MasonToolsUpdate",
+    "MasonToolsUpdateSync",
+    "MasonToolsClean",
+  },
 }
 
 M.config = function()

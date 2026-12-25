@@ -4,7 +4,8 @@ local M = {
   dependencies = {
     "ibhagwan/fzf-lua",
   },
-  event = "VeryLazy",
+  event = "BufReadPost",
+  cmd = "FzfLua",
 }
 
 M.config = function()

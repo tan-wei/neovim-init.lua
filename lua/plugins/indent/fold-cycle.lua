@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "jghauser/fold-cycle.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = true

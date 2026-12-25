@@ -3,9 +3,9 @@ local M = {
   "folke/todo-comments.nvim",
   dependencies = {
     "nvim-lua/plenary.nvim",
-    "folke/trouble.nvim",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = { "TodoTrouble", "TodoFzfLua", "TodoQuickFix", "TodoLocList" },
 }
 
 M.opts = {

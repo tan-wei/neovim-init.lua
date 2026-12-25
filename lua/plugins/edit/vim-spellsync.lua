@@ -1,7 +1,8 @@
 ---@type LazyPluginSpec
 local M = {
   "micarmst/vim-spellsync",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
+  cmd = "SpellSync",
 }
 
 M.init = function()

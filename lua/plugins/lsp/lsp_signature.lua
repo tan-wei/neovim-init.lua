@@ -4,7 +4,7 @@ local M = {
   enabled = function()
     return vim.g.completion_engine ~= "blink"
   end,
-  event = "VeryLazy",
+  event = "LspAttach",
 }
 
 M.config = function()

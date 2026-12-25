@@ -2,7 +2,7 @@
 local M = {
   "andrewferrier/debugprint.nvim",
   version = "*",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
   cmd = "Debugprint",
 }
 

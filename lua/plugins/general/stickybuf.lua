@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "stevearc/stickybuf.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "kevinhwang91/nvim-hlslens",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

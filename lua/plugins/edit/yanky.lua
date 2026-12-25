@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "gbprod/yanky.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
   dependencies = {
     "kkharji/sqlite.lua",
   },

@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "mbbill/undotree",
-  event = "VeryLazy",
+  cmd = { "UndotreeToggle", "UndotreeShow", "UndotreeHide", "UndotreeFocus" },
 }
 
 M.init = function()

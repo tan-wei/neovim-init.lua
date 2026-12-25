@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "dstein64/nvim-scrollview",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.config = function()

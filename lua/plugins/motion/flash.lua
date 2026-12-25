@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "folke/flash.nvim",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 local function apply_flash_rainbow_palette()

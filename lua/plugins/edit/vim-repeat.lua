@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "tpope/vim-repeat",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 return M

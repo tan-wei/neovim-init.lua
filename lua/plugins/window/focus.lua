@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "nvim-focus/focus.nvim",
-  event = "VeryLazy",
+  event = "WinNew",
 }
 
 M.init = function()

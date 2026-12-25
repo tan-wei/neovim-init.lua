@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "junegunn/vim-easy-align",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 return M

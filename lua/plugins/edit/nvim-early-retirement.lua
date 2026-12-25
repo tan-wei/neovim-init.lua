@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "chrisgrieser/nvim-early-retirement",
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

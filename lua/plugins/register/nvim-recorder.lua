@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "rcarriga/nvim-notify",
   },
-  event = "VeryLazy",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {
