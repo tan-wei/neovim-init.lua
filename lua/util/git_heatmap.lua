@@ -1,0 +1,430 @@
+local highlight = require "util.highlight"
+
+local M = {}
+
+local WEEKS = 24
+local CACHE_TTL_SECS = 300
+local CELL_CHAR = "■ "
+local EMPTY_CELL = "  "
+local DAY_LABELS = {
+  [1] = "    ", -- Sun
+  [2] = "Mon ",
+  [3] = "    ", -- Tue
+  [4] = "Wed ",
+  [5] = "    ", -- Thu
+  [6] = "Fri ",
+  [7] = "    ", -- Sat
+}
+local MONTH_NAMES = {
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+}
+
+local RAW_X11_GREEN = 0x90ee90
+
+---@type table<string, { counts: table<string, integer>, author?: string, fetched_at: integer, mtime: integer, loading?: boolean }>
+local cache = {}
+local hl_autocmd_registered = false
+
+---@param dir string
+---@return string?
+function M.get_repo_root(dir)
+  if vim.fn.executable "git" ~= 1 then
+    return nil
+  end
+
+  local target = dir or vim.fn.getcwd()
+  if Snacks and Snacks.git and type(Snacks.git.get_root) == "function" then
+    return Snacks.git.get_root(target)
+  end
+
+  return vim.fs.root(target, ".git")
+end
+
+local function head_log_mtime(root)
+  local candidates = {
+    vim.fs.joinpath(root, ".git", "logs", "HEAD"),
+    vim.fs.joinpath(root, ".git", "HEAD"),
+  }
+  for _, path in ipairs(candidates) do
+    local stat = vim.uv.fs_stat(path)
+    if stat and stat.mtime and stat.mtime.sec then
+      return stat.mtime.sec
+    end
+  end
+  return 0
+end
+
+local function resolve_theme_green(normal_bg)
+  local candidates = {
+    "RainbowDelimiterGreen",
+    "@string",
+    "String",
+    "DiagnosticOk",
+    "DiffAdd",
+  }
+
+  for _, group in ipairs(candidates) do
+    local fg = highlight.first({ group }, "fg", nil)
+    if fg and fg ~= normal_bg and fg ~= RAW_X11_GREEN then
+      return fg
+    end
+  end
+
+  local term_green = highlight.parse_color(vim.g.terminal_color_2)
+  if term_green and term_green ~= normal_bg then
+    return term_green
+  end
+
+  return 0x98c379
+end
+
+function M.apply_highlights()
+  local normal = highlight.get "Normal" or {}
+  local normal_fg = normal.fg
+  local normal_bg = normal.bg
+  local green = resolve_theme_green(normal_bg)
+
+  if normal_bg then
+    local empty_fg = normal_fg and highlight.blend(normal_fg, normal_bg, 0.14)
+      or highlight.first({ "Comment", "NonText" }, "fg", 0x3b4261)
+    vim.api.nvim_set_hl(0, "SnacksGitHeat0", { fg = empty_fg })
+    vim.api.nvim_set_hl(0, "SnacksGitHeat1", { fg = highlight.blend(green, normal_bg, 0.34) })
+    vim.api.nvim_set_hl(0, "SnacksGitHeat2", { fg = highlight.blend(green, normal_bg, 0.56) })
+    vim.api.nvim_set_hl(0, "SnacksGitHeat3", { fg = highlight.blend(green, normal_bg, 0.78) })
+    vim.api.nvim_set_hl(0, "SnacksGitHeat4", { fg = green })
+    return
+  end
+
+  -- Transparent background fallback: link to existing theme highlight groups.
+  vim.api.nvim_set_hl(0, "SnacksGitHeat0", { link = "NonText" })
+  vim.api.nvim_set_hl(0, "SnacksGitHeat1", { link = "Comment" })
+  vim.api.nvim_set_hl(0, "SnacksGitHeat2", { fg = green })
+  vim.api.nvim_set_hl(0, "SnacksGitHeat3", { fg = green })
+  vim.api.nvim_set_hl(0, "SnacksGitHeat4", { fg = green, bold = true })
+end
+
+function M.setup_highlights()
+  M.apply_highlights()
+
+  if hl_autocmd_registered then
+    return
+  end
+  hl_autocmd_registered = true
+
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("UserSnacksGitHeatmapHighlights", { clear = true }),
+    callback = M.apply_highlights,
+  })
+end
+
+--- Build date metadata for a 24-week Sun..Sat calendar ending on `now_ts`.
+---@param now_ts? integer
+---@return { start_ts: integer, today_ts: integer, start_date: string, cells: table<integer, table<integer, { date: string, future: boolean }>>, month_row: string }
+local function build_calendar(now_ts)
+  local now_tbl = os.date("*t", now_ts or os.time())
+  -- Anchor at local noon so DST +/- 1h transitions never skip or duplicate a day.
+  local today_noon = os.time {
+    year = now_tbl.year,
+    month = now_tbl.month,
+    day = now_tbl.day,
+    hour = 12,
+    min = 0,
+    sec = 0,
+  }
+  local today_wday = now_tbl.wday -- 1 = Sun .. 7 = Sat
+  local day_secs = 86400
+  local start_noon = today_noon - ((today_wday - 1) + (WEEKS - 1) * 7) * day_secs
+
+  local cells = {}
+  for row = 1, 7 do
+    cells[row] = {}
+  end
+
+  local month_positions = {}
+  local last_month = nil
+
+  for week = 1, WEEKS do
+    local week_start = start_noon + (week - 1) * 7 * day_secs
+    local week_tbl = os.date("*t", week_start)
+    if week_tbl.month ~= last_month then
+      table.insert(month_positions, { week = week, label = MONTH_NAMES[week_tbl.month] })
+      last_month = week_tbl.month
+    end
+
+    for row = 1, 7 do
+      local ts = week_start + (row - 1) * day_secs
+      cells[row][week] = {
+        date = os.date("%Y-%m-%d", ts),
+        future = ts > today_noon,
+      }
+    end
+  end
+
+  -- Lay out month labels aligned above each week's 2-column cell.
+  local total_width = WEEKS * 2
+  local chars = {}
+  for i = 1, total_width do
+    chars[i] = " "
+  end
+
+  local min_col = 1
+  for _, item in ipairs(month_positions) do
+    local col = (item.week - 1) * 2 + 1
+    if col >= min_col and col + #item.label - 1 <= total_width then
+      for i = 1, #item.label do
+        chars[col + i - 1] = item.label:sub(i, i)
+      end
+      min_col = col + #item.label + 1
+    end
+  end
+
+  return {
+    start_ts = start_noon,
+    today_ts = today_noon,
+    start_date = os.date("%Y-%m-%d", start_noon),
+    cells = cells,
+    month_row = table.concat(chars),
+  }
+end
+
+---@param count integer
+---@param scale_max integer
+---@return integer level 0..4
+local function heat_level(count, scale_max)
+  if count <= 0 then
+    return 0
+  end
+  if scale_max <= 4 then
+    return math.min(4, count)
+  end
+  return math.max(1, math.min(4, math.ceil((count / scale_max) * 4)))
+end
+
+---@param counts table<string, integer>
+---@param today_ts integer
+---@return integer total, integer streak, integer scale_max
+local function compute_stats(counts, cal)
+  local total = 0
+  local non_zero = {}
+
+  for week = 1, WEEKS do
+    for row = 1, 7 do
+      local cell = cal.cells[row][week]
+      if not cell.future then
+        local c = counts[cell.date] or 0
+        total = total + c
+        if c > 0 then
+          table.insert(non_zero, c)
+        end
+      end
+    end
+  end
+
+  table.sort(non_zero)
+  local scale_max = 0
+  if #non_zero > 0 then
+    -- Use 95th percentile so a single huge bulk-commit day does not wash out the rest.
+    local p95_idx = math.max(1, math.min(#non_zero, math.ceil(#non_zero * 0.95)))
+    scale_max = non_zero[p95_idx]
+  end
+
+  -- Active streak: consecutive days with commits ending today (or yesterday if none yet today).
+  local day_secs = 86400
+  local today_key = os.date("%Y-%m-%d", cal.today_ts)
+  local cursor_ts = (counts[today_key] or 0) > 0 and cal.today_ts or (cal.today_ts - day_secs)
+  local streak = 0
+  while cursor_ts >= cal.start_ts do
+    local key = os.date("%Y-%m-%d", cursor_ts)
+    if (counts[key] or 0) > 0 then
+      streak = streak + 1
+      cursor_ts = cursor_ts - day_secs
+    else
+      break
+    end
+  end
+
+  return total, streak, scale_max
+end
+
+---@param root string
+---@param start_date string
+---@param on_done? fun()
+local function fetch_async(root, start_date, on_done)
+  local entry = cache[root]
+  if entry and entry.loading then
+    return
+  end
+
+  local mtime = head_log_mtime(root)
+  cache[root] = {
+    counts = entry and entry.counts or {},
+    author = entry and entry.author or nil,
+    fetched_at = entry and entry.fetched_at or 0,
+    mtime = mtime,
+    loading = true,
+  }
+
+  local function run_git_log(author)
+    local cmd = {
+      "git",
+      "-C",
+      root,
+      "log",
+      "--all",
+      "--since=" .. start_date .. " 00:00:00",
+      "--format=%ad",
+      "--date=short",
+    }
+    if author and author ~= "" then
+      table.insert(cmd, "--fixed-strings")
+      table.insert(cmd, "--author=" .. author)
+    end
+
+    vim.system(cmd, { text = true }, function(res)
+      local counts = {}
+      if res.code == 0 and type(res.stdout) == "string" then
+        for line in res.stdout:gmatch "[^\r\n]+" do
+          local date = line:match "^(%d%d%d%d%-%d%d%-%d%d)$"
+          if date then
+            counts[date] = (counts[date] or 0) + 1
+          end
+        end
+      end
+
+      vim.schedule(function()
+        cache[root] = {
+          counts = counts,
+          author = author,
+          fetched_at = os.time(),
+          mtime = head_log_mtime(root),
+          loading = false,
+        }
+        if on_done then
+          on_done()
+        elseif Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+          pcall(Snacks.dashboard.update)
+        end
+      end)
+    end)
+  end
+
+  -- Resolve the current repository's effective user (repo-local first, then global).
+  vim.system({ "git", "-C", root, "config", "user.email" }, { text = true }, function(email_res)
+    local email = email_res.code == 0 and vim.trim(email_res.stdout or "") or ""
+    if email ~= "" then
+      run_git_log(email)
+      return
+    end
+
+    vim.system({ "git", "-C", root, "config", "user.name" }, { text = true }, function(name_res)
+      local name = name_res.code == 0 and vim.trim(name_res.stdout or "") or ""
+      run_git_log(name ~= "" and name or nil)
+    end)
+  end)
+end
+
+---@param root string
+---@return table<string, integer>, boolean is_loading
+function M.get_counts(root, start_date, on_done)
+  local entry = cache[root]
+  local now = os.time()
+  local mtime = head_log_mtime(root)
+
+  if not entry or (not entry.loading and (now - entry.fetched_at >= CACHE_TTL_SECS or entry.mtime ~= mtime)) then
+    fetch_async(root, start_date, on_done)
+    entry = cache[root]
+  end
+
+  return (entry and entry.counts or {}), (entry and entry.loading == true and entry.fetched_at == 0)
+end
+
+--- Return a snacks.dashboard section for the current repository's Git activity.
+--- Returns nil when outside a Git repository (so non-Git sessions cleanly omit it).
+---@param opts? { pane?: integer, indent?: number, padding?: number, dir?: string }
+---@return snacks.dashboard.Section?
+function M.dashboard_section(opts)
+  opts = opts or {}
+  local root = M.get_repo_root(opts.dir)
+  if not root then
+    return nil
+  end
+
+  M.setup_highlights()
+
+  local cal = build_calendar()
+  local counts, is_loading = M.get_counts(root, cal.start_date)
+  local total, streak, scale_max = compute_stats(counts, cal)
+  local repo_name = vim.fs.basename(root)
+  local indent = opts.indent or 2
+  local pane = opts.pane or 2
+
+  local items = {
+    {
+      pane = pane,
+      icon = "󰊢 ",
+      title = ("Git Activity (%s · %dw)"):format(repo_name, WEEKS),
+      padding = 0,
+    },
+    {
+      pane = pane,
+      indent = indent,
+      text = {
+        { "    " .. cal.month_row, hl = "SnacksDashboardFooter" },
+      },
+    },
+  }
+
+  for row = 1, 7 do
+    local line = {
+      { DAY_LABELS[row], hl = "SnacksDashboardFooter" },
+    }
+    for week = 1, WEEKS do
+      local cell = cal.cells[row][week]
+      if cell.future then
+        table.insert(line, { EMPTY_CELL })
+      else
+        local level = heat_level(counts[cell.date] or 0, scale_max)
+        table.insert(line, { CELL_CHAR, hl = "SnacksGitHeat" .. level })
+      end
+    end
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      text = line,
+    })
+  end
+
+  local summary = is_loading and "loading…"
+    or (streak > 0 and ("%d commits · %dd streak"):format(total, streak) or ("%d commits"):format(total))
+
+  table.insert(items, {
+    pane = pane,
+    indent = indent,
+    padding = opts.padding or 1,
+    text = {
+      { "    Less ", hl = "SnacksDashboardFooter" },
+      { CELL_CHAR, hl = "SnacksGitHeat0" },
+      { CELL_CHAR, hl = "SnacksGitHeat1" },
+      { CELL_CHAR, hl = "SnacksGitHeat2" },
+      { CELL_CHAR, hl = "SnacksGitHeat3" },
+      { CELL_CHAR, hl = "SnacksGitHeat4" },
+      { "More  ·  ", hl = "SnacksDashboardFooter" },
+      { summary, hl = "SnacksDashboardSpecial" },
+    },
+  })
+
+  return items
+end
+
+return M
