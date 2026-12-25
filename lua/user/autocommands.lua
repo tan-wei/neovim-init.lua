@@ -21,6 +21,14 @@ vim.api.nvim_create_user_command("EnvInfo", function()
   require("util.env_info").open()
 end, { desc = "Inspect OS, client, and provider probe results" })
 
+vim.api.nvim_create_user_command("BufCloseMenu", function()
+  require("util.buffer_close").open_menu()
+end, { desc = "Open VSCode-style batch buffer close menu" })
+
+vim.api.nvim_create_user_command("BufCloseOutsideCwd", function()
+  require("util.buffer_close").close_outside_cwd()
+end, { desc = "Close all buffers outside the current working directory" })
+
 vim.api.nvim_create_user_command("MdToPdf", function(cmd_opts)
   local backend = cmd_opts.args ~= "" and cmd_opts.args or "auto"
   require("util.md_pdf").export {

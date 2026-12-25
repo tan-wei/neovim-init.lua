@@ -70,29 +70,8 @@ local function coerce_expand(mode_name)
   end
 end
 
-local function is_buffer_pinned(bufnr)
-  local ok, val = pcall(vim.api.nvim_buf_get_var, bufnr, "ignore_early_retirement")
-  if ok and val then
-    return true
-  end
-  if package.loaded["bufferline.groups"] then
-    return require("bufferline.groups")._is_pinned { id = bufnr }
-  end
-  return false
-end
-
 local function close_unpinned_buffers()
-  local bufdelete = require("snacks").bufdelete
-  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if
-      vim.api.nvim_buf_is_valid(bufnr)
-      and vim.bo[bufnr].buflisted
-      and vim.bo[bufnr].buftype == ""
-      and not is_buffer_pinned(bufnr)
-    then
-      bufdelete.delete(bufnr)
-    end
-  end
+  require("util.buffer_close").close_unpinned()
 end
 
 local function yank_buffer_path(modifier)
@@ -267,7 +246,23 @@ function M.entries()
       mode = "n",
     },
     { "<leader>bo", "<cmd>BufferLineCloseOthers<cr>", desc = "[b]uffer close [o]thers", mode = "n" },
+    {
+      "<leader>bO",
+      function()
+        require("util.buffer_close").close_outside_cwd()
+      end,
+      desc = "[b]uffer close [O]utside cwd",
+      mode = "n",
+    },
     { "<leader>bu", close_unpinned_buffers, desc = "[b]uffer close [u]npinned", mode = "n" },
+    {
+      "<leader>bx",
+      function()
+        require("util.buffer_close").open_menu()
+      end,
+      desc = "[b]uffer batch close menu ([x])",
+      mode = "n",
+    },
     { "<leader>be", "<cmd>enew<cr>", desc = "[b]uffer [e]mpty new", mode = "n" },
     { "<leader>br", "<cmd>edit!<cr>", desc = "[b]uffer [r]eload", mode = "n" },
     { "<leader>by", yank_buffer_path "%:.", desc = "[b]uffer [y]ank relative path", mode = "n" },
