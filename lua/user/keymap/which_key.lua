@@ -245,22 +245,70 @@ function M.entries()
       desc = "[b]uffer close [a]ll",
       mode = "n",
     },
-    { "<leader>bo", "<cmd>BufferLineCloseOthers<cr>", desc = "[b]uffer close [o]thers", mode = "n" },
     {
-      "<leader>bO",
+      "<leader>bo",
       function()
-        require("util.buffer_close").close_outside_cwd()
+        require("util.buffer_close").close_others()
       end,
-      desc = "[b]uffer close [O]utside cwd",
+      desc = "[b]uffer close [o]thers",
       mode = "n",
     },
     { "<leader>bu", close_unpinned_buffers, desc = "[b]uffer close [u]npinned", mode = "n" },
+    { "<leader>bx", group = "[b]uffer batch close ([x])", mode = "n" },
     {
-      "<leader>bx",
+      "<leader>bxx",
       function()
         require("util.buffer_close").open_menu()
       end,
-      desc = "[b]uffer batch close menu ([x])",
+      desc = "[b]uffer batch close ([x]) menu ([x])",
+      mode = "n",
+    },
+    {
+      "<leader>bxo",
+      function()
+        require("util.buffer_close").close_outside_cwd()
+      end,
+      desc = "[b]uffer batch close ([x]) [o]utside cwd",
+      mode = "n",
+    },
+    {
+      "<leader>bxs",
+      function()
+        require("util.buffer_close").close_saved()
+      end,
+      desc = "[b]uffer batch close ([x]) [s]aved (unmodified)",
+      mode = "n",
+    },
+    {
+      "<leader>bxh",
+      function()
+        require("util.buffer_close").close_hidden()
+      end,
+      desc = "[b]uffer batch close ([x]) [h]idden (not visible)",
+      mode = "n",
+    },
+    {
+      "<leader>bxe",
+      function()
+        require("util.buffer_close").close_unnamed()
+      end,
+      desc = "[b]uffer batch close ([x]) [e]mpty / unnamed",
+      mode = "n",
+    },
+    {
+      "<leader>bxd",
+      function()
+        require("util.buffer_close").pick_close_by_directory()
+      end,
+      desc = "[b]uffer batch close ([x]) by [d]irectory",
+      mode = "n",
+    },
+    {
+      "<leader>bxf",
+      function()
+        require("util.buffer_close").pick_close_by_filetype()
+      end,
+      desc = "[b]uffer batch close ([x]) by [f]iletype",
       mode = "n",
     },
     { "<leader>be", "<cmd>enew<cr>", desc = "[b]uffer [e]mpty new", mode = "n" },
@@ -289,8 +337,22 @@ function M.entries()
     { "<leader>bp", "<cmd>BufferLinePick<cr>", desc = "[b]uffer [p]ick", mode = "n" },
     { "<leader>bP", "<cmd>BufferLinePickClose<cr>", desc = "[b]uffer [P]ick close", mode = "n" },
     { "<leader>bf", "<cmd>FzfLua buffers<cr>", desc = "[b]uffer [f]ind", mode = "n" },
-    { "<leader>bh", "<cmd>BufferLineCloseLeft<cr>", desc = "[b]uffer close left ([h])", mode = "n" },
-    { "<leader>bl", "<cmd>BufferLineCloseRight<cr>", desc = "[b]uffer close right ([l])", mode = "n" },
+    {
+      "<leader>bh",
+      function()
+        require("util.buffer_close").close_left()
+      end,
+      desc = "[b]uffer close left ([h])",
+      mode = "n",
+    },
+    {
+      "<leader>bl",
+      function()
+        require("util.buffer_close").close_right()
+      end,
+      desc = "[b]uffer close right ([l])",
+      mode = "n",
+    },
     { "<leader>bH", "<cmd>BufferLineMovePrev<cr>", desc = "[b]uffer move left ([H])", mode = "n" },
     { "<leader>bL", "<cmd>BufferLineMoveNext<cr>", desc = "[b]uffer move right ([L])", mode = "n" },
     -- Transition: also mapped to <leader><leader>b; can be removed once familiar
