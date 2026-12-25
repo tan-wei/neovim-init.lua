@@ -5,7 +5,7 @@ local M = {
     "nvim-treesitter/nvim-treesitter",
     "nvim-treesitter/nvim-treesitter-textobjects",
   },
-  event = "BufEnter",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.init = function()

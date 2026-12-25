@@ -4,8 +4,26 @@ local M = {
   dependencies = {
     "mason-org/mason-lspconfig.nvim",
   },
-  lazy = false,
+  event = { "BufReadPre", "BufNewFile" },
+  cmd = {
+    "Mason",
+    "MasonInstall",
+    "MasonUninstall",
+    "MasonUninstallAll",
+    "MasonLog",
+    "MasonUpdate",
+  },
 }
+
+M.init = function()
+  -- Expose Mason-installed executables on PATH without loading mason.nvim eagerly.
+  local mason_bin = vim.fs.joinpath(vim.fn.stdpath "data", "mason", "bin")
+  local sep = require("util.os").is_windows() and ";" or ":"
+  local path = vim.env.PATH or ""
+  if not vim.tbl_contains(vim.split(path, sep, { plain = true }), mason_bin) then
+    vim.env.PATH = mason_bin .. (path ~= "" and (sep .. path) or "")
+  end
+end
 
 M.config = function()
   local skip_automatic_install = vim.g.bootstrap_skip_mason_automatic_install

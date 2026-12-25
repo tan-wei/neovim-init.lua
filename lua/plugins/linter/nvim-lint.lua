@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "mfussenegger/nvim-lint",
-  event = "BufEnter",
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 local project_config = require "util.project_config"

@@ -5,13 +5,34 @@ local M = {
     "nvim-tree/nvim-web-devicons",
     "b0o/nvim-tree-preview.lua",
   },
-  event = "VimEnter",
+  event = { "BufReadPost", "BufNewFile", "SessionLoadPost" },
+  cmd = {
+    "NvimTreeToggle",
+    "NvimTreeOpen",
+    "NvimTreeFocus",
+    "NvimTreeFindFile",
+    "NvimTreeClose",
+    "BdeleteOrClose",
+  },
 }
 
 M.init = function()
   -- disable netrw at the very start of our init.lua
   vim.g.loaded_netrw = 1
   vim.g.loaded_netrwPlugin = 1
+
+  -- Load nvim-tree eagerly only when Neovim is launched with a directory path.
+  if vim.fn.argc(-1) > 0 then
+    local first_arg = vim.fn.argv(0)
+    if type(first_arg) == "string" and vim.fn.isdirectory(first_arg) == 1 then
+      vim.api.nvim_create_autocmd("VimEnter", {
+        once = true,
+        callback = function()
+          require("lazy").load { plugins = { "nvim-tree.lua" } }
+        end,
+      })
+    end
+  end
 end
 
 M.config = function()

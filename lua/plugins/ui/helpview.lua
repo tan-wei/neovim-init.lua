@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "OXY2DEV/helpview.nvim",
-  lazy = false,
+  ft = "help",
 }
 
 M.config = true

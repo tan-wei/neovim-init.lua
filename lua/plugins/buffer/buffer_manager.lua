@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "nvim-lua/plenary.nvim",
   },
-  event = { "BufEnter" },
+  event = { "BufReadPost", "BufNewFile" },
 }
 
 M.opts = {

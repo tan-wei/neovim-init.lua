@@ -1,7 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
   "rmagatti/auto-session",
-  dependencies = { "nvim-tree/nvim-tree.lua" },
   -- event = "VimEnter",
 }
 

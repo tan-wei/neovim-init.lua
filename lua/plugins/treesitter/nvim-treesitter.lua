@@ -8,7 +8,8 @@ local M = {
   "nvim-treesitter/nvim-treesitter",
   build = ":TSUpdate",
   branch = "main",
-  lazy = false,
+  event = { "BufReadPre", "BufNewFile" },
+  cmd = { "TSInstall", "TSUpdate", "TSUninstall", "TSLog" },
 }
 
 M.config = function()
