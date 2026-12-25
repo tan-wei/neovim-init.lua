@@ -90,6 +90,13 @@ M.config = function()
         },
         opts = { skip = true },
       },
+      {
+        filter = {
+          event = { "msg_show", "notify" },
+          find = "checkhealth vim%.deprecated",
+        },
+        opts = { skip = true },
+      },
     },
     presets = {
       bottom_search = true,

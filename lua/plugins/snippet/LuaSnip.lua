@@ -19,11 +19,9 @@ local M = {
   dependencies = {
     "rafamadriz/friendly-snippets",
   },
-  -- Load before `noice.nvim` (`VeryLazy`): LuaSnip v2.5.0 triggers Neovim 0.14's
-  -- `vim.F.if_nil` deprecation during `require("luasnip")` -> `luasnip.loaders`;
-  -- if noice is already active, its nui popup fires `BufWinEnter` synchronously
-  -- and re-enters `require("luasnip.loaders")`.
-  lazy = false,
+  event = {
+    "InsertEnter",
+  },
 }
 
 M.config = function()
