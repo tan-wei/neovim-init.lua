@@ -123,7 +123,15 @@ local function dashboard_recent_files()
     title = in_git and "Recent Files (Project)" or "Recent Files",
     section = "recent_files",
     cwd = in_git,
-    limit = 6,
+    limit = 4,
+    indent = 2,
+    padding = 1,
+  }
+end
+
+local function dashboard_git_heatmap()
+  return require("util.git_heatmap").dashboard_section {
+    pane = 2,
     indent = 2,
     padding = 1,
   }
@@ -244,7 +252,8 @@ M.opts = {
       { section = "keys", gap = 1, padding = 1 },
       dashboard_footer,
       dashboard_recent_files,
-      { pane = 2, icon = " ", title = "Projects", section = "projects", limit = 6, indent = 2, padding = 1 },
+      { pane = 2, icon = " ", title = "Projects", section = "projects", limit = 4, indent = 2, padding = 1 },
+      dashboard_git_heatmap,
       {
         pane = 2,
         icon = " ",
@@ -254,7 +263,7 @@ M.opts = {
           return vim.fn.executable "git" == 1 and Snacks.git.get_root() ~= nil
         end,
         cmd = "git --no-pager -c color.status=always status --short --branch --renames",
-        height = 6,
+        height = 5,
         padding = 1,
         ttl = 5 * 60,
         indent = 2,
