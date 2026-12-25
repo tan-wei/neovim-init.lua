@@ -1,6 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "goolord/alpha-nvim",
+  -- Disabled during transition to snacks.dashboard; flip to `true` (and set
+  -- `dashboard.enabled = false` in lua/plugins/miscellaneous/snacks.lua) to roll back.
+  enabled = false,
   dependencies = {
     "nvim-tree/nvim-web-devicons",
   },
