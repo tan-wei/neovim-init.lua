@@ -9,6 +9,7 @@
 ---@field rainbow_delimiters_color_strategy string
 ---@field colorful_winsep_color_mode "flow"|"static"
 ---@field restore_overseer_tasks boolean
+---@field dashboard_open_nvim_tree boolean
 
 ---@type UserConfig
 local M = {
@@ -21,6 +22,8 @@ local M = {
   -- Colorful winsep color mode: "flow" (same-hue breathing flow around CursorLineNr) or "static" (link to CursorLineNr)
   colorful_winsep_color_mode = "static",
   restore_overseer_tasks = false,
+  -- Ensure nvim-tree sidebar is open on the left when the dashboard (snacks.dashboard or alpha) opens
+  dashboard_open_nvim_tree = true,
 }
 
 return M

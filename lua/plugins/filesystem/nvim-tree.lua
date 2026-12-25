@@ -33,6 +33,59 @@ M.init = function()
       })
     end
   end
+
+  local dashboard_group = vim.api.nvim_create_augroup("UserDashboardNvimTree", { clear = true })
+
+  local function ensure_nvim_tree_for_dashboard(ev)
+    if vim.g.dashboard_open_nvim_tree ~= true or vim.g.in_pager_mode then
+      return
+    end
+
+    local target_win = vim.api.nvim_get_current_win()
+    if ev.match == "SnacksDashboardOpened" then
+      -- Only open the sidebar for the main (non-floating) startup dashboard,
+      -- not for floating `<leader>A` overlays.
+      local main_win = nil
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative == "" then
+          local buf = vim.api.nvim_win_get_buf(win)
+          if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].snacks_main then
+            main_win = win
+            break
+          end
+        end
+      end
+      if not main_win then
+        return
+      end
+      target_win = main_win
+    end
+
+    vim.schedule(function()
+      if vim.g.dashboard_open_nvim_tree ~= true or not vim.api.nvim_win_is_valid(target_win) then
+        return
+      end
+      local ft = vim.bo[vim.api.nvim_win_get_buf(target_win)].filetype
+      if ft ~= "snacks_dashboard" and ft ~= "alpha" then
+        return
+      end
+
+      require("lazy").load { plugins = { "nvim-tree.lua" } }
+      local api = require "nvim-tree.api"
+      if not api.tree.is_visible() then
+        api.tree.open { focus = false, find_file = false }
+        if vim.api.nvim_win_is_valid(target_win) then
+          vim.api.nvim_set_current_win(target_win)
+        end
+      end
+    end)
+  end
+
+  vim.api.nvim_create_autocmd("User", {
+    group = dashboard_group,
+    pattern = { "SnacksDashboardOpened", "AlphaReady" },
+    callback = ensure_nvim_tree_for_dashboard,
+  })
 end
 
 M.config = function()
