@@ -78,10 +78,11 @@ end
 
 M.config = function()
   local os_util = require "util.os"
+  local provider = require "util.provider"
   local opts = {
     dependencies_bin = {
-      tinymist = vim.fn.executable "tinymist" == 1 and "tinymist" or nil,
-      websocat = vim.fn.executable "websocat" == 1 and "websocat" or nil,
+      tinymist = provider.executable_exist "tinymist" and "tinymist" or nil,
+      websocat = provider.executable_exist "websocat" and "websocat" or nil,
     },
   }
 

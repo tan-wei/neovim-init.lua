@@ -1,33 +1,23 @@
 local M = {}
 
 local os_util = require "util.os"
-
----@param path string
----@return boolean
-local function is_executable_file(path)
-  if type(path) ~= "string" or path == "" then
-    return false
-  end
-  return vim.fn.executable(path) == 1
-end
+local provider = require "util.provider"
 
 ---@return string|nil browser_bin
 ---@return boolean is_windows_exe
 local function find_chromium_binary()
   if os_util.is_macos() then
-    local mac_candidates = {
+    local bin = provider.first_executable {
       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
       "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
       "/Applications/Chromium.app/Contents/MacOS/Chromium",
       "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
     }
-    for _, bin in ipairs(mac_candidates) do
-      if is_executable_file(bin) then
-        return bin, false
-      end
+    if bin then
+      return bin, false
     end
   elseif os_util.is_windows() then
-    local win_candidates = {
+    local bin = provider.first_executable {
       "msedge.exe",
       "chrome.exe",
       "brave.exe",
@@ -36,14 +26,12 @@ local function find_chromium_binary()
       [[C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe]],
       [[C:\Program Files\Microsoft\Edge\Application\msedge.exe]],
     }
-    for _, bin in ipairs(win_candidates) do
-      if is_executable_file(bin) then
-        return bin, true
-      end
+    if bin then
+      return bin, true
     end
   else
     -- Native Linux and WSLg Linux browsers first
-    local linux_candidates = {
+    local bin = provider.first_executable {
       "chromium",
       "chromium-browser",
       "google-chrome",
@@ -53,15 +41,13 @@ local function find_chromium_binary()
       "brave-browser",
       "brave",
     }
-    for _, bin in ipairs(linux_candidates) do
-      if is_executable_file(bin) then
-        return bin, false
-      end
+    if bin then
+      return bin, false
     end
 
     -- In WSL, fall back to Windows-side Chrome / Edge via interop.
     if os_util.is_wsl() then
-      local wsl_win_candidates = {
+      local wsl_bin = provider.first_executable {
         "chrome.exe",
         "msedge.exe",
         "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe",
@@ -69,10 +55,8 @@ local function find_chromium_binary()
         "/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
         "/mnt/c/Program Files/Microsoft/Edge/Application/msedge.exe",
       }
-      for _, bin in ipairs(wsl_win_candidates) do
-        if is_executable_file(bin) then
-          return bin, true
-        end
+      if wsl_bin then
+        return wsl_bin, true
       end
     end
   end
@@ -141,7 +125,7 @@ local function resolve_backend(requested)
   end
 
   if choice == "typst" then
-    if not is_executable_file "typst" then
+    if not provider.executable_exist "typst" then
       return nil, "`typst` executable not found in PATH"
     end
     return "typst", nil
@@ -155,7 +139,7 @@ local function resolve_backend(requested)
     return "chrome", nil
   end
 
-  if is_executable_file "typst" then
+  if provider.executable_exist "typst" then
     return "typst", nil
   end
 
@@ -334,7 +318,7 @@ end
 function M.export(opts)
   opts = opts or {}
 
-  if not is_executable_file "pandoc" then
+  if not provider.executable_exist "pandoc" then
     local msg = "`pandoc` executable not found in PATH"
     notify_error(msg)
     if opts.on_done then

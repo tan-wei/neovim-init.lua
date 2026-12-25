@@ -1,9 +1,10 @@
 local compile_commands = require "util.compile_commands"
+local provider = require "util.provider"
 
 local MIN_NOFILE = 4096
 
 local function wrap_with_nofile_limit(cmd)
-  if require("util.os").is_windows() or vim.fn.executable "/bin/sh" == 0 then
+  if require("util.os").is_windows() or not provider.executable_exist "/bin/sh" then
     return cmd
   end
 
@@ -153,7 +154,7 @@ local M = {
   -- Build argv inside cmd() so cmake-tools and compile_commands fallback take
   -- effect before Neovim spawns clangd (before_init runs after process start).
   cmd = function(dispatchers, config)
-    if vim.fn.executable "clangd" == 0 then
+    if not provider.executable_exist "clangd" then
       return nil
     end
 

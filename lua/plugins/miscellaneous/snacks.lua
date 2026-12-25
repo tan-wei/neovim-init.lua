@@ -38,8 +38,9 @@ local function find_dashboard_image()
 end
 
 local function dashboard_visual_header()
+  local provider = require "util.provider"
   local image = find_dashboard_image()
-  if image and vim.fn.executable "chafa" == 1 then
+  if image and provider.executable_exist "chafa" then
     return {
       section = "terminal",
       cmd = {
@@ -58,7 +59,8 @@ local function dashboard_visual_header()
     }
   end
 
-  if vim.fn.executable "pokemon-colorscripts" == 1 then
+  local sprite_tool = provider.first_executable { "pokemon-colorscripts", "krabby" }
+  if sprite_tool == "pokemon-colorscripts" then
     return {
       section = "terminal",
       cmd = "pokemon-colorscripts --no-title -r 1,3,6",
@@ -68,7 +70,7 @@ local function dashboard_visual_header()
     }
   end
 
-  if vim.fn.executable "krabby" == 1 then
+  if sprite_tool == "krabby" then
     return {
       section = "terminal",
       cmd = "krabby random --no-title",
@@ -270,7 +272,7 @@ M.opts = {
         title = "Git Status",
         section = "terminal",
         enabled = function()
-          return vim.fn.executable "git" == 1 and Snacks.git.get_root() ~= nil
+          return require("util.provider").executable_exist "git" and Snacks.git.get_root() ~= nil
         end,
         cmd = "git --no-pager -c color.status=always status --short --branch --renames",
         height = 5,

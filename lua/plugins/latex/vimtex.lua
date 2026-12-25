@@ -14,7 +14,8 @@ local function configure_viewer(configured_method)
     elseif os_util.is_windows() then
       method = "general"
     elseif os_util.is_wsl() then
-      if vim.fn.executable "SumatraPDF.exe" == 1 or vim.fn.executable "zathura" ~= 1 then
+      local provider = require "util.provider"
+      if provider.executable_exist "SumatraPDF.exe" or not provider.executable_exist "zathura" then
         method = "general"
       else
         method = "zathura"

@@ -109,11 +109,11 @@ if client.is_ssh() then
       ["*"] = paste_from_unnamed,
     },
   }
-elseif os_util.is_wsl() and vim.fn.executable "win32yank.exe" == 1 then
+elseif os_util.is_wsl() and require("util.provider").executable_exist "win32yank.exe" then
   -- Prefer win32yank.exe over WSLg wl-copy/xclip across all WSL entry points
   -- (Windows Terminal, Windows WezTerm/Alacritty, and WSLg terminals) to avoid
   -- WSLg RDP clipboard bridge stalls and sync drops.
-  local win32yank = vim.fn.exepath "win32yank.exe"
+  local win32yank = require("util.provider").executable_path "win32yank.exe" or "win32yank.exe"
   if vim.fn.getftype(win32yank) == "link" then
     win32yank = vim.fn.resolve(win32yank)
   end

@@ -902,7 +902,7 @@ local function scan_directory(dir, state)
 
       if classification or is_ninja then
         local path = vim.fs.joinpath(dir, name)
-        if vim.fn.executable(path) == 1 then
+        if require("util.provider").executable_exist(path) then
           entries[name] = path
           table.insert(interesting, name)
           if is_ninja then

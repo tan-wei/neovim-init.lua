@@ -30,7 +30,7 @@ end
 
 M.config = function()
   local project_config = require "util.project_config"
-  local has_schemat = vim.fn.executable "schemat" == 1
+  local has_schemat = require("util.provider").executable_exist "schemat"
   local formatters_by_ft = {
     lua = { "stylua" },
     python = { "isort", "black" },

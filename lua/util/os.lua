@@ -57,11 +57,9 @@ M.open_cmd = function()
   end
 
   if M.is_wsl() then
-    if vim.fn.executable "wslview" == 1 then
-      return "wslview"
-    end
-    if vim.fn.executable "explorer.exe" == 1 then
-      return "explorer.exe"
+    local wsl_opener = require("util.provider").first_executable { "wslview", "explorer.exe" }
+    if wsl_opener then
+      return wsl_opener
     end
   end
 

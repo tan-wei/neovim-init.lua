@@ -385,7 +385,7 @@ return {
     return vim.fs.find(is_justfile, { upward = true, path = opts.dir })[1]
   end,
   generator = function(opts, cb)
-    if vim.fn.executable "just" == 0 then
+    if not require("util.provider").executable_exist "just" then
       return 'Command "just" not found'
     end
     local candidates = vim.fs.find(is_justfile, { upward = true, path = opts.dir, limit = math.huge })

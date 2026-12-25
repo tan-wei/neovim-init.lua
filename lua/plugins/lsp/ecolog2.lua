@@ -3,7 +3,8 @@ local M = {
   "ph1losof/ecolog2.nvim",
   main = "ecolog",
   build = function()
-    if vim.fn.executable "ecolog-lsp" == 1 or vim.fn.executable "cargo" ~= 1 then
+    local provider = require "util.provider"
+    if provider.executable_exist "ecolog-lsp" or not provider.executable_exist "cargo" then
       return
     end
 
@@ -90,7 +91,7 @@ M.opts = {
 }
 
 M.config = function(_, opts)
-  if vim.fn.executable "ecolog-lsp" ~= 1 then
+  if not require("util.provider").executable_exist "ecolog-lsp" then
     if #vim.api.nvim_list_uis() > 0 then
       vim.defer_fn(function()
         vim.notify(

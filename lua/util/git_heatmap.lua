@@ -63,7 +63,7 @@ end
 ---@param dir? string
 ---@return string?
 function M.get_repo_root(dir)
-  if vim.fn.executable "git" ~= 1 then
+  if not require("util.provider").executable_exist "git" then
     return nil
   end
 

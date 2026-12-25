@@ -226,7 +226,7 @@ function M.refresh(target_path)
   if target_path == nil then
     vim.b.jj_status_root = root
   end
-  if not root or vim.fn.executable "jj" ~= 1 then
+  if not root or not require("util.provider").executable_exist "jj" then
     return
   end
 
