@@ -221,7 +221,18 @@ function M.entries()
     { "<leader><leader>t", "<cmd>Trouble diagnostics toggle<cr>", desc = "quick [t]rouble diagnostics", mode = "n" },
 
     -- A --
-    { "<leader>A", "<cmd>Alpha<cr>", desc = "[A]lpha dashboard", mode = "n" },
+    {
+      "<leader>A",
+      function()
+        if Snacks and Snacks.config and Snacks.config.dashboard and Snacks.config.dashboard.enabled then
+          Snacks.dashboard.open()
+        elseif vim.fn.exists ":Alpha" == 2 then
+          vim.cmd "Alpha"
+        end
+      end,
+      desc = "[A] Dashboard",
+      mode = "n",
+    },
 
     -- a --
 
