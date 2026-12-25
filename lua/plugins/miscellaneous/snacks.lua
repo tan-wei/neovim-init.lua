@@ -129,6 +129,16 @@ local function dashboard_recent_files()
   }
 end
 
+local function dashboard_sessions()
+  local in_git = Snacks and Snacks.git and Snacks.git.get_root() ~= nil
+  return require("util.git_heatmap").sessions_section {
+    pane = 2,
+    indent = 2,
+    limit = in_git and 4 or 6,
+    padding = 1,
+  }
+end
+
 local function dashboard_git_heatmap()
   return require("util.git_heatmap").dashboard_section {
     pane = 2,
@@ -252,7 +262,7 @@ M.opts = {
       { section = "keys", gap = 1, padding = 1 },
       dashboard_footer,
       dashboard_recent_files,
-      { pane = 2, icon = " ", title = "Projects", section = "projects", limit = 4, indent = 2, padding = 1 },
+      dashboard_sessions,
       dashboard_git_heatmap,
       {
         pane = 2,

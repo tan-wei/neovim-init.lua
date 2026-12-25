@@ -3,9 +3,11 @@ local highlight = require "util.highlight"
 local M = {}
 
 local WEEKS = 24
+local SPARKLINE_DAYS = 14
 local CACHE_TTL_SECS = 300
 local CELL_CHAR = "■ "
 local EMPTY_CELL = "  "
+local SESSION_NAME_WIDTH = 18
 local DAY_LABELS = {
   [1] = "    ", -- Sun
   [2] = "Mon ",
@@ -32,11 +34,33 @@ local MONTH_NAMES = {
 
 local RAW_X11_GREEN = 0x90ee90
 
+---@class GitHeatmapSession
+---@field name string
+---@field dir string
+---@field path string
+---@field session_name string
+---@field repo_root? string
+
 ---@type table<string, { counts: table<string, integer>, author?: string, fetched_at: integer, mtime: integer, loading?: boolean }>
 local cache = {}
 local hl_autocmd_registered = false
+local selected_repo_root = nil
+local last_cwd = nil
 
----@param dir string
+---@param text string
+---@param width integer
+---@return string
+local function pad_right(text, width)
+  local len = vim.fn.strdisplaywidth(text)
+  if len > width then
+    local trimmed = vim.fn.strcharpart(text, 0, math.max(1, width - 1)) .. "…"
+    len = vim.fn.strdisplaywidth(trimmed)
+    return trimmed .. (" "):rep(math.max(0, width - len))
+  end
+  return text .. (" "):rep(width - len)
+end
+
+---@param dir? string
 ---@return string?
 function M.get_repo_root(dir)
   if vim.fn.executable "git" ~= 1 then
@@ -44,6 +68,10 @@ function M.get_repo_root(dir)
   end
 
   local target = dir or vim.fn.getcwd()
+  if not target or target == "" then
+    return nil
+  end
+
   if Snacks and Snacks.git and type(Snacks.git.get_root) == "function" then
     return Snacks.git.get_root(target)
   end
@@ -130,7 +158,6 @@ end
 
 --- Build date metadata for a 24-week Sun..Sat calendar ending on `now_ts`.
 ---@param now_ts? integer
----@return { start_ts: integer, today_ts: integer, start_date: string, cells: table<integer, table<integer, { date: string, future: boolean }>>, month_row: string }
 local function build_calendar(now_ts)
   local now_tbl = os.date("*t", now_ts or os.time())
   -- Anchor at local noon so DST +/- 1h transitions never skip or duplicate a day.
@@ -171,7 +198,6 @@ local function build_calendar(now_ts)
     end
   end
 
-  -- Lay out month labels aligned above each week's 2-column cell.
   local total_width = WEEKS * 2
   local chars = {}
   for i = 1, total_width do
@@ -189,12 +215,18 @@ local function build_calendar(now_ts)
     end
   end
 
+  local recent_dates = {}
+  for offset = SPARKLINE_DAYS - 1, 0, -1 do
+    table.insert(recent_dates, os.date("%Y-%m-%d", today_noon - offset * day_secs))
+  end
+
   return {
     start_ts = start_noon,
     today_ts = today_noon,
     start_date = os.date("%Y-%m-%d", start_noon),
     cells = cells,
     month_row = table.concat(chars),
+    recent_dates = recent_dates,
   }
 end
 
@@ -211,9 +243,6 @@ local function heat_level(count, scale_max)
   return math.max(1, math.min(4, math.ceil((count / scale_max) * 4)))
 end
 
----@param counts table<string, integer>
----@param today_ts integer
----@return integer total, integer streak, integer scale_max
 local function compute_stats(counts, cal)
   local total = 0
   local non_zero = {}
@@ -239,7 +268,6 @@ local function compute_stats(counts, cal)
     scale_max = non_zero[p95_idx]
   end
 
-  -- Active streak: consecutive days with commits ending today (or yesterday if none yet today).
   local day_secs = 86400
   local today_key = os.date("%Y-%m-%d", cal.today_ts)
   local cursor_ts = (counts[today_key] or 0) > 0 and cal.today_ts or (cal.today_ts - day_secs)
@@ -319,7 +347,7 @@ local function fetch_async(root, start_date, on_done)
     end)
   end
 
-  -- Resolve the current repository's effective user (repo-local first, then global).
+  -- Resolve the repository's effective user (repo-local first, then global).
   vim.system({ "git", "-C", root, "config", "user.email" }, { text = true }, function(email_res)
     local email = email_res.code == 0 and vim.trim(email_res.stdout or "") or ""
     if email ~= "" then
@@ -335,6 +363,8 @@ local function fetch_async(root, start_date, on_done)
 end
 
 ---@param root string
+---@param start_date string
+---@param on_done? fun()
 ---@return table<string, integer>, boolean is_loading
 function M.get_counts(root, start_date, on_done)
   local entry = cache[root]
@@ -349,31 +379,235 @@ function M.get_counts(root, start_date, on_done)
   return (entry and entry.counts or {}), (entry and entry.loading == true and entry.fetched_at == 0)
 end
 
---- Return a snacks.dashboard section for the current repository's Git activity.
---- Returns nil when outside a Git repository (so non-Git sessions cleanly omit it).
+--- List saved auto-session entries (most recently used first), filtering out
+--- deleted directories and resolving each session's Git repo root if present.
+---@param limit? integer
+---@return GitHeatmapSession[]
+function M.list_sessions(limit)
+  local ok_lib, lib = pcall(require, "auto-session.lib")
+  if not ok_lib or type(lib.get_session_list) ~= "function" then
+    return {}
+  end
+
+  local ok_cfg, cfg = pcall(require, "auto-session.config")
+  local root_dir = (ok_cfg and cfg.root_dir) or (vim.fn.stdpath "data" .. "/sessions/")
+  root_dir = lib.validate_root_dir(root_dir)
+
+  local raw = lib.get_session_list(root_dir) or {}
+  local sessions = {}
+  local seen_dirs = {}
+
+  for _, entry in ipairs(raw) do
+    local dir = entry.display_name_component
+    if type(dir) == "string" and dir ~= "" then
+      local expanded = vim.fs.normalize(vim.fn.expand(dir))
+      if not seen_dirs[expanded] and vim.fn.isdirectory(expanded) == 1 then
+        seen_dirs[expanded] = true
+        local name = vim.fs.basename(expanded)
+        if name == "" then
+          name = expanded
+        end
+        table.insert(sessions, {
+          name = name,
+          dir = expanded,
+          path = entry.path,
+          session_name = entry.session_name,
+          repo_root = M.get_repo_root(expanded),
+        })
+        if limit and #sessions >= limit then
+          break
+        end
+      end
+    end
+  end
+
+  return sessions
+end
+
+--- Build the ordered list of Git repo targets available for the 24w heatmap.
+--- Current repo (when inside one) is placed first, followed by saved Git sessions.
+---@param dir? string
+---@return { name: string, root: string }[]
+local function build_heatmap_targets(dir)
+  local targets = {}
+  local seen = {}
+
+  local current_root = M.get_repo_root(dir)
+  if current_root then
+    local norm = vim.fs.normalize(current_root)
+    seen[norm] = true
+    table.insert(targets, { name = vim.fs.basename(norm), root = norm })
+  end
+
+  for _, session in ipairs(M.list_sessions()) do
+    if session.repo_root then
+      local norm = vim.fs.normalize(session.repo_root)
+      if not seen[norm] then
+        seen[norm] = true
+        table.insert(targets, { name = session.name, root = norm })
+      end
+    end
+  end
+
+  return targets
+end
+
+---@param dir? string
+---@return { name: string, root: string }[], integer active_idx
+local function resolve_active_target(dir)
+  local cwd = vim.fs.normalize(dir or vim.fn.getcwd())
+  local targets = build_heatmap_targets(cwd)
+  if #targets == 0 then
+    selected_repo_root = nil
+    return targets, 0
+  end
+
+  if last_cwd ~= cwd then
+    last_cwd = cwd
+    selected_repo_root = targets[1].root
+  end
+
+  for i, target in ipairs(targets) do
+    if target.root == selected_repo_root then
+      return targets, i
+    end
+  end
+
+  selected_repo_root = targets[1].root
+  return targets, 1
+end
+
+---@param delta integer -1 for previous, +1 for next
+function M.cycle_session(delta)
+  local targets, idx = resolve_active_target()
+  if #targets <= 1 then
+    return
+  end
+
+  local next_idx = ((idx - 1 + delta) % #targets) + 1
+  selected_repo_root = targets[next_idx].root
+  if Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+    pcall(Snacks.dashboard.update)
+  end
+end
+
+--- Compact `Sessions (14d)` section showing all saved sessions with a 14-day
+--- per-repo git sparkline (or `no git` for non-git sessions) and one-key restore.
+---@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string }
+---@return snacks.dashboard.Section
+function M.sessions_section(opts)
+  opts = opts or {}
+  local pane = opts.pane or 2
+  local indent = opts.indent or 2
+  local limit = opts.limit or 6
+  local sessions = M.list_sessions(limit)
+
+  if #sessions == 0 then
+    return {
+      pane = pane,
+      icon = " ",
+      title = "Projects",
+      section = "projects",
+      limit = math.min(limit, 5),
+      indent = indent,
+      padding = opts.padding or 1,
+    }
+  end
+
+  M.setup_highlights()
+  local cal = build_calendar()
+  local targets, active_idx = resolve_active_target(opts.dir)
+  local active_root = active_idx > 0 and targets[active_idx].root or nil
+
+  local items = {
+    {
+      pane = pane,
+      icon = "󱌣 ",
+      title = ("Sessions (%dd)"):format(SPARKLINE_DAYS),
+      padding = 0,
+    },
+  }
+
+  for i, session in ipairs(sessions) do
+    local is_active = active_root ~= nil
+      and session.repo_root ~= nil
+      and vim.fs.normalize(session.repo_root) == active_root
+    local desc = {
+      {
+        pad_right(session.name, SESSION_NAME_WIDTH) .. "  ",
+        hl = is_active and "SnacksDashboardSpecial" or "SnacksDashboardFile",
+      },
+    }
+
+    if session.repo_root then
+      local counts, is_loading = M.get_counts(session.repo_root, cal.start_date)
+      local _, _, scale_max = compute_stats(counts, cal)
+      local recent_total = 0
+
+      for _, date in ipairs(cal.recent_dates) do
+        local c = counts[date] or 0
+        recent_total = recent_total + c
+        local level = heat_level(c, scale_max)
+        table.insert(desc, { CELL_CHAR, hl = "SnacksGitHeat" .. level })
+      end
+
+      local count_text = is_loading and "   …" or string.format("%4d", recent_total)
+      table.insert(desc, { count_text, hl = recent_total > 0 and "SnacksDashboardSpecial" or "SnacksDashboardFooter" })
+    else
+      local label = pad_right("· no git ·", SPARKLINE_DAYS * 2 + 4)
+      table.insert(desc, { label, hl = "SnacksDashboardFooter" })
+    end
+
+    local session_path = session.path
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      icon = is_active and "▸ " or "󰉋 ",
+      desc = desc,
+      autokey = true,
+      padding = i == #sessions and (opts.padding or 1) or 0,
+      action = function()
+        require("auto-session").restore_session_file(session_path)
+      end,
+    })
+  end
+
+  return items
+end
+
+--- Return a snacks.dashboard 24-week Git activity heatmap section.
+--- Inside a Git repository it focuses the current repo; outside a Git repository
+--- it previews saved Git sessions and lets `[` / `]` cycle between them.
 ---@param opts? { pane?: integer, indent?: number, padding?: number, dir?: string }
 ---@return snacks.dashboard.Section?
 function M.dashboard_section(opts)
   opts = opts or {}
-  local root = M.get_repo_root(opts.dir)
-  if not root then
+  local targets, idx = resolve_active_target(opts.dir)
+  if #targets == 0 then
     return nil
   end
 
   M.setup_highlights()
 
+  local target = targets[idx]
   local cal = build_calendar()
-  local counts, is_loading = M.get_counts(root, cal.start_date)
+  local counts, is_loading = M.get_counts(target.root, cal.start_date)
   local total, streak, scale_max = compute_stats(counts, cal)
-  local repo_name = vim.fs.basename(root)
   local indent = opts.indent or 2
   local pane = opts.pane or 2
+
+  local title
+  if #targets > 1 then
+    title = ("Git Activity [%d/%d] %s  ([/] switch)"):format(idx, #targets, target.name)
+  else
+    title = ("Git Activity (%s · %dw)"):format(target.name, WEEKS)
+  end
 
   local items = {
     {
       pane = pane,
       icon = "󰊢 ",
-      title = ("Git Activity (%s · %dw)"):format(repo_name, WEEKS),
+      title = title,
       padding = 0,
     },
     {
@@ -423,6 +657,23 @@ function M.dashboard_section(opts)
       { summary, hl = "SnacksDashboardSpecial" },
     },
   })
+
+  if #targets > 1 then
+    table.insert(items, {
+      key = "[",
+      hidden = true,
+      action = function()
+        M.cycle_session(-1)
+      end,
+    })
+    table.insert(items, {
+      key = "]",
+      hidden = true,
+      action = function()
+        M.cycle_session(1)
+      end,
+    })
+  end
 
   return items
 end
