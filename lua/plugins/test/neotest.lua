@@ -171,6 +171,46 @@ local function wrap_ctest_with_cmake_tools(adapter)
   local orig_build_spec = adapter.build_spec
   local orig_results = adapter.results
 
+  local function handle_cmake_failure(origin_win, result, fallback_msg)
+    -- Keep focus out of quickfix while neotest's output_panel initializes its
+    -- temporary floating window (avoids nvim-bqf WinLeave error on floating qf),
+    -- then restore focus to the quickfix window right after results finish.
+    local cur_win = vim.api.nvim_get_current_win()
+    if
+      vim.bo[vim.api.nvim_win_get_buf(cur_win)].buftype == "quickfix"
+      and vim.api.nvim_win_is_valid(origin_win)
+      and origin_win ~= cur_win
+    then
+      pending_qf_win = cur_win
+      vim.api.nvim_set_current_win(origin_win)
+    end
+
+    local detail = (result and result.message and result.message ~= "") and result.message or fallback_msg
+    return make_build_failed_spec(detail)
+  end
+
+  local function run_orig_build_spec(args, pos, nio)
+    local task_progress = require "util.task_progress"
+    local task_key = "neotest_ctest_discover:" .. pos.path
+    nio.scheduler()
+    task_progress.start(task_key, {
+      icon = "󰙨",
+      label = "CTest Discover",
+      pattern = "star",
+    })
+
+    local ok, spec_or_err = pcall(orig_build_spec, args)
+    nio.scheduler()
+    task_progress.stop(task_key)
+
+    if not ok then
+      error(spec_or_err)
+    end
+
+    warn_if_no_ctest_matches(spec_or_err, pos.path, nio)
+    return spec_or_err
+  end
+
   adapter.build_spec = function(args)
     local pos = args and args.tree and args.tree:data()
     if not pos or not pos.path or (pos.type ~= "file" and pos.type ~= "namespace" and pos.type ~= "test") then
@@ -181,20 +221,35 @@ local function wrap_ctest_with_cmake_tools(adapter)
     nio.scheduler()
 
     if require("util.project_config").get "neotest_ctest_auto_build" == false then
-      local spec = orig_build_spec(args)
-      warn_if_no_ctest_matches(spec, pos.path, nio)
-      return spec
+      return run_orig_build_spec(args, pos, nio)
     end
 
     local ok, cmake = pcall(require, "cmake-tools")
     if not ok or not cmake.is_cmake_project() then
-      local spec = orig_build_spec(args)
-      warn_if_no_ctest_matches(spec, pos.path, nio)
-      return spec
+      return run_orig_build_spec(args, pos, nio)
     end
 
     local origin_win = vim.api.nvim_get_current_win()
     local target = find_cmake_target_for_file(cmake, pos.path)
+    if not target then
+      -- Newly added source files (e.g. GLOB CONFIGURE_DEPENDS) are missing from
+      -- CMake File API replies until configure runs; regenerate first so we can
+      -- resolve and build only this file's target instead of the whole project.
+      local gen_done = nio.control.future()
+      cmake.generate({}, function(gen_result)
+        pcall(gen_done.set, gen_result)
+      end)
+
+      local gen_result = gen_done.wait()
+      if not (gen_result and gen_result:is_ok()) then
+        nio.scheduler()
+        return handle_cmake_failure(origin_win, gen_result, "CMake configure failed")
+      end
+
+      nio.scheduler()
+      target = find_cmake_target_for_file(cmake, pos.path)
+    end
+
     local build_opts = target and { target = target }
       or (cmake.get_build_target() == nil and not cmake.has_cmake_preset() and { target = "all" } or {})
 
@@ -206,22 +261,11 @@ local function wrap_ctest_with_cmake_tools(adapter)
     local result = done.wait()
     if not (result and result:is_ok()) then
       nio.scheduler()
-      -- Keep focus out of quickfix while neotest's output_panel initializes its
-      -- temporary floating window (avoids nvim-bqf WinLeave error on floating qf),
-      -- then restore focus to the quickfix window right after results finish.
-      local cur_win = vim.api.nvim_get_current_win()
-      if
-        vim.bo[vim.api.nvim_win_get_buf(cur_win)].buftype == "quickfix"
-        and vim.api.nvim_win_is_valid(origin_win)
-        and origin_win ~= cur_win
-      then
-        pending_qf_win = cur_win
-        vim.api.nvim_set_current_win(origin_win)
-      end
-
-      local detail = (result and result.message and result.message ~= "") and result.message
-        or ("CMake build failed" .. (target and (" for target " .. target) or ""))
-      return make_build_failed_spec(detail)
+      return handle_cmake_failure(
+        origin_win,
+        result,
+        "CMake build failed" .. (target and (" for target " .. target) or "")
+      )
     end
 
     if not target then
@@ -232,9 +276,7 @@ local function wrap_ctest_with_cmake_tools(adapter)
       end
     end
 
-    local spec = orig_build_spec(args)
-    warn_if_no_ctest_matches(spec, pos.path, nio)
-    return spec
+    return run_orig_build_spec(args, pos, nio)
   end
 
   adapter.results = function(spec, result, tree)
