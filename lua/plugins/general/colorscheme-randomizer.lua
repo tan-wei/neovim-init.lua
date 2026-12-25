@@ -27,7 +27,7 @@ M.config = function()
     return scheme
   end
 
-  if randomizer.result.curr_colorscheme then
+  if not vim.g.bootstrap_skip_colorscheme_randomizer and randomizer.result.curr_colorscheme then
     vim.cmd.colorscheme(randomizer.result.curr_colorscheme)
   end
 end
