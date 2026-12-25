@@ -305,6 +305,35 @@ M.config = function(_, opts)
       end
     end,
   })
+
+  -- Work around snacks.dashboard's `WinResized`/`VimResized` callback calling
+  -- `nvim_win_get_width(self.win)` without checking `nvim_win_is_valid(self.win)`
+  -- when Neovim exits or closes the dashboard window before `BufWipeout` fires.
+  local function clear_dashboard_resize_autocmds()
+    pcall(vim.api.nvim_clear_autocmds, {
+      group = "snacks_dashboard",
+      event = { "WinResized", "VimResized" },
+    })
+  end
+
+  vim.api.nvim_create_autocmd({ "ExitPre", "VimLeavePre" }, {
+    group = group,
+    callback = clear_dashboard_resize_autocmds,
+  })
+
+  vim.api.nvim_create_autocmd("WinClosed", {
+    group = group,
+    callback = function(ev)
+      local win = tonumber(ev.match)
+      if not win or not vim.api.nvim_win_is_valid(win) then
+        return
+      end
+      local buf = vim.api.nvim_win_get_buf(win)
+      if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].snacks_main then
+        clear_dashboard_resize_autocmds()
+      end
+    end,
+  })
 end
 
 return M
