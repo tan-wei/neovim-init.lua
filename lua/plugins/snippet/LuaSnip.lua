@@ -19,42 +19,24 @@ local M = {
   dependencies = {
     "rafamadriz/friendly-snippets",
   },
-  event = {
-    "InsertEnter",
-  },
+  -- Load before `noice.nvim` (`VeryLazy`): LuaSnip v2.5.0 triggers Neovim 0.14's
+  -- `vim.F.if_nil` deprecation during `require("luasnip")` -> `luasnip.loaders`;
+  -- if noice is already active, its nui popup fires `BufWinEnter` synchronously
+  -- and re-enters `require("luasnip.loaders")`.
+  lazy = false,
 }
 
 M.config = function()
-  -- LuaSnip/plugin/luasnip.lua registers a BufWinEnter callback that calls
-  -- require("luasnip.loaders"). When LuaSnip is lazy-loaded on CmdlineEnter
-  -- (via blink.cmp) and `require("luasnip")` -> `luasnip.loaders` ->
-  -- `luasnip.loaders.data` -> `autotable` calls `vim.F.if_nil` (deprecated on
-  -- Neovim 0.14+), noice.nvim mounts a nui popup synchronously and fires
-  -- BufWinEnter, re-entering require("luasnip.loaders") and crashing with
-  -- "loop or previous error loading module 'luasnip.loaders'".
-  -- Pause LuaSnip's own autocmd group until luasnip + loaders finish loading.
-  vim.api.nvim_clear_autocmds { group = "_luasnip_lazy_load" }
-  local ok, luasnip_or_err = pcall(function()
-    local luasnip = require "luasnip"
-    luasnip.config.setup {
-      delete_check_events = "TextChanged",
-      enable_autosnippets = true,
-      region_check_events = "InsertEnter",
-    }
-    require("luasnip.loaders.from_vscode").lazy_load()
-    return luasnip
-  end)
-  vim.api.nvim_create_autocmd({ "BufWinEnter", "FileType" }, {
-    group = "_luasnip_lazy_load",
-    callback = function(event)
-      require("luasnip.loaders").load_lazy_loaded(tonumber(event.buf))
-    end,
-  })
-  if not ok then
-    error(luasnip_or_err)
-  end
+  local luasnip = require "luasnip"
 
-  local luasnip = luasnip_or_err
+  luasnip.config.setup {
+    delete_check_events = "TextChanged",
+    enable_autosnippets = true,
+    region_check_events = "InsertEnter",
+  }
+
+  require("luasnip.loaders.from_vscode").lazy_load()
+
   local snippets = require "user.snippets"
 
   for lang, snippet in pairs(snippets) do
