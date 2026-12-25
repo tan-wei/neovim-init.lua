@@ -5,15 +5,17 @@ local M = {
   lazy = false,
 }
 
+-- Keep all 8 lines padded to the exact same display width (70 cols) so
+-- snacks.dashboard's per-line center alignment never shifts individual rows.
 local NEOVIM_ASCII_HEADER = table.concat({
-  [[                                                                    ]],
-  [[       ████ ██████           █████      ██                    ]],
-  [[      ███████████             █████                            ]],
-  [[      █████████ ███████████████████ ███   ███████████  ]],
-  [[     █████████  ███    █████████████ █████ ██████████████  ]],
-  [[    █████████ ██████████ █████████ █████ █████ ████ █████  ]],
-  [[  ███████████ ███    ███ █████████ █████ █████ ████ █████ ]],
-  [[ ██████  █████████████████████ ████ █████ █████ ████ ██████]],
+  [[                                                                    ]],
+  [[      ████ ██████           █████      ██                     ]],
+  [[     ███████████             █████                             ]],
+  [[     █████████ ███████████████████ ███   ███████████   ]],
+  [[    █████████  ███    █████████████ █████ ██████████████   ]],
+  [[   █████████ ██████████ █████████ █████ █████ ████ █████   ]],
+  [[ ███████████ ███    ███ █████████ █████ █████ ████ █████  ]],
+  [[██████  █████████████████████ ████ █████ █████ ████ ██████ ]],
 }, "\n")
 
 local function find_dashboard_image()
@@ -90,17 +92,25 @@ local function dashboard_footer()
   local colorscheme_count = #require("util.colorschemes").all()
 
   return {
-    align = "center",
-    padding = { 0, 1 },
-    text = {
-      { ("%d"):format(stats.count), hl = "SnacksDashboardSpecial" },
-      { " plugins  ", hl = "SnacksDashboardFooter" },
-      { ("%d"):format(colorscheme_count), hl = "SnacksDashboardSpecial" },
-      { " colorschemes  ", hl = "SnacksDashboardFooter" },
-      { ("%s   %d.%d.%d"):format(platform, v.major, v.minor, v.patch), hl = "SnacksDashboardIcon" },
-      { ("  %s  "):format(datetime), hl = "SnacksDashboardFooter" },
-      { ("%d"):format(stats.loaded), hl = "SnacksDashboardSpecial" },
-      { (" loaded in %.2f ms"):format(ms), hl = "SnacksDashboardFooter" },
+    {
+      align = "center",
+      padding = { 0, 1 },
+      text = {
+        { ("%d"):format(stats.count), hl = "SnacksDashboardSpecial" },
+        { " plugins  ", hl = "SnacksDashboardFooter" },
+        { ("%d"):format(colorscheme_count), hl = "SnacksDashboardSpecial" },
+        { " colorschemes  ", hl = "SnacksDashboardFooter" },
+        { ("%s   %d.%d.%d"):format(platform, v.major, v.minor, v.patch), hl = "SnacksDashboardIcon" },
+      },
+    },
+    {
+      align = "center",
+      padding = 1,
+      text = {
+        { datetime .. "  ", hl = "SnacksDashboardFooter" },
+        { ("%d"):format(stats.loaded), hl = "SnacksDashboardSpecial" },
+        { (" plugins loaded in %.2f ms"):format(ms), hl = "SnacksDashboardFooter" },
+      },
     },
   }
 end
@@ -150,6 +160,67 @@ local function dashboard_keys()
   }
 end
 
+--- Open snacks.dashboard when Neovim starts on an empty buffer alongside a
+--- sidebar (e.g. NvimTree opened on `AutoSessionNoRestore` during VimEnter,
+--- which causes Snacks' built-in UIEnter check to abort on `#wins ~= 1`).
+local function maybe_open_dashboard_with_sidebar()
+  if not (Snacks and Snacks.config and Snacks.config.dashboard and Snacks.config.dashboard.enabled) then
+    return
+  end
+  if Snacks.dashboard.status.opened or vim.fn.argc(-1) > 0 then
+    return
+  end
+
+  local uis = vim.api.nvim_list_uis()
+  if #uis == 0 or (uis[1].stdout_tty and not uis[1].stdin_tty) then
+    return
+  end
+
+  local main_wins = vim.tbl_filter(function(win)
+    local buf = vim.api.nvim_win_get_buf(win)
+    local ft = vim.bo[buf].filetype
+    return vim.api.nvim_win_get_config(win).relative == "" and ft ~= "NvimTree" and not ft:find "^snacks"
+  end, vim.api.nvim_list_wins())
+
+  if #main_wins ~= 1 then
+    return
+  end
+
+  local win = main_wins[1]
+  local buf = vim.api.nvim_win_get_buf(win)
+  if
+    vim.api.nvim_buf_get_name(buf) ~= ""
+    or vim.bo[buf].modified
+    or vim.api.nvim_buf_line_count(buf) > 1
+    or #(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or "") > 0
+  then
+    return
+  end
+
+  Snacks.dashboard.status.opened = true
+  Snacks.dashboard.status.reason = nil
+
+  local saved_tabline = vim.o.showtabline
+  vim.o.showtabline = 0
+
+  local dashboard = Snacks.dashboard.open { buf = buf, win = win }
+  local function restore_tabline()
+    if saved_tabline ~= nil then
+      if vim.o.showtabline == 0 and saved_tabline ~= 0 then
+        vim.o.showtabline = saved_tabline
+      end
+      saved_tabline = nil
+    end
+  end
+
+  vim.api.nvim_create_autocmd("User", {
+    group = dashboard.augroup,
+    pattern = "SnacksDashboardClosed",
+    once = true,
+    callback = vim.schedule_wrap(restore_tabline),
+  })
+end
+
 M.opts = {
   bigfile = {
     enabled = true,
@@ -162,7 +233,7 @@ M.opts = {
   },
   dashboard = {
     enabled = true,
-    width = 60,
+    width = 70,
     pane_gap = 4,
     preset = {
       header = NEOVIM_ASCII_HEADER,
@@ -201,8 +272,23 @@ M.opts = {
 M.config = function(_, opts)
   require("snacks").setup(opts)
 
+  local group = vim.api.nvim_create_augroup("UserSnacksDashboard", { clear = true })
+
+  vim.api.nvim_create_autocmd("UIEnter", {
+    group = group,
+    once = true,
+    callback = vim.schedule_wrap(maybe_open_dashboard_with_sidebar),
+  })
+
   vim.api.nvim_create_autocmd("User", {
-    group = vim.api.nvim_create_augroup("UserSnacksDashboardStats", { clear = true }),
+    group = group,
+    pattern = "AutoSessionNoRestore",
+    once = true,
+    callback = vim.schedule_wrap(maybe_open_dashboard_with_sidebar),
+  })
+
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
     pattern = "LazyVimStarted",
     callback = function()
       if Snacks and Snacks.dashboard and Snacks.dashboard.update then
