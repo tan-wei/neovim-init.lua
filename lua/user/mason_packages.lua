@@ -66,6 +66,11 @@ local M = {
   dap_adapters = dap_adapters,
 }
 
+local dap_adapter_set = {}
+for _, adapter in ipairs(dap_adapters) do
+  dap_adapter_set[adapter] = true
+end
+
 local function map_mason_name(name)
   local ok_mlsp, mlsp = pcall(require, "mason-lspconfig")
   if ok_mlsp then
@@ -74,9 +79,13 @@ local function map_mason_name(name)
     name = lspconfig_to_package[name] or name
   end
 
-  local ok_mdap, mdap = pcall(require, "mason-nvim-dap.mappings.source")
-  if ok_mdap then
-    name = mdap.nvim_dap_to_package[name] or name
+  -- Only load mason-nvim-dap's mapping table when actually resolving a DAP
+  -- adapter, so filtering LSP servers/tools on file open doesn't pull in DAP.
+  if dap_adapter_set[name] then
+    local ok_mdap, mdap = pcall(require, "mason-nvim-dap.mappings.source")
+    if ok_mdap then
+      name = mdap.nvim_dap_to_package[name] or name
+    end
   end
 
   return name

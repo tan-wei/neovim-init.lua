@@ -22,6 +22,10 @@ M.config = function()
     auto_update = true,
     start_delay = 3000,
     debounce_hours = 5,
+    -- `tools` contains no DAP adapters; keep mason-nvim-dap unloaded until needed.
+    integrations = {
+      ["mason-nvim-dap"] = false,
+    },
   }
 end
 

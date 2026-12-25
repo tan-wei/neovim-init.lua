@@ -5,6 +5,7 @@ local M = {
     "nvim-treesitter/nvim-treesitter",
   },
   event = { "BufReadPost", "BufNewFile" },
+  cmd = "NodeAction",
 }
 
 M.opts = {}

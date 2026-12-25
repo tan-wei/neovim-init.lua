@@ -357,6 +357,9 @@ function M.mason_sync()
       run_on_start = false,
       start_delay = 0,
       debounce_hours = nil,
+      integrations = {
+        ["mason-nvim-dap"] = true,
+      },
     }
 
     vim.cmd "MasonToolsUpdateSync"

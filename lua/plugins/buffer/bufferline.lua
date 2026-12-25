@@ -6,13 +6,18 @@ local M = {
   },
   event = { "BufReadPost", "BufNewFile" },
   cmd = {
-    "BufferLineSortByDirectory",
-    "BufferLineSortByExtension",
-    "BufferLineSortByTabs",
-    "BufferLineSortByRelativeDirectory",
+    "BufferLineCloseOthers",
     "BufferLineCycleNext",
     "BufferLineCyclePrev",
-    "BufferLineCloseOthers",
+    "BufferLineGoToBuffer",
+    "BufferLineMoveNext",
+    "BufferLineMovePrev",
+    "BufferLinePick",
+    "BufferLinePickClose",
+    "BufferLineSortByDirectory",
+    "BufferLineSortByExtension",
+    "BufferLineSortByRelativeDirectory",
+    "BufferLineSortByTabs",
   },
 }
 
