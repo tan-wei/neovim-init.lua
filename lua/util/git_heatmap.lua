@@ -598,7 +598,16 @@ function M.dashboard_section(opts)
 
   local title
   if #targets > 1 then
-    title = ("Git Activity [%d/%d] %s  ([ · ] switch)"):format(idx, #targets, target.name)
+    title = {
+      { "Git Activity ", hl = "SnacksDashboardTitle" },
+      { ("(%d/%d) "):format(idx, #targets), hl = "SnacksDashboardFooter" },
+      { target.name, hl = "SnacksDashboardSpecial" },
+      { "  ·  ", hl = "SnacksDashboardFooter" },
+      { "[", hl = "SnacksDashboardKey" },
+      { " prev  ", hl = "SnacksDashboardFooter" },
+      { "]", hl = "SnacksDashboardKey" },
+      { " next", hl = "SnacksDashboardFooter" },
+    }
   else
     title = ("Git Activity (%s · %dw)"):format(target.name, WEEKS)
   end
