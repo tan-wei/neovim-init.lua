@@ -80,29 +80,45 @@ local function write_smoke_fixture(path, lines)
 end
 
 local function ensure_smoke_fixtures()
-  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rs"), {
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "rust", "Cargo.toml"), {
+    "[package]",
+    'name = "bootstrap_smoke"',
+    'version = "0.1.0"',
+    'edition = "2021"',
+  })
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "rust", "src", "main.rs"), {
     "fn main() {",
     '    println!("bootstrap smoke");',
     "}",
   })
 
-  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.go"), {
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "go", "go.mod"), {
+    "module bootstrap_smoke",
+    "",
+    "go 1.22",
+  })
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "go", "main.go"), {
     "package main",
     "",
     "func main() {}",
   })
 
-  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rb"), {
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "ruby", "main.rb"), {
     "puts 'bootstrap smoke'",
   })
 
-  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.c"), {
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "cpp", "CMakeLists.txt"), {
+    "cmake_minimum_required(VERSION 3.20)",
+    "project(bootstrap_smoke LANGUAGES C CXX)",
+    "add_executable(smoke_c main.c)",
+    "add_executable(smoke_cpp main.cpp)",
+  })
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "cpp", "main.c"), {
     "int main(void) {",
     "  return 0;",
     "}",
   })
-
-  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.cpp"), {
+  write_smoke_fixture(vim.fs.joinpath(smoke_fixture_dir, "cpp", "main.cpp"), {
     "int main() {",
     "  return 0;",
     "}",
@@ -114,12 +130,12 @@ local function smoke_cases()
 
   return {
     { path = vim.fs.joinpath(repo_root, "init.lua") },
-    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rs") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "rust", "src", "main.rs") },
     { path = vim.fs.joinpath(repo_root, "justfile") },
-    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.go") },
-    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.rb") },
-    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.c") },
-    { path = vim.fs.joinpath(smoke_fixture_dir, "bootstrap-smoke.cpp") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "go", "main.go") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "ruby", "main.rb") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "cpp", "main.c") },
+    { path = vim.fs.joinpath(smoke_fixture_dir, "cpp", "main.cpp") },
     { path = vim.fs.joinpath(repo_root, "README.md") },
   }
 end
