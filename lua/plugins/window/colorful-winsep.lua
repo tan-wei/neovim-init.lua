@@ -128,6 +128,7 @@ M.opts = {
     "mason",
     "NvimTree",
     "alpha",
+    "snacks_dashboard",
     "checkhealth",
     "Outline",
     "toggleterm",

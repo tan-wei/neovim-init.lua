@@ -13,7 +13,7 @@ M.config = function()
         filter_rules = {
           cur_win = true,
           floats = true,
-          filetype = { "NvimTree", "alpha" },
+          filetype = { "NvimTree", "alpha", "snacks_dashboard" },
           buftype = { "nofile", "terminal", "quickfix" },
         },
         filter_func = nil,

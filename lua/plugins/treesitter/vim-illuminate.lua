@@ -38,6 +38,7 @@ M.config = function()
       "fugitive",
       "NvimTree",
       "alpha",
+      "snacks_dashboard",
     },
     disable_keymaps = true,
   }

@@ -31,6 +31,7 @@ M.config = function()
       "lazy",
       "mason",
       "alpha",
+      "snacks_dashboard",
       "checkhealth",
       "noice",
       "notify",

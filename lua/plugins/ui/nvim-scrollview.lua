@@ -8,6 +8,7 @@ M.config = function()
   require("scrollview").setup {
     excluded_filetypes = {
       "alpha",
+      "snacks_dashboard",
       "NvimTree",
       "Outline",
       "lazy",

@@ -433,6 +433,7 @@ M.config = function()
       "atone",
       "undotree",
       "alpha",
+      "snacks_dashboard",
       "trouble",
       "dapui_breakpoints",
       "dapui_stacks",

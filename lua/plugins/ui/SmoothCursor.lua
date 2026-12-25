@@ -17,6 +17,7 @@ M.config = function()
       "Outline",
       "toggleterm",
       "alpha",
+      "snacks_dashboard",
       "mason",
       "checkhealth",
       "noice",

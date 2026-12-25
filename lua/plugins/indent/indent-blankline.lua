@@ -150,6 +150,7 @@ M.config = function()
         "Outline",
         "Trouble",
         "alpha",
+        "snacks_dashboard",
         "dap-repl",
         "dapui_breakpoints",
         "dapui_console",

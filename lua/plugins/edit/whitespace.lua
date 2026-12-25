@@ -13,6 +13,7 @@ M.config = function()
       "trouble",
       "help",
       "alpha",
+      "snacks_dashboard",
       "toggleterm",
       "WhichKey",
       "checkhealth",

@@ -33,6 +33,7 @@ M.opts = {
       "trouble",
       "help",
       "alpha",
+      "snacks_dashboard",
       "toggleterm",
       "WhichKey",
       "checkhealth",

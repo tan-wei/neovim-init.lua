@@ -20,6 +20,7 @@ M.opts = {
     "neogit",
     "undotree",
     "alpha",
+    "snacks_dashboard",
     "trouble",
     "fzf",
     "fzflua_backdrop",

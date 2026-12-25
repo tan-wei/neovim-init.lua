@@ -39,6 +39,7 @@ M.config = function()
       "fzflua_backdrop",
       "Trouble",
       "alpha",
+      "snacks_dashboard",
       "checkhealth",
       "dapui_breakpoints",
       "dapui_console",
