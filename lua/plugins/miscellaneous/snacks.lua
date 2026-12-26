@@ -117,13 +117,16 @@ local function dashboard_footer()
   }
 end
 
+local last_recent_count = 0
+
 local function dashboard_recent_files()
   local in_git = Snacks and Snacks.git and Snacks.git.get_root() ~= nil
   local base = Snacks.dashboard.sections.recent_files {
     cwd = in_git,
-    limit = 4,
+    limit = 5,
   }()
 
+  last_recent_count = #base
   if #base == 0 then
     return nil
   end
@@ -146,6 +149,8 @@ local function dashboard_recent_files()
     end
     item.pane = 2
     item.indent = 2
+    item.autokey = nil
+    item.key = tostring(i - 1)
     item.padding = i == #base and 1 or 0
     table.insert(items, item)
   end
@@ -154,17 +159,43 @@ local function dashboard_recent_files()
 end
 
 local function dashboard_sessions()
-  local in_git = Snacks and Snacks.git and Snacks.git.get_root() ~= nil
   return require("util.git_heatmap").sessions_section {
     pane = 2,
     indent = 2,
-    limit = in_git and 4 or 6,
+    limit = 5,
+    start_key = last_recent_count,
     padding = 1,
   }
 end
 
 local function dashboard_git_heatmap()
   return require("util.git_heatmap").dashboard_section {
+    pane = 2,
+    indent = 2,
+    padding = 1,
+  }
+end
+
+local function dashboard_recent_commits()
+  return require("util.git_heatmap").recent_commits_section {
+    pane = 2,
+    indent = 2,
+    limit = 5,
+    padding = 1,
+  }
+end
+
+local function dashboard_working_tree()
+  return require("util.git_heatmap").working_tree_section {
+    pane = 2,
+    indent = 2,
+    limit = 5,
+    padding = 1,
+  }
+end
+
+local function dashboard_env_summary()
+  return require("util.env_info").dashboard_section {
     pane = 2,
     indent = 2,
     padding = 1,
@@ -311,20 +342,9 @@ M.opts = {
       dashboard_recent_files,
       dashboard_sessions,
       dashboard_git_heatmap,
-      {
-        pane = 2,
-        icon = " ",
-        title = "Git Status",
-        section = "terminal",
-        enabled = function()
-          return require("util.provider").executable_exist "git" and Snacks.git.get_root() ~= nil
-        end,
-        cmd = "git --no-pager -c color.status=always status --short --branch --renames",
-        height = 5,
-        padding = 1,
-        ttl = 5 * 60,
-        indent = 2,
-      },
+      dashboard_recent_commits,
+      dashboard_working_tree,
+      dashboard_env_summary,
     },
   },
   input = {

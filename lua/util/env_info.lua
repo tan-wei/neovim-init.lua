@@ -406,4 +406,99 @@ function M.open()
   return win
 end
 
+local DASHBOARD_CLI_TOOLS = {
+  { label = "git", bin = "git" },
+  { label = "rg", bin = "rg" },
+  { label = "fd", bin = "fd" },
+  { label = "fzf", bin = "fzf" },
+  { label = "cmake", bin = "cmake" },
+  { label = "ninja", bin = "ninja" },
+}
+
+local DASHBOARD_DEV_TOOLS = {
+  { label = "clangd", bin = "clangd" },
+  { label = "ccls", bin = "ccls" },
+  { label = "rust-analyzer", bin = "rust-analyzer" },
+  { label = "pyright", bin = "pyright" },
+  { label = "lua-ls", bin = "lua-language-server" },
+  { label = "just", bin = "just" },
+}
+
+local function format_tool_row(prefix, tools, provider)
+  local chunks = {
+    { pad_right(prefix, 6), hl = "SnacksDashboardFooter" },
+  }
+  for i, tool in ipairs(tools) do
+    local ok = provider.executable_exist(tool.bin)
+    table.insert(chunks, { ok and "✓ " or "✗ ", hl = ok and "DiagnosticOk" or "DiagnosticError" })
+    table.insert(chunks, {
+      tool.label .. (i < #tools and "  " or ""),
+      hl = ok and "SnacksDashboardFile" or "SnacksDashboardFooter",
+    })
+  end
+  return chunks
+end
+
+--- Return a compact snacks.dashboard Environment summary section.
+---@param opts? { pane?: integer, indent?: number, padding?: number }
+---@return snacks.dashboard.Section
+function M.dashboard_section(opts)
+  opts = opts or {}
+  local pane = opts.pane or 2
+  local indent = opts.indent or 2
+  local os_util = require "util.os"
+  local client_util = require "util.client"
+  local provider = require "util.provider"
+
+  local uname = vim.uv.os_uname() or {}
+  local os_label = os_util.is_macos() and "macOS"
+    or os_util.is_windows() and "Windows"
+    or os_util.is_wsl() and "WSL"
+    or os_util.get_os_name()
+  local arch = uname.machine and (" (" .. uname.machine .. ")") or ""
+  local client_name = client_util.get_client() or "unknown"
+  local cpus = os_util.get_cpu_count()
+
+  local host_chunks = {
+    { pad_right("Host", 6), hl = "SnacksDashboardFooter" },
+    { os_label .. arch, hl = "SnacksDashboardSpecial" },
+    { "  ·  ", hl = "SnacksDashboardFooter" },
+    { client_name, hl = "SnacksDashboardFile" },
+  }
+  if cpus then
+    table.insert(host_chunks, { "  ·  ", hl = "SnacksDashboardFooter" })
+    table.insert(host_chunks, { ("%d CPUs"):format(cpus), hl = "SnacksDashboardFooter" })
+  end
+
+  return {
+    {
+      pane = pane,
+      icon = "󰋼 ",
+      title = {
+        { "Environment", hl = "SnacksDashboardTitle" },
+        { "  ·  ", hl = "SnacksDashboardFooter" },
+        { "i", hl = "SnacksDashboardKey" },
+        { " details", hl = "SnacksDashboardFooter" },
+      },
+      padding = 0,
+    },
+    {
+      pane = pane,
+      indent = indent,
+      text = host_chunks,
+    },
+    {
+      pane = pane,
+      indent = indent,
+      text = format_tool_row("CLI", DASHBOARD_CLI_TOOLS, provider),
+    },
+    {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = format_tool_row("Dev", DASHBOARD_DEV_TOOLS, provider),
+    },
+  }
+end
+
 return M

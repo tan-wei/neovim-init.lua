@@ -43,6 +43,11 @@ local RAW_X11_GREEN = 0x90ee90
 
 ---@type table<string, { counts: table<string, integer>, author?: string, fetched_at: integer, mtime: integer, loading?: boolean }>
 local cache = {}
+---@type table<string, { commits: { hash: string, rel_time: string, subject: string }[], fetched_at: integer, mtime: integer, loading?: boolean }>
+local commits_cache = {}
+---@type table<string, { branch: string, ahead_behind?: string, entries: { xy: string, file: string }[], total: integer, fetched_at: integer, loading?: boolean }>
+local status_cache = {}
+local STATUS_TTL_SECS = 30
 local hl_autocmd_registered = false
 local selected_repo_root = nil
 local last_cwd = nil
@@ -491,9 +496,192 @@ function M.cycle_session(delta)
   end
 end
 
+local function format_rel_time(epoch)
+  local ts = tonumber(epoch)
+  if not ts then
+    return ""
+  end
+
+  local diff = math.max(0, os.time() - ts)
+  if diff < 60 then
+    return ("%ds ago"):format(diff)
+  elseif diff < 3600 then
+    return ("%dm ago"):format(math.floor(diff / 60))
+  elseif diff < 86400 then
+    return ("%dh ago"):format(math.floor(diff / 3600))
+  elseif diff < 86400 * 14 then
+    return ("%dd ago"):format(math.floor(diff / 86400))
+  elseif diff < 86400 * 60 then
+    return ("%dw ago"):format(math.floor(diff / (86400 * 7)))
+  elseif diff < 86400 * 365 then
+    return ("%dmo ago"):format(math.floor(diff / (86400 * 30)))
+  end
+
+  return ("%dy ago"):format(math.floor(diff / (86400 * 365)))
+end
+
+local function truncate_text(text, max_width)
+  if vim.fn.strdisplaywidth(text) <= max_width then
+    return text
+  end
+
+  local target = math.max(1, max_width - 1)
+  local chars = vim.fn.strchars(text)
+  local acc = {}
+  local width = 0
+  for i = 0, chars - 1 do
+    local ch = vim.fn.strcharpart(text, i, 1)
+    local w = vim.fn.strdisplaywidth(ch)
+    if width + w > target then
+      break
+    end
+    table.insert(acc, ch)
+    width = width + w
+  end
+  return table.concat(acc) .. "…"
+end
+
+local function fetch_commits_async(root, limit)
+  local existing = commits_cache[root]
+  if existing and existing.loading then
+    return
+  end
+
+  commits_cache[root] = {
+    commits = existing and existing.commits or {},
+    fetched_at = existing and existing.fetched_at or 0,
+    mtime = head_log_mtime(root),
+    loading = true,
+  }
+
+  local args = {
+    "git",
+    "-C",
+    root,
+    "log",
+    "-n",
+    tostring(limit),
+    "--format=%h%x1f%ct%x1f%s",
+  }
+
+  vim.system(args, { text = true }, function(res)
+    local commits = {}
+    if res.code == 0 and res.stdout then
+      for line in res.stdout:gmatch "[^\r\n]+" do
+        local hash, epoch, subject = line:match "^([^\31]+)\31([^\31]+)\31(.*)$"
+        if hash and subject then
+          table.insert(commits, {
+            hash = hash,
+            rel_time = format_rel_time(epoch),
+            subject = subject,
+          })
+        end
+      end
+    end
+
+    vim.schedule(function()
+      commits_cache[root] = {
+        commits = commits,
+        fetched_at = os.time(),
+        mtime = head_log_mtime(root),
+        loading = false,
+      }
+      if Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+        pcall(Snacks.dashboard.update)
+      end
+    end)
+  end)
+end
+
+local function get_recent_commits(root, limit)
+  local entry = commits_cache[root]
+  local now = os.time()
+  local mtime = head_log_mtime(root)
+
+  if not entry or (not entry.loading and (now - entry.fetched_at >= CACHE_TTL_SECS or entry.mtime ~= mtime)) then
+    fetch_commits_async(root, limit)
+    entry = commits_cache[root]
+  end
+
+  return (entry and entry.commits or {}), (entry and entry.loading == true and entry.fetched_at == 0)
+end
+
+local function fetch_status_async(root)
+  local existing = status_cache[root]
+  if existing and existing.loading then
+    return
+  end
+
+  status_cache[root] = {
+    branch = existing and existing.branch or "",
+    ahead_behind = existing and existing.ahead_behind or nil,
+    entries = existing and existing.entries or {},
+    total = existing and existing.total or 0,
+    fetched_at = existing and existing.fetched_at or 0,
+    loading = true,
+  }
+
+  vim.system({ "git", "-C", root, "status", "--porcelain=v1", "--branch" }, { text = true }, function(res)
+    local branch = ""
+    local ahead_behind = nil
+    local entries = {}
+    local total = 0
+
+    if res.code == 0 and res.stdout then
+      local first = true
+      for line in res.stdout:gmatch "[^\r\n]+" do
+        if first and vim.startswith(line, "## ") then
+          first = false
+          local header = line:sub(4)
+          local br = header:match "^([^%.%s]+)"
+          branch = br or header
+          local ab = header:match "%[(.-)%]"
+          if ab and ab ~= "" then
+            ahead_behind = ab
+          end
+        else
+          first = false
+          local xy = line:sub(1, 2)
+          local file = vim.trim(line:sub(4))
+          if file ~= "" then
+            total = total + 1
+            table.insert(entries, { xy = xy, file = file })
+          end
+        end
+      end
+    end
+
+    vim.schedule(function()
+      status_cache[root] = {
+        branch = branch,
+        ahead_behind = ahead_behind,
+        entries = entries,
+        total = total,
+        fetched_at = os.time(),
+        loading = false,
+      }
+      if Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+        pcall(Snacks.dashboard.update)
+      end
+    end)
+  end)
+end
+
+local function get_working_tree(root)
+  local entry = status_cache[root]
+  local now = os.time()
+
+  if not entry or (not entry.loading and now - entry.fetched_at >= STATUS_TTL_SECS) then
+    fetch_status_async(root)
+    entry = status_cache[root]
+  end
+
+  return entry, (entry and entry.loading == true and entry.fetched_at == 0)
+end
+
 --- Compact `Sessions (14d)` section showing all saved sessions with a 14-day
 --- per-repo git sparkline (or `no git` for non-git sessions) and one-key restore.
----@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string }
+---@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string, start_key?: integer }
 ---@return snacks.dashboard.Section
 function M.sessions_section(opts)
   opts = opts or {}
@@ -559,17 +747,23 @@ function M.sessions_section(opts)
     end
 
     local session_path = session.path
-    table.insert(items, {
+    local key_idx = opts.start_key ~= nil and (opts.start_key + i - 1) or nil
+    local item = {
       pane = pane,
       indent = indent,
       icon = is_active and "▸ " or "󰉋 ",
       desc = desc,
-      autokey = true,
       padding = i == #sessions and (opts.padding or 1) or 0,
       action = function()
         require("auto-session").restore_session_file(session_path)
       end,
-    })
+    }
+    if key_idx ~= nil and key_idx >= 0 and key_idx <= 9 then
+      item.key = tostring(key_idx)
+    else
+      item.autokey = true
+    end
+    table.insert(items, item)
   end
 
   return items
@@ -666,6 +860,177 @@ function M.dashboard_section(opts)
       { summary, hl = "SnacksDashboardSpecial" },
     },
   })
+
+  return items
+end
+
+--- Return a snacks.dashboard Recent Commits section synced with the currently
+--- selected heatmap repository (`[` / `]`).
+---@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string }
+---@return snacks.dashboard.Section?
+function M.recent_commits_section(opts)
+  opts = opts or {}
+  local targets, idx = resolve_active_target(opts.dir)
+  if #targets == 0 then
+    return nil
+  end
+
+  local target = targets[idx]
+  local pane = opts.pane or 2
+  local indent = opts.indent or 2
+  local limit = opts.limit or 5
+  local commits, is_loading = get_recent_commits(target.root, limit)
+
+  local items = {
+    {
+      pane = pane,
+      icon = " ",
+      title = {
+        { "Recent Commits ", hl = "SnacksDashboardTitle" },
+        { "(" .. target.name .. ")", hl = "SnacksDashboardFooter" },
+      },
+      padding = 0,
+    },
+  }
+
+  if is_loading then
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = { { "loading…", hl = "SnacksDashboardFooter" } },
+    })
+    return items
+  end
+
+  if #commits == 0 then
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = { { "No commits yet", hl = "SnacksDashboardFooter" } },
+    })
+    return items
+  end
+
+  for i, c in ipairs(commits) do
+    local rel = pad_right(c.rel_time, 8)
+    local subj = truncate_text(c.subject, 48)
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = i == #commits and (opts.padding or 1) or 0,
+      text = {
+        { c.hash .. " ", hl = "SnacksDashboardSpecial" },
+        { rel .. " ", hl = "SnacksDashboardFooter" },
+        { subj, hl = "SnacksDashboardFile" },
+      },
+    })
+  end
+
+  return items
+end
+
+local function status_hl(xy)
+  if xy == "??" then
+    return "SnacksDashboardFooter"
+  end
+  if xy:find("D", 1, true) then
+    return "DiagnosticError"
+  end
+  if xy:find("A", 1, true) then
+    return "DiagnosticOk"
+  end
+  return "DiagnosticWarn"
+end
+
+--- Return a snacks.dashboard Working Tree section synced with the currently
+--- selected heatmap repository (`[` / `]`).
+---@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string }
+---@return snacks.dashboard.Section?
+function M.working_tree_section(opts)
+  opts = opts or {}
+  local targets, idx = resolve_active_target(opts.dir)
+  if #targets == 0 then
+    return nil
+  end
+
+  local target = targets[idx]
+  local pane = opts.pane or 2
+  local indent = opts.indent or 2
+  local limit = opts.limit or 5
+  local status, is_loading = get_working_tree(target.root)
+
+  local title = {
+    { "Working Tree ", hl = "SnacksDashboardTitle" },
+    { "(" .. target.name, hl = "SnacksDashboardFooter" },
+  }
+  if status and status.branch ~= "" then
+    table.insert(title, { " · " .. status.branch, hl = "SnacksDashboardSpecial" })
+  end
+  if status and status.ahead_behind then
+    table.insert(title, { " " .. status.ahead_behind, hl = "DiagnosticInfo" })
+  end
+  table.insert(title, { ")", hl = "SnacksDashboardFooter" })
+
+  local items = {
+    {
+      pane = pane,
+      icon = " ",
+      title = title,
+      padding = 0,
+    },
+  }
+
+  if is_loading then
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = { { "loading…", hl = "SnacksDashboardFooter" } },
+    })
+    return items
+  end
+
+  local entries = status and status.entries or {}
+  if #entries == 0 then
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = {
+        { "✓ ", hl = "DiagnosticOk" },
+        { "Clean working tree", hl = "SnacksDashboardFooter" },
+      },
+    })
+    return items
+  end
+
+  local shown = math.min(#entries, limit)
+  local overflow = status.total - shown
+  for i = 1, shown do
+    local e = entries[i]
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = (i == shown and overflow == 0) and (opts.padding or 1) or 0,
+      text = {
+        { e.xy .. " ", hl = status_hl(e.xy) },
+        { truncate_text(e.file, 60), hl = "SnacksDashboardFile" },
+      },
+    })
+  end
+
+  if overflow > 0 then
+    table.insert(items, {
+      pane = pane,
+      indent = indent,
+      padding = opts.padding or 1,
+      text = {
+        { ("… and %d more change%s"):format(overflow, overflow == 1 and "" or "s"), hl = "SnacksDashboardFooter" },
+      },
+    })
+  end
 
   return items
 end
