@@ -437,6 +437,19 @@ function M.entries()
     },
 
     -- G --
+    { "<leader>G", group = "[G]it / JJ", mode = "n" },
+    { "<leader>Gb", "<cmd>J bookmark list<cr>", desc = "[G] JJ [b]ookmarks", mode = "n" },
+    { "<leader>Gc", "<cmd>JJDiffConflicts<cr>", desc = "[G] JJ diff [c]onflicts", mode = "n" },
+    { "<leader>Gd", "<cmd>Jdiff<cr>", desc = "[G] JJ [d]iff current file", mode = "n" },
+    { "<leader>GD", "<cmd>Difft<cr>", desc = "[G] [D]ifftastic diff", mode = "n" },
+    { "<leader>Gj", "<cmd>LazyJui<cr>", desc = "[G] JJ UI ([j]jui)", mode = "n" },
+    { "<leader>Gl", "<cmd>J log<cr>", desc = "[G] JJ [l]og", mode = "n" },
+    { "<leader>Gm", "<cmd>J describe<cr>", desc = "[G] JJ describe ([m]essage)", mode = "n" },
+    { "<leader>Gn", "<cmd>J new<cr>", desc = "[G] JJ [n]ew change", mode = "n" },
+    { "<leader>Gq", "<cmd>J squash<cr>", desc = "[G] JJ s[q]uash", mode = "n" },
+    { "<leader>Gr", "<cmd>J resolve<cr>", desc = "[G] JJ [r]esolve conflicts", mode = "n" },
+    { "<leader>Gs", "<cmd>J status<cr>", desc = "[G] JJ [s]tatus", mode = "n" },
+    { "<leader>Gu", "<cmd>J undo<cr>", desc = "[G] JJ [u]ndo", mode = "n" },
 
     -- g --
     { "<leader>g", group = "[g]it", mode = "n" },

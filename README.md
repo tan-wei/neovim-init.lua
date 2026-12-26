@@ -205,11 +205,27 @@ initialized or migrated.
 	In hunk, `a` selects a line, `A` selects a hunk, `<leader><CR>` accepts, and `q`
 	aborts. The JJ user config is not changed automatically.
 
+- [rafikdraoui/jj-diffconflicts](https://github.com/rafikdraoui/jj-diffconflicts)
+	provides `:JJDiffConflicts` for resolving Jujutsu conflict markers inside a
+	Neovim diff view. To use it with `jj resolve --tool diffconflicts`, add to
+	`~/.config/jj/config.toml`:
+
+	```toml
+	[merge-tools.diffconflicts]
+	program = "nvim"
+	merge-args = [
+		"-c", "let g:jj_diffconflicts_marker_length=$marker_length",
+		"-c", "JJDiffConflicts!", "$output", "$base", "$left", "$right",
+	]
+	merge-tool-edits-conflict-markers = true
+	```
+
 Lualine keeps the existing Git branch/status components in Git-only repositories.
 Inside a JJ workspace (including colocated Git/JJ repositories), they are replaced
 by a theme-aware JJ badge: change ID, `*` for a nonempty change or `∅` for an empty
-one, and prominent conflict/divergence warnings. Bookmarks appear above 100 columns;
-the first description line appears above 150 columns. Long text is truncated
+one, and prominent conflict/divergence warnings. Bookmarks appear above 100 columns
+(falling back to `← <bookmark>` for the closest ancestor bookmark when `@` has no
+direct bookmark); the first description line appears above 150 columns. Long text is truncated
 without breaking UTF-8. `JJ ...` means loading and `JJ ?` means the query failed.
 Click the badge to open status for that workspace, even when the editor's current
 directory points elsewhere.
@@ -221,10 +237,8 @@ change, or cursor idle. Like `jj status`, the query snapshots saved working-copy
 changes; unsaved buffer edits are not included. Redrawing Lualine never runs JJ.
 
 Other community options include
-[jiejie.nvim](https://github.com/jceb/jiejie.nvim) (Fugitive-style),
-[neojj](https://github.com/NicholasZolton/neojj) (Magit-style), and
-[jj-diffconflicts](https://github.com/rafikdraoui/jj-diffconflicts) (dedicated merge
-tool). These are not installed alongside the primary interface to avoid overlapping
+[jiejie.nvim](https://github.com/jceb/jiejie.nvim) (Fugitive-style) and
+[neojj](https://github.com/NicholasZolton/neojj) (Magit-style). These are not installed alongside the primary interface to avoid overlapping
 workflows. [vcsigns.nvim](https://github.com/algmyr/vcsigns.nvim) is worth considering
 for native JJ gutter signs, especially in non-colocated repositories; the existing
 Gitsigns setup is retained, so its Git-based signs/actions are not JJ-aware.
@@ -396,6 +410,7 @@ Scope notes:
 | `<leader>e` | `e` | Toggle NvimTree | No | Standalone action |
 | `<leader>F` | `F` | Live grep with args | No | Standalone action |
 | `<leader>f` | `f` | Find files | No | Standalone action |
+| `<leader>G` | `Gb`, `Gc`, `Gd`, `GD`, `Gj`, `Gl`, `Gm`, `Gn`, `Gq`, `Gr`, `Gs`, `Gu` | JJ bookmarks, `JJDiffConflicts`, `Jdiff`, `Difft`, `LazyJui`, log, describe, new, squash, resolve, status, undo | No | Jujutsu (JJ) namespace |
 | `<leader>g` | `gB`, `gb`, `gc`, `gd`, `gl`, `gm`, `gj`, `gk`, `gp`, `gr`, `gR`, `gs`, `gu`, `go`, `gv` | Git blame, branches, commits, diff, LazyGit, GitMessenger, hunk operations, status, VGit previews | No | Git namespace; `gv` opens the VGit group |
 | `<leader>gv` | `gvd`, `gvf`, `gvb`, `gvh`, `gvl`, `gvc`, `gvs` | VGit project/file diff, blame, file history, commit log/overview, stashes | No | Read-only view entry points; staging/resetting stays with Gitsigns |
 | `<leader>h` | `h` | Clear search highlight | No | Standalone action |
