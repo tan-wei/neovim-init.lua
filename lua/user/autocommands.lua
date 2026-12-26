@@ -21,6 +21,10 @@ vim.api.nvim_create_user_command("EnvInfo", function()
   require("util.env_info").open()
 end, { desc = "Inspect OS, client, and provider probe results" })
 
+vim.api.nvim_create_user_command("ColorschemePicker", function()
+  require("util.colorschemes").pick()
+end, { desc = "Pick a registered colorscheme with live preview" })
+
 vim.api.nvim_create_user_command("BufCloseMenu", function()
   require("util.buffer_close").open_menu()
 end, { desc = "Open VSCode-style batch buffer close menu" })

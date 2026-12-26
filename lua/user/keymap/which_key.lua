@@ -1125,7 +1125,14 @@ function M.entries()
     },
     { "<leader>sa", "<cmd>FzfLua astgrep<cr>", desc = "[s]earch [a]st-grep", mode = "n" },
     { "<leader>sb", "<cmd>FzfLua blines<cr>", desc = "[s]earch [b]uffer lines", mode = "n" },
-    { "<leader>sc", "<cmd>FzfLua colorschemes<cr>", desc = "[s]earch [c]olorschemes", mode = "n" },
+    {
+      "<leader>sc",
+      function()
+        require("util.colorschemes").pick()
+      end,
+      desc = "[s]earch [c]olorschemes",
+      mode = "n",
+    },
     { "<leader>sC", "<cmd>FzfLua commands<cr>", desc = "[s]earch [C]ommands", mode = "n" },
     { "<leader>sh", "<cmd>FzfLua help_tags<cr>", desc = "[s]earch [h]elp tags", mode = "n" },
     { "<leader>sk", "<cmd>FzfLua keymaps<cr>", desc = "[s]earch [k]eymaps", mode = "n" },
