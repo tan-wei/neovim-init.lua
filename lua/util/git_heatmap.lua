@@ -915,7 +915,7 @@ function M.recent_commits_section(opts)
 
   for i, c in ipairs(commits) do
     local rel = pad_right(c.rel_time, 8)
-    local subj = truncate_text(c.subject, 48)
+    local subj = truncate_text(c.subject, 44)
     table.insert(items, {
       pane = pane,
       indent = indent,
@@ -999,7 +999,7 @@ function M.working_tree_section(opts)
       indent = indent,
       padding = opts.padding or 1,
       text = {
-        { "✓ ", hl = "DiagnosticOk" },
+        { "● ", hl = "DiagnosticOk" },
         { "Clean working tree", hl = "SnacksDashboardFooter" },
       },
     })

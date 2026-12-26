@@ -96,7 +96,7 @@ local function dashboard_footer()
   return {
     {
       align = "center",
-      padding = { 0, 1 },
+      padding = 0,
       text = {
         { ("%d"):format(stats.count), hl = "SnacksDashboardSpecial" },
         { " plugins  ", hl = "SnacksDashboardFooter" },

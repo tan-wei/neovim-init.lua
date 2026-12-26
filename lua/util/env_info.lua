@@ -418,24 +418,39 @@ local DASHBOARD_CLI_TOOLS = {
 local DASHBOARD_DEV_TOOLS = {
   { label = "clangd", bin = "clangd" },
   { label = "ccls", bin = "ccls" },
-  { label = "rust-analyzer", bin = "rust-analyzer" },
+  { label = "rust-ls", bin = "rust-analyzer" },
   { label = "pyright", bin = "pyright" },
   { label = "lua-ls", bin = "lua-language-server" },
   { label = "just", bin = "just" },
 }
 
 local function format_tool_row(prefix, tools, provider)
+  local available = {}
+  local missing = {}
+  for _, tool in ipairs(tools) do
+    if provider.executable_exist(tool.bin) then
+      table.insert(available, tool.label)
+    else
+      table.insert(missing, tool.label)
+    end
+  end
+
+  local ok_count = #available
+  local total = #tools
+  local all_ok = #missing == 0
+
   local chunks = {
     { pad_right(prefix, 6), hl = "SnacksDashboardFooter" },
+    { ("%d/%d"):format(ok_count, total), hl = all_ok and "DiagnosticOk" or "DiagnosticWarn" },
+    { " · ", hl = "SnacksDashboardFooter" },
   }
-  for i, tool in ipairs(tools) do
-    local ok = provider.executable_exist(tool.bin)
-    table.insert(chunks, { ok and "✓ " or "✗ ", hl = ok and "DiagnosticOk" or "DiagnosticError" })
-    table.insert(chunks, {
-      tool.label .. (i < #tools and "  " or ""),
-      hl = ok and "SnacksDashboardFile" or "SnacksDashboardFooter",
-    })
+
+  if all_ok then
+    table.insert(chunks, { table.concat(available, " · "), hl = "SnacksDashboardFooter" })
+  else
+    table.insert(chunks, { "missing: " .. table.concat(missing, ", "), hl = "DiagnosticError" })
   end
+
   return chunks
 end
 
