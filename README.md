@@ -408,6 +408,8 @@ Scope notes:
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
 | `<leader>D` | `Dp`, `DP`, `DR`, `Dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace |
 | `<leader>d` | `d` | Dropbar pick | No | Standalone action |
+| `<leader>E` | `En`, `EN`, `Er`, `Em`, `EM`, `Ed`, `ED`, `Ex`, `Eo`, `Ej`, `Ek`, `Ey` | Genghis current-file ops: new (same dir / in folder), rename / move (LSP), move selection to new file (`x`), duplicate, trash, `chmod +x`, reveal in explorer, sibling file nav, yank paths | No | File operations namespace (`nvim-genghis`); `Ey` opens the copy submenu |
+| `<leader>Ey` | `Eyr`, `Eyp`, `Ey~`, `Eyn`, `Eyd`, `EyD`, `Eyf` | Copy relative/absolute/tilde filepath, filename, relative/absolute directory, or file itself (macOS) | No | Genghis copy submenu |
 | `<leader>e` | `e` | Toggle NvimTree | No | Standalone action |
 | `<leader>F` | `F` | Live grep with args | No | Standalone action |
 | `<leader>f` | `f` | Find files | No | Standalone action |

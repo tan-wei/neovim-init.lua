@@ -416,6 +416,157 @@ function M.entries()
     { "<leader>d", "<cmd>lua require('dropbar.api').pick()<cr>", desc = "[d]ropbar pick", mode = "n" },
 
     -- E --
+    { "<leader>E", group = "[E] file ops (Genghis)", mode = { "n", "x" } },
+    {
+      "<leader>En",
+      function()
+        require("genghis").createNewFile()
+      end,
+      desc = "[E] file [n]ew (same dir)",
+      mode = "n",
+    },
+    {
+      "<leader>EN",
+      function()
+        require("genghis").createNewFileInFolder()
+      end,
+      desc = "[E] file [N]ew in folder",
+      mode = "n",
+    },
+    {
+      "<leader>Er",
+      function()
+        require("genghis").renameFile()
+      end,
+      desc = "[E] file [r]ename (LSP)",
+      mode = "n",
+    },
+    {
+      "<leader>Em",
+      function()
+        require("genghis").moveAndRenameFile()
+      end,
+      desc = "[E] file [m]ove & rename (LSP)",
+      mode = "n",
+    },
+    {
+      "<leader>Em",
+      function()
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
+        require("genghis").moveSelectionToNewFile()
+      end,
+      desc = "[E] [m]ove selection to new file",
+      mode = "x",
+    },
+    {
+      "<leader>EM",
+      function()
+        require("genghis").moveToFolderInCwd()
+      end,
+      desc = "[E] file [M]ove to folder",
+      mode = "n",
+    },
+    {
+      "<leader>Ed",
+      function()
+        require("genghis").duplicateFile()
+      end,
+      desc = "[E] file [d]uplicate",
+      mode = "n",
+    },
+    {
+      "<leader>ED",
+      function()
+        require("genghis").trashFile()
+      end,
+      desc = "[E] file [D]elete (trash)",
+      mode = "n",
+    },
+    {
+      "<leader>Ex",
+      function()
+        require("genghis").chmodx()
+      end,
+      desc = "[E] file chmod +[x]",
+      mode = "n",
+    },
+    {
+      "<leader>Eo",
+      function()
+        require("genghis").showInSystemExplorer()
+      end,
+      desc = "[E] file [o]pen in system explorer",
+      mode = "n",
+    },
+    {
+      "<leader>Ej",
+      demicolon_call("genghis_file_jump", true),
+      desc = "[E] next file in folder ([j])",
+      mode = "n",
+    },
+    {
+      "<leader>Ek",
+      demicolon_call("genghis_file_jump", false),
+      desc = "[E] prev file in folder ([k])",
+      mode = "n",
+    },
+    { "<leader>Ey", group = "[E] file [y]ank path/file", mode = "n" },
+    {
+      "<leader>Eyr",
+      function()
+        require("genghis").copyRelativePath()
+      end,
+      desc = "[E] [y]ank [r]elative path",
+      mode = "n",
+    },
+    {
+      "<leader>Eyp",
+      function()
+        require("genghis").copyFilepath()
+      end,
+      desc = "[E] [y]ank absolute [p]ath",
+      mode = "n",
+    },
+    {
+      "<leader>Ey~",
+      function()
+        require("genghis").copyFilepathWithTilde()
+      end,
+      desc = "[E] [y]ank path with [~]",
+      mode = "n",
+    },
+    {
+      "<leader>Eyn",
+      function()
+        require("genghis").copyFilename()
+      end,
+      desc = "[E] [y]ank file[n]ame",
+      mode = "n",
+    },
+    {
+      "<leader>Eyd",
+      function()
+        require("genghis").copyRelativeDirectoryPath()
+      end,
+      desc = "[E] [y]ank relative [d]irectory",
+      mode = "n",
+    },
+    {
+      "<leader>EyD",
+      function()
+        require("genghis").copyDirectoryPath()
+      end,
+      desc = "[E] [y]ank absolute [D]irectory",
+      mode = "n",
+    },
+    {
+      "<leader>Eyf",
+      function()
+        require("genghis").copyFileItself()
+      end,
+      desc = "[E] [y]ank [f]ile itself (macOS)",
+      mode = "n",
+    },
 
     -- e --
     { "<leader>e", "<cmd>NvimTreeToggle<cr>", desc = "[e]xplorer (NvimTree)", mode = "n" },

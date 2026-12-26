@@ -93,6 +93,12 @@ function M.bufferline_jump(forward)
   end, { forward = forward })
 end
 
+function M.genghis_file_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("genghis").navigateToFileInFolder(repeat_opts.forward and "next" or "prev")
+  end, { forward = forward })
+end
+
 -- Credit: https://github.com/mawkler/demicolon.nvim/issues/11#issuecomment-2821882735
 function M.flash_jump(options)
   require("demicolon.jump").repeatably_do(function(repeat_opts)
