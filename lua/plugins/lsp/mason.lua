@@ -27,8 +27,6 @@ end
 
 M.config = function()
   local skip_automatic_install = vim.g.bootstrap_skip_mason_automatic_install
-  local mason_packages = require "user.mason_packages"
-  local ensure_installed_servers = mason_packages.filter_supported(mason_packages.lsp_servers)
 
   local settings = {
     ui = {
@@ -46,11 +44,16 @@ M.config = function()
     },
   }
 
+  -- Must run before mason_packages.filter_supported() / mason-lspconfig so
+  -- mason-registry sources are initialized before mappings are cached.
   require("mason").setup(settings)
 
   if skip_automatic_install then
     return
   end
+
+  local mason_packages = require "user.mason_packages"
+  local ensure_installed_servers = mason_packages.filter_supported(mason_packages.lsp_servers)
 
   require("mason-lspconfig").setup {
     ensure_installed = ensure_installed_servers,

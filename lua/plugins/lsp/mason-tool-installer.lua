@@ -1,6 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "WhoIsSethDaniel/mason-tool-installer.nvim",
+  dependencies = {
+    "mason-org/mason.nvim",
+  },
   event = { "BufReadPost", "BufNewFile" },
   cmd = {
     "MasonToolsInstall",
