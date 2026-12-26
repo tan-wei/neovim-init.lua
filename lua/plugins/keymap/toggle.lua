@@ -5,7 +5,6 @@ local M = {
     "folke/which-key.nvim",
   },
   event = { "BufReadPost", "BufNewFile" },
-  keys = { "yo", "[o", "]o" },
 }
 
 M.config = function()
