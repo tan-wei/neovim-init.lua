@@ -119,16 +119,38 @@ end
 
 local function dashboard_recent_files()
   local in_git = Snacks and Snacks.git and Snacks.git.get_root() ~= nil
-  return {
-    pane = 2,
-    icon = " ",
-    title = in_git and "Recent Files (Project)" or "Recent Files",
-    section = "recent_files",
+  local base = Snacks.dashboard.sections.recent_files {
     cwd = in_git,
     limit = 4,
-    indent = 2,
-    padding = 1,
+  }()
+
+  if #base == 0 then
+    return nil
+  end
+
+  local items = {
+    {
+      pane = 2,
+      icon = " ",
+      title = in_git and "Recent Files (Project)" or "Recent Files",
+      padding = 0,
+    },
   }
+
+  for i, item in ipairs(base) do
+    if type(item.file) == "string" and item.file ~= "" then
+      local target_file = item.file
+      item.action = function()
+        require("util.session_open").open_files { target_file }
+      end
+    end
+    item.pane = 2
+    item.indent = 2
+    item.padding = i == #base and 1 or 0
+    table.insert(items, item)
+  end
+
+  return items
 end
 
 local function dashboard_sessions()
@@ -159,11 +181,29 @@ local function dashboard_keys()
       key = "o",
       desc = "Smart open",
       action = function()
-        require("fzf-lua-frecency").frecency { cwd_only = true }
+        local session_open = require "util.session_open"
+        require("fzf-lua-frecency").frecency {
+          cwd_only = false,
+          actions = {
+            default = session_open.fzf_default_action,
+          },
+        }
       end,
     },
     { icon = " ", key = "p", desc = "Pickers", action = ":FzfLua builtin" },
-    { icon = " ", key = "r", desc = "Recently used files", action = ":FzfLua oldfiles" },
+    {
+      icon = " ",
+      key = "r",
+      desc = "Recently used files",
+      action = function()
+        local session_open = require "util.session_open"
+        require("fzf-lua").oldfiles {
+          actions = {
+            default = session_open.fzf_default_action,
+          },
+        }
+      end,
+    },
     { icon = " ", key = "z", desc = "Recently directories", action = ":FzfLua zoxide" },
     { icon = "󱌣 ", key = "s", desc = "Session picker", action = ":AutoSession search" },
     { icon = "󱎸 ", key = "t", desc = "Find text", action = ":FzfLua live_grep" },
@@ -172,8 +212,9 @@ local function dashboard_keys()
       key = "c",
       desc = "Configuration",
       action = function()
-        vim.cmd("cd " .. vim.fn.fnameescape(config_dir))
-        vim.cmd "FzfLua files"
+        require("util.session_open").open_dir(config_dir, function()
+          vim.cmd "FzfLua files"
+        end)
       end,
     },
     { icon = " ", key = "q", desc = "Quit Neovim", action = ":qa" },
