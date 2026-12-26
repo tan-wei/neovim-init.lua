@@ -254,6 +254,14 @@ local function dashboard_keys()
         end)
       end,
     },
+    {
+      icon = " ",
+      key = "C",
+      desc = "Colorscheme",
+      action = function()
+        require("util.colorschemes").pick()
+      end,
+    },
     { icon = "󰋼 ", key = "i", desc = "Environment info", action = ":EnvInfo" },
     { icon = "󰒲 ", key = "L", desc = "Lazy", action = ":Lazy" },
     { icon = "󰏗 ", key = "m", desc = "Mason", action = ":Mason" },
