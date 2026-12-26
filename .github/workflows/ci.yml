@@ -508,6 +508,7 @@ jobs:
             nvim_archive: nvim-win64.zip
             nvim_dir: nvim-win64
             tree_sitter_windows_archive: tree-sitter-cli-windows-x64.zip
+            sqlite_windows_arch: x64
           - os_name: Linux
             arch: arm64
             runner: ubuntu-24.04-arm
@@ -526,6 +527,7 @@ jobs:
             nvim_archive: nvim-win-arm64.zip
             nvim_dir: nvim-win-arm64
             tree_sitter_windows_archive: tree-sitter-cli-windows-arm64.zip
+            sqlite_windows_arch: arm64
 
     env:
       NVIM_APPNAME: nvim
@@ -738,6 +740,27 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value $installDir
           Write-Output "::endgroup::"
 
+          Write-Output "::group::Install SQLite DLL"
+          $sqliteArch = '${{ matrix.sqlite_windows_arch }}'
+          $downloadPage = (Invoke-WebRequest -Uri 'https://www.sqlite.org/download.html').Content
+          $pattern = "PRODUCT,[^,]+,([^,]+/sqlite-dll-win-$([regex]::Escape($sqliteArch))-\d+\.zip),"
+          $match = [regex]::Match($downloadPage, $pattern)
+          if (-not $match.Success) {
+            throw "Failed to locate SQLite Windows $sqliteArch DLL on sqlite.org/download.html"
+          }
+          $relUrl = $match.Groups[1].Value
+          $destination = Join-Path $env:RUNNER_TEMP 'sqlite-dll.zip'
+          $installDir = Join-Path $env:RUNNER_TEMP 'sqlite'
+          Invoke-WebRequest -Uri "https://www.sqlite.org/$relUrl" -OutFile $destination
+          Expand-Archive -Path $destination -DestinationPath $installDir -Force
+          $sqliteDll = Get-ChildItem -Path $installDir -Filter 'sqlite3.dll' -Recurse | Select-Object -First 1
+          if (-not $sqliteDll) {
+            throw "sqlite3.dll not found in $installDir"
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "LIBSQLITE=$($sqliteDll.FullName)"
+          Write-Output "Installed SQLite DLL: $($sqliteDll.FullName) ($relUrl)"
+          Write-Output "::endgroup::"
+
           Write-Output "::group::Install Neovim nightly"
           $archive = '${{ matrix.nvim_archive }}'
           $downloadUrl = "https://github.com/neovim/neovim/releases/download/nightly/$archive"
@@ -793,6 +816,7 @@ jobs:
           rg --version | Select-Object -First 1
           fd --version
           cmake --version | Select-Object -First 1
+          Write-Output "LIBSQLITE=$env:LIBSQLITE"
           Write-Output "::endgroup::"
 
       - name: 📋 Run keymap docs check
