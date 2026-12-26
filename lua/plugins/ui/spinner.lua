@@ -7,9 +7,8 @@ local M = {
 -- Shared spinner framework driving:
 -- - `overseer` task progress in lualine (util.overseer_progress)
 -- - CMake generate/kits, CTest discovery, `:MdToPdf`, VimTeX, and `nvim-lint` (util.task_progress)
--- - Slow interactive `LspRequest` cursor spinner (`arc` pattern, > 250ms only).
--- Intentionally does NOT take over `LspProgress`, which is rendered by
--- `noice.nvim`'s bottom-right `mini` view.
+-- - Cursor `arc` spinner while LSP is busy (`LspProgress` or slow `LspRequest` > 250ms).
+-- `noice.nvim`'s bottom-right `mini` view continues rendering detailed `LspProgress` text alongside it.
 M.opts = {
   pattern = "dots",
   initial_delay_ms = 250,
@@ -25,13 +24,14 @@ M.config = function(_, opts)
   local spinner = require "spinner"
   spinner.setup(opts)
 
-  spinner.config("lsp_request", {
+  spinner.config("lsp_busy", {
     kind = "cursor",
     pattern = "arc",
     initial_delay_ms = 250,
-    ttl_ms = 10000,
+    ttl_ms = 120000,
     attach = {
       lsp = {
+        progress = true,
         request = {
           "textDocument/hover",
           "textDocument/definition",
@@ -39,6 +39,8 @@ M.config = function(_, opts)
           "textDocument/typeDefinition",
           "textDocument/implementation",
           "textDocument/references",
+          "textDocument/prepareRename",
+          "textDocument/rename",
         },
       },
     },
