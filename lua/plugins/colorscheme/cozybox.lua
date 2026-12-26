@@ -8,6 +8,4 @@ M.init = function()
   require("util.colorschemes").register "cozybox"
 end
 
-M.opts = {}
-
 return M
