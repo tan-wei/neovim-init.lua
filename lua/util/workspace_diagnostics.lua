@@ -152,21 +152,9 @@ vim.api.nvim_create_autocmd("LspDetach", {
   end,
 })
 
-local function normalize_path(path)
-  if not path or path == "" then
-    return nil
-  end
-
-  return vim.fs.normalize(path)
-end
-
-local function path_is_within(path, parent)
-  if not path or not parent then
-    return false
-  end
-
-  return path == parent or path:sub(1, #parent + 1) == parent .. "/"
-end
+local path_util = require "util.path"
+local normalize_path = path_util.normalize
+local path_is_within = path_util.is_within
 
 local function has_cpp_workspace_config(root)
   local normalized_root = normalize_path(root)

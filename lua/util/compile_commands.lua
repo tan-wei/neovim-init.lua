@@ -57,13 +57,8 @@ local project_root_markers = {
   ".git",
 }
 
-local function normalize_path(path)
-  if not path or path == "" then
-    return nil
-  end
-
-  return vim.fs.normalize(path)
-end
+local path_util = require "util.path"
+local normalize_path = path_util.normalize
 
 local function get_upvalue(fn, target)
   if type(fn) ~= "function" then
@@ -122,13 +117,7 @@ local function get_path_filename(path)
   return nil
 end
 
-local function path_is_same_or_within(path, parent)
-  if not path or not parent then
-    return false
-  end
-
-  return path == parent or path:sub(1, #parent + 1) == parent .. "/"
-end
+local path_is_same_or_within = path_util.is_within
 
 local function get_active_cmake_build_dir(root_dir)
   local ok, cmake = pcall(require, "cmake-tools")
@@ -295,9 +284,7 @@ end
 
 M.get_client_compile_commands_path = client_compile_commands_path
 
-local function is_absolute_path(path)
-  return path:sub(1, 1) == "/" or path:match "^[A-Za-z]:[\\/]" ~= nil
-end
+local is_absolute_path = path_util.is_absolute
 
 ---Read unique source file paths listed in a compile_commands.json file.
 ---@param path string|nil

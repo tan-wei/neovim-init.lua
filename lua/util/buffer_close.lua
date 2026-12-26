@@ -1,16 +1,11 @@
 local M = {}
 
-local os_util = require "util.os"
+local path_util = require "util.path"
 
 ---@param path string
 ---@return string
 local function canonical_path(path)
-  local resolved = vim.uv.fs_realpath(path) or vim.fn.fnamemodify(path, ":p")
-  local norm = vim.fs.normalize(resolved):gsub("/+$", "")
-  if os_util.is_windows() then
-    norm = norm:lower()
-  end
-  return norm
+  return path_util.resolve(path) or ""
 end
 
 ---@param path string
@@ -20,10 +15,7 @@ local function is_inside_dir(path, dir)
   if dir == "" then
     return true
   end
-  if path == dir then
-    return true
-  end
-  return vim.startswith(path, dir .. "/")
+  return path_util.is_within(path, dir)
 end
 
 ---@param bufnr integer

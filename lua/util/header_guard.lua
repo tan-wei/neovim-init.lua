@@ -35,9 +35,7 @@ local function sanitize_guard_part(value)
   return guard:upper()
 end
 
-local function normalize_path(path)
-  return vim.fs.normalize(path):gsub("/+$", "")
-end
+local normalize_path = require("util.path").normalize
 
 local function get_header_guard_prefix()
   local configured_prefix = require("util.project_config").get "templates_guard_prefix"

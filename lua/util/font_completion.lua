@@ -1,4 +1,5 @@
 local os_util = require "util.os"
+local path_util = require "util.path"
 
 ---@class UserFontCompletionUtil
 ---@field is_path_enabled fun(path: string, config_root?: string): boolean
@@ -27,22 +28,9 @@ local relative_dir_prefixes = {
 ---@param path string|nil
 ---@return string|nil
 local function normalize_path(path)
-  if type(path) ~= "string" or path == "" then
-    return nil
-  end
-
-  local resolved = vim.uv.fs_realpath(path)
-  if not resolved then
-    local parent = vim.fs.dirname(path)
-    local parent_real = parent and vim.uv.fs_realpath(parent) or nil
-    if parent_real then
-      resolved = vim.fs.joinpath(parent_real, vim.fs.basename(path))
-    end
-  end
-
-  local normalized = vim.fs.normalize(resolved or path)
-  if os_util.is_windows() then
-    normalized = normalized:lower()
+  local normalized = path_util.resolve(path)
+  if normalized and os_util.is_windows() then
+    return normalized:lower()
   end
 
   return normalized

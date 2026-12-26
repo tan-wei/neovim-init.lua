@@ -129,13 +129,8 @@ local function sync_cmake_tools_root(root)
   return true
 end
 
-local function normalize_path(path)
-  if not path or path == "" then
-    return nil
-  end
-
-  return vim.fs.normalize(path)
-end
+local path_util = require "util.path"
+local normalize_path = path_util.normalize
 
 local function string_matches_patterns(value, patterns)
   for _, pattern in ipairs(patterns or {}) do
@@ -214,16 +209,7 @@ local function as_directory(path)
   return vim.fs.dirname(normalized)
 end
 
-local function path_is_within(path, parent)
-  local normalized_path = normalize_path(path)
-  local normalized_parent = normalize_path(parent)
-  if not normalized_path or not normalized_parent then
-    return false
-  end
-
-  return normalized_path == normalized_parent
-    or normalized_path:sub(1, #normalized_parent + 1) == normalized_parent .. "/"
-end
+local path_is_within = path_util.is_within
 
 local function find_scan_base(start_path)
   -- Scan the enclosing repository, or the outermost CMake root when there is
