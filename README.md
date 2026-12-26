@@ -412,7 +412,7 @@ Scope notes:
 | `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
 | `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |
 | `<leader>r` | `rc`, `rf`, `rs` | RunCode / RunFile / stop runner | No | Run namespace |
-| `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `sa`, `sb`, `sc`, `sC`, `sh`, `sk`, `sM`, `so`, `sp`, `sr`, `sR` | Flash, grug-far, yank history, AST grep, buffer search, colorschemes, commands, help, keymaps, man, frecent files, pickers, recent files, registers | No | Search namespace |
+| `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `s.`, `s:`, `s/`, `sa`, `sb`, `sc`, `sC`, `sd`, `sh`, `sk`, `sm`, `sM`, `so`, `sp`, `sr`, `sR`, `st`, `sw` | Flash, grug-far, yank history, resume last search, command/search history, AST grep, buffer search, colorschemes, commands, workspace diagnostics, help, keymaps, marks, man, frecent files, pickers, recent files, registers, todos, word/selection grep | No | Search namespace |
 | `<leader>T` | `Tf`, `Th`, `Tv` | Float / horizontal / vertical terminal | No | Terminal namespace |
 | `<leader>t` | `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | Table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | Table / TOC / test namespace |
 | `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
