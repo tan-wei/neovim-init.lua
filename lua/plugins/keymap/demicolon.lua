@@ -37,6 +37,12 @@ function M.gitsigns_hunk_jump(forward)
   end, { forward = forward })
 end
 
+function M.jj_hunk_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("util.jj_status").nav_hunk(repeat_opts.forward and "next" or "prev", { count = vim.v.count1 })
+  end, { forward = forward })
+end
+
 function M.diagnostic_jump(forward)
   require("demicolon.jump").repeatably_do(function(repeat_opts)
     vim.diagnostic.jump { count = repeat_opts.forward and vim.v.count1 or -vim.v.count1 }

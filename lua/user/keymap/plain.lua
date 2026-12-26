@@ -389,6 +389,46 @@ return {
     },
   },
   {
+    plugin = "jj_status",
+    family = "bracket",
+    maps = {
+      {
+        mode = "n",
+        lhs = "[G",
+        rhs = function()
+          require("plugins.keymap.demicolon").jj_hunk_jump(false)
+        end,
+        desc = "Previous JJ hunk",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "G",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = "n",
+        lhs = "]G",
+        rhs = function()
+          require("plugins.keymap.demicolon").jj_hunk_jump(true)
+        end,
+        desc = "Next JJ hunk",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "G",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+    },
+  },
+  {
     plugin = "refjump.nvim",
     family = "bracket",
     maps = {

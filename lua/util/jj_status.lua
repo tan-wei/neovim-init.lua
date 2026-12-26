@@ -364,6 +364,221 @@ function M.refresh(target_path)
   end)
 end
 
+---@param bufnr integer
+---@return string
+local function buffer_text(bufnr)
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  if #lines == 0 or (#lines == 1 and lines[1] == "") then
+    return ""
+  end
+  return table.concat(lines, "\n") .. "\n"
+end
+
+---@param text string|nil
+---@return string
+local function normalize_diff_text(text)
+  if type(text) ~= "string" or text == "" then
+    return ""
+  end
+  local norm = text:gsub("\r\n", "\n")
+  if norm:sub(-1) ~= "\n" then
+    norm = norm .. "\n"
+  end
+  return norm
+end
+
+---@param base_text string
+---@param cur_text string
+---@return { start: integer, finish: integer }[]
+local function hunks_from_vim_diff(base_text, cur_text)
+  if base_text == cur_text then
+    return {}
+  end
+  local indices = vim.diff(base_text, cur_text, { result_type = "indices" })
+  if type(indices) ~= "table" then
+    return {}
+  end
+
+  local hunks = {}
+  for _, entry in ipairs(indices) do
+    local start_b, count_b = entry[3], entry[4]
+    if count_b > 0 then
+      table.insert(hunks, { start = start_b, finish = start_b + count_b - 1 })
+    else
+      local line = math.max(1, start_b)
+      table.insert(hunks, { start = line, finish = line })
+    end
+  end
+  return hunks
+end
+
+---@param stdout string|nil
+---@return { start: integer, finish: integer }[]
+local function hunks_from_git_diff(stdout)
+  local hunks = {}
+  if type(stdout) ~= "string" or stdout == "" then
+    return hunks
+  end
+
+  for line in stdout:gmatch "[^\r\n]+" do
+    local new_start, new_count = line:match "^@@ %-%d+,?%d* %+(%d+),?(%d*) @@"
+    if new_start then
+      local start_line = tonumber(new_start) or 1
+      local count = new_count ~= "" and tonumber(new_count) or 1
+      if count > 0 then
+        table.insert(hunks, { start = start_line, finish = start_line + count - 1 })
+      else
+        local anchor = math.max(1, start_line)
+        table.insert(hunks, { start = anchor, finish = anchor })
+      end
+    end
+  end
+  return hunks
+end
+
+---@param root string
+---@param rel_path string
+---@param bufnr integer
+---@return { start: integer, finish: integer }[]|nil, string|nil
+local function get_buffer_hunks(root, rel_path, bufnr)
+  local cur_text = buffer_text(bufnr)
+  local show_res = vim
+    .system({ "jj", "--no-pager", "--color=never", "--ignore-working-copy", "file", "show", "-r", "@-", "--", rel_path }, {
+      cwd = root,
+      text = true,
+      timeout = 3000,
+    })
+    :wait()
+
+  if show_res.code == 0 then
+    return hunks_from_vim_diff(normalize_diff_text(show_res.stdout), cur_text), nil
+  end
+
+  local stderr = show_res.stderr or ""
+  if stderr:find("No such path", 1, true) or stderr:find("does not exist", 1, true) then
+    return hunks_from_vim_diff("", cur_text), nil
+  end
+
+  if stderr:find("more than one revision", 1, true) then
+    local diff_res = vim
+      .system({ "jj", "--no-pager", "--color=never", "diff", "--git", "--context=0", "-r", "@", "--", rel_path }, {
+        cwd = root,
+        text = true,
+        timeout = 3000,
+      })
+      :wait()
+    if diff_res.code == 0 then
+      return hunks_from_git_diff(diff_res.stdout), nil
+    end
+    return nil, vim.trim(diff_res.stderr or "jj diff failed")
+  end
+
+  return nil, vim.trim(stderr ~= "" and stderr or "jj file show failed")
+end
+
+---@param direction "next"|"prev"
+---@param opts? { count?: integer, wrap?: boolean, bufnr?: integer }
+---@return boolean
+function M.nav_hunk(direction, opts)
+  opts = opts or {}
+  local bufnr = opts.bufnr or vim.api.nvim_get_current_buf()
+  if vim.bo[bufnr].buftype ~= "" then
+    return false
+  end
+
+  local filepath = vim.api.nvim_buf_get_name(bufnr)
+  if filepath == "" or filepath:match "^%w+://" then
+    return false
+  end
+
+  if not require("util.provider").executable_exist "jj" then
+    vim.notify("jj executable not found", vim.log.levels.WARN)
+    return false
+  end
+
+  local root = M.find_root(filepath)
+  if not root then
+    vim.notify("Not in a Jujutsu repository", vim.log.levels.INFO)
+    return false
+  end
+
+  local rel_path = vim.fs.relpath(root, vim.fs.normalize(filepath))
+  if not rel_path or rel_path == "" then
+    return false
+  end
+
+  local hunks, err = get_buffer_hunks(root, rel_path, bufnr)
+  if err then
+    vim.notify("JJ hunk jump failed: " .. err, vim.log.levels.WARN)
+    return false
+  end
+  if not hunks or #hunks == 0 then
+    return false
+  end
+
+  local win = vim.api.nvim_get_current_win()
+  local row = vim.api.nvim_win_get_cursor(win)[1]
+  local wrap = opts.wrap
+  if wrap == nil then
+    wrap = vim.o.wrapscan
+  end
+  local count = math.max(1, tonumber(opts.count) or 1)
+  local target_idx
+
+  if direction == "next" then
+    for i, hunk in ipairs(hunks) do
+      if hunk.start > row then
+        target_idx = i
+        break
+      end
+    end
+    if not target_idx then
+      if not wrap then
+        return false
+      end
+      target_idx = 1
+    end
+    if count > 1 then
+      if wrap then
+        target_idx = ((target_idx - 1 + (count - 1)) % #hunks) + 1
+      else
+        target_idx = math.min(#hunks, target_idx + count - 1)
+      end
+    end
+  else
+    for i = #hunks, 1, -1 do
+      if hunks[i].start < row then
+        target_idx = i
+        break
+      end
+    end
+    if not target_idx then
+      if not wrap then
+        return false
+      end
+      target_idx = #hunks
+    end
+    if count > 1 then
+      if wrap then
+        target_idx = ((target_idx - 1 - (count - 1)) % #hunks) + 1
+      else
+        target_idx = math.max(1, target_idx - (count - 1))
+      end
+    end
+  end
+
+  local line_count = math.max(1, vim.api.nvim_buf_line_count(bufnr))
+  local target_line = math.min(line_count, math.max(1, hunks[target_idx].start))
+  if target_line == row then
+    return false
+  end
+
+  vim.cmd "normal! m'"
+  vim.api.nvim_win_set_cursor(win, { target_line, 0 })
+  pcall(vim.cmd, "normal! zv")
+  return true
+end
+
 function M.setup()
   if initialized then
     return

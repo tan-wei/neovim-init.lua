@@ -356,6 +356,7 @@ Scope notes:
 | `n`, `x` | `[e`, `]e` | Previous / next delimiter | No | sort.nvim bracket motion family; repeatable with demicolon |
 | `n` | `[S`, `]S` | Previous / next scrollview mark | No | Bracket motion family; repeatable with demicolon |
 | `n` | `[g`, `]g` | Previous / next git hunk | No | Bracket motion family; repeatable with demicolon |
+| `n` | `[G`, `]G` | Previous / next JJ hunk | No | Bracket motion family; diffs buffer against `@-` (with merge fallback), repeatable with demicolon |
 | `n` | `[x`, `]x` | Previous / next merge conflict | No | diffs.nvim buffer-local maps in conflicted files |
 | `n` | `[r`, `]r` | Previous / next reference | No | Refjump motion family; repeatable with demicolon |
 | `n` | `[p`, `]p`, `[P`, `]P` | Yanky indent-aware put | Yes | Bracket action family; intentionally non-repeatable |
