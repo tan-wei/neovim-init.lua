@@ -37,10 +37,13 @@ local function find_dashboard_image()
   return nil
 end
 
+local visual_header_is_tall = false
+
 local function dashboard_visual_header()
   local provider = require "util.provider"
   local image = find_dashboard_image()
   if image and provider.executable_exist "chafa" then
+    visual_header_is_tall = true
     return {
       section = "terminal",
       cmd = {
@@ -61,6 +64,7 @@ local function dashboard_visual_header()
 
   local sprite_tool = provider.first_executable { "pokemon-colorscripts", "krabby" }
   if sprite_tool == "pokemon-colorscripts" then
+    visual_header_is_tall = true
     return {
       section = "terminal",
       cmd = "pokemon-colorscripts --no-title -r 1,3,6",
@@ -71,6 +75,7 @@ local function dashboard_visual_header()
   end
 
   if sprite_tool == "krabby" then
+    visual_header_is_tall = true
     return {
       section = "terminal",
       cmd = "krabby random --no-title",
@@ -80,6 +85,7 @@ local function dashboard_visual_header()
     }
   end
 
+  visual_header_is_tall = false
   return { section = "header" }
 end
 
@@ -180,7 +186,7 @@ local function dashboard_recent_commits()
   return require("util.git_heatmap").recent_commits_section {
     pane = 2,
     indent = 2,
-    limit = 5,
+    limit = visual_header_is_tall and 10 or 5,
     padding = 1,
   }
 end
@@ -189,7 +195,7 @@ local function dashboard_working_tree()
   return require("util.git_heatmap").working_tree_section {
     pane = 2,
     indent = 2,
-    limit = 5,
+    limit = visual_header_is_tall and 7 or 5,
     padding = 1,
   }
 end
