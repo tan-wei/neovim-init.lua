@@ -270,8 +270,12 @@ M.config = function()
       if state.divergent then
         text = text .. " divergent"
       end
-      if wider_than(100) and state.bookmarks and state.bookmarks ~= "" then
-        text = text .. "  " .. compact_jj(state.bookmarks, wider_than(150) and 24 or 14)
+      if wider_than(100) then
+        if state.bookmarks and state.bookmarks ~= "" then
+          text = text .. "  " .. compact_jj(state.bookmarks, wider_than(150) and 24 or 14)
+        elseif state.ancestor_bookmarks and state.ancestor_bookmarks ~= "" then
+          text = text .. " ← " .. compact_jj(state.ancestor_bookmarks, wider_than(150) and 24 or 14)
+        end
       end
       if wider_than(150) and state.description and state.description ~= "" then
         text = text .. " · " .. compact_jj(state.description, 28)

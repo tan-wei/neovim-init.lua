@@ -22,6 +22,28 @@ local template = [[json({
   "files" => stringify(self.diff().files().map(|entry| entry.status() ++ "\t" ++ if(entry.target().conflict(), "1", "0") ++ "\t" ++ entry.path().display()).join("\n"))
 })]]
 
+local ancestor_bookmark_template =
+  [[if(local_bookmarks, local_bookmarks.map(|b| b.name()).join(" "), bookmarks.map(|b| b.name()).join(" "))]]
+
+---@param raw string|nil
+---@return string
+local function dedupe_bookmarks(raw)
+  if type(raw) ~= "string" or raw == "" then
+    return ""
+  end
+
+  local seen = {}
+  local names = {}
+  for token in raw:gmatch "%S+" do
+    local clean = token:gsub("@.*$", "")
+    if clean ~= "" and not seen[clean] then
+      seen[clean] = true
+      table.insert(names, clean)
+    end
+  end
+  return table.concat(names, " ")
+end
+
 ---@param status string
 ---@param is_conflict boolean
 ---@return string
@@ -276,10 +298,20 @@ function M.refresh(target_path)
       data.file_status = file_status
       data.dir_status = build_dir_status(root, file_status)
       data.counts = compute_counts(file_status)
+      data.ancestor_bookmarks = ""
+
+      local pending_extra = 0
+      local function step_done()
+        pending_extra = pending_extra - 1
+        if pending_extra <= 0 then
+          finish_refresh(data)
+        end
+      end
 
       -- Merge/inherited conflicts may not appear in `self.diff().files()`, so
       -- query `jj resolve --list` only when `@` actually has conflicts.
       if data.conflict then
+        pending_extra = pending_extra + 1
         vim.system({ "jj", "--no-pager", "--color=never", "--ignore-working-copy", "resolve", "--list" }, {
           cwd = root,
           text = true,
@@ -291,13 +323,43 @@ function M.refresh(target_path)
               data.dir_status = build_dir_status(root, file_status)
               data.counts = compute_counts(file_status)
             end
-            finish_refresh(data)
+            step_done()
           end)
         end)
-        return
       end
 
-      finish_refresh(data)
+      -- When `@` carries no direct bookmark (e.g. after `jj new`), look up the
+      -- closest ancestor bookmark so lualine still shows the active line of work.
+      if not data.bookmarks or data.bookmarks == "" then
+        pending_extra = pending_extra + 1
+        vim.system({
+          "jj",
+          "--no-pager",
+          "--color=never",
+          "--ignore-working-copy",
+          "log",
+          "--no-graph",
+          "-r",
+          "latest(::@- & bookmarks())",
+          "-T",
+          ancestor_bookmark_template,
+        }, {
+          cwd = root,
+          text = true,
+          timeout = 3000,
+        }, function(bm_res)
+          vim.schedule(function()
+            if bm_res.code == 0 then
+              data.ancestor_bookmarks = dedupe_bookmarks(bm_res.stdout)
+            end
+            step_done()
+          end)
+        end)
+      end
+
+      if pending_extra == 0 then
+        finish_refresh(data)
+      end
     end)
   end)
 end
