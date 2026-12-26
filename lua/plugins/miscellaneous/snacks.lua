@@ -217,6 +217,10 @@ local function dashboard_keys()
         end)
       end,
     },
+    { icon = "󰋼 ", key = "i", desc = "Environment info", action = ":EnvInfo" },
+    { icon = "󰒲 ", key = "L", desc = "Lazy", action = ":Lazy" },
+    { icon = "󰏗 ", key = "m", desc = "Mason", action = ":Mason" },
+    { icon = "󰋖 ", key = "H", desc = "Help tags", action = ":FzfLua help_tags" },
     { icon = " ", key = "q", desc = "Quit Neovim", action = ":qa" },
   }
 end
