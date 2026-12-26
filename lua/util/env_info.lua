@@ -516,4 +516,70 @@ function M.dashboard_section(opts)
   }
 end
 
+---@param value any
+---@return string
+local function format_md_value(value, err)
+  if err then
+    return ("`error: %s`"):format(tostring(err):gsub("`", "'"))
+  end
+  if type(value) == "boolean" then
+    return value and "✓ `true`" or "✗ `false`"
+  end
+  return ("`%s`"):format(tostring(value):gsub("`", "'"))
+end
+
+---@param data? table
+---@param width? integer
+---@return string
+function M.format_text(data, width)
+  local report_data = data or M.collect(true)
+  local lines = render_report(report_data, width or 96)
+  return table.concat(lines, "\n")
+end
+
+---@param data? table
+---@return string
+function M.format_markdown(data)
+  local report_data = data or M.collect(true)
+  local out = {}
+
+  local function add_probe_table(title, probes)
+    table.insert(out, "#### " .. title)
+    table.insert(out, "")
+    table.insert(out, "| Probe | Value |")
+    table.insert(out, "| --- | --- |")
+    for _, item in ipairs(probes) do
+      table.insert(out, ("| `%s` | %s |"):format(item.name, format_md_value(item.value, item.err)))
+    end
+    table.insert(out, "")
+  end
+
+  add_probe_table("OS (`lua/util/os.lua`)", report_data.os)
+  add_probe_table("Client (`lua/util/client.lua`)", report_data.client)
+  add_probe_table("Provider Capabilities (`lua/util/provider.lua`)", report_data.provider_caps)
+
+  local avail = 0
+  for _, item in ipairs(report_data.executables) do
+    if item.exists then
+      avail = avail + 1
+    end
+  end
+
+  table.insert(
+    out,
+    ("<details>\n<summary>Provider Executables (%d/%d available)</summary>\n"):format(avail, #report_data.executables)
+  )
+  table.insert(out, "| Executable | Status | Path |")
+  table.insert(out, "| --- | --- | --- |")
+  for _, item in ipairs(report_data.executables) do
+    local display_name = item.name:match "^/Applications/" and vim.fs.basename(item.name) or item.name
+    local status = item.exists and "✓" or "✗"
+    local path_cell = item.path and ("`%s`"):format(item.path:gsub("`", "'")) or "—"
+    table.insert(out, ("| `%s` | %s | %s |"):format(display_name, status, path_cell))
+  end
+  table.insert(out, "\n</details>\n")
+
+  return table.concat(out, "\n")
+end
+
 return M
