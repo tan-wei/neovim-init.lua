@@ -111,6 +111,12 @@ bootstrap-smoke:
 		"+lua {{bootstrap_helper}}.startup_smoke()" \
 		+qa!
 
+bootstrap-info:
+	@nvim --headless \
+		--cmd "{{bootstrap_preinit}}" \
+		"+lua {{bootstrap_helper}}.ci_info()" \
+		+qa!
+
 bootstrap:
 	@just bootstrap-lazy
 	@just bootstrap-treesitter

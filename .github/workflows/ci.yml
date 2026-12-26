@@ -1009,6 +1009,22 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just bootstrap-smoke
 
+      - name: 📊 Print environment & bootstrap info
+        if: always() && steps.lazy-cache-key.outcome == 'success'
+        working-directory: ${{ github.workspace }}/xdg/nvim
+        env:
+          CI_RUNNER_LABEL: "${{ matrix.os_name }} (${{ matrix.arch }}, ${{ matrix.runner }})"
+          CI_CACHE_BYPASS: "${{ inputs.bypass_cache }}"
+          CI_CACHE_LAZY_SHARED_HIT: "${{ steps.lazy-shared-restore.outputs.cache-hit }}"
+          CI_CACHE_LAZY_SHARED_KEY: "${{ steps.lazy-shared-restore.outputs.cache-matched-key }}"
+          CI_CACHE_LAZY_NATIVE_HIT: "${{ steps.lazy-native-restore.outputs.cache-hit }}"
+          CI_CACHE_LAZY_NATIVE_KEY: "${{ steps.lazy-native-restore.outputs.cache-matched-key }}"
+          CI_CACHE_TS_HIT: "${{ steps.ts-cache.outputs.cache-hit }}"
+          CI_CACHE_TS_KEY: "${{ steps.ts-cache.outputs.cache-matched-key }}"
+          CI_CACHE_MASON_HIT: "${{ steps.mason-restore.outputs.cache-hit }}"
+          CI_CACHE_MASON_KEY: "${{ steps.mason-restore.outputs.cache-matched-key }}"
+        run: just bootstrap-info
+
       - name: 📦 Detect plugin updates and stage lazy.nvim caches
         id: lazy-after
         if: inputs.bypass_cache != true
