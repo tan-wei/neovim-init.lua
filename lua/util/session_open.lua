@@ -13,7 +13,10 @@ local function get_git_branch(dir)
   end
 
   local branch = vim.trim(res.stdout or "")
-  return branch ~= "" and branch or nil
+  if branch == "" or branch == "HEAD" then
+    return nil
+  end
+  return branch
 end
 
 ---@class SessionOpenMatch

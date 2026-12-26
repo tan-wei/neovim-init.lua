@@ -1,4 +1,5 @@
 local highlight = require "util.highlight"
+local path_util = require "util.path"
 
 local M = {}
 
@@ -41,9 +42,9 @@ local RAW_X11_GREEN = 0x90ee90
 ---@field session_name string
 ---@field repo_root? string
 
----@type table<string, { counts: table<string, integer>, author?: string, fetched_at: integer, mtime: integer, loading?: boolean }>
+---@type table<string, { counts: table<string, integer>, author?: string, no_user?: boolean, fetched_at: integer, mtime: integer, loading?: boolean }>
 local cache = {}
----@type table<string, { commits: { hash: string, rel_time: string, subject: string }[], fetched_at: integer, mtime: integer, loading?: boolean }>
+---@type table<string, { commits: { hash: string, rel_time: string, subject: string }[], limit: integer, fetched_at: integer, mtime: integer, loading?: boolean }>
 local commits_cache = {}
 ---@type table<string, { branch: string, ahead_behind?: string, entries: { xy: string, file: string }[], total: integer, fetched_at: integer, loading?: boolean }>
 local status_cache = {}
@@ -84,10 +85,36 @@ function M.get_repo_root(dir)
   return vim.fs.root(target, ".git")
 end
 
+local function resolve_git_dir(root)
+  local dot_git = vim.fs.joinpath(root, ".git")
+  local stat = vim.uv.fs_stat(dot_git)
+  if not stat then
+    return nil
+  end
+  if stat.type == "directory" then
+    return dot_git
+  end
+  if stat.type == "file" then
+    local ok, lines = pcall(vim.fn.readfile, dot_git, "", 1)
+    if ok and type(lines) == "table" and type(lines[1]) == "string" then
+      local gitdir = lines[1]:match "^gitdir:%s*(.+)%s*$"
+      if gitdir and gitdir ~= "" then
+        return path_util.resolve(gitdir, root)
+      end
+    end
+  end
+  return nil
+end
+
 local function head_log_mtime(root)
+  local git_dir = resolve_git_dir(root)
+  if not git_dir then
+    return 0
+  end
+
   local candidates = {
-    vim.fs.joinpath(root, ".git", "logs", "HEAD"),
-    vim.fs.joinpath(root, ".git", "HEAD"),
+    vim.fs.joinpath(git_dir, "logs", "HEAD"),
+    vim.fs.joinpath(git_dir, "HEAD"),
   }
   for _, path in ipairs(candidates) do
     local stat = vim.uv.fs_stat(path)
@@ -308,7 +335,30 @@ local function fetch_async(root, start_date, on_done)
     loading = true,
   }
 
+  local function finish_no_user()
+    vim.schedule(function()
+      cache[root] = {
+        counts = {},
+        author = nil,
+        no_user = true,
+        fetched_at = os.time(),
+        mtime = head_log_mtime(root),
+        loading = false,
+      }
+      if on_done then
+        on_done()
+      elseif Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+        pcall(Snacks.dashboard.update)
+      end
+    end)
+  end
+
   local function run_git_log(author)
+    if not author or author == "" then
+      finish_no_user()
+      return
+    end
+
     local cmd = {
       "git",
       "-C",
@@ -318,11 +368,9 @@ local function fetch_async(root, start_date, on_done)
       "--since=" .. start_date .. " 00:00:00",
       "--format=%ad",
       "--date=short",
+      "--fixed-strings",
+      "--author=" .. author,
     }
-    if author and author ~= "" then
-      table.insert(cmd, "--fixed-strings")
-      table.insert(cmd, "--author=" .. author)
-    end
 
     vim.system(cmd, { text = true }, function(res)
       local counts = {}
@@ -339,6 +387,7 @@ local function fetch_async(root, start_date, on_done)
         cache[root] = {
           counts = counts,
           author = author,
+          no_user = false,
           fetched_at = os.time(),
           mtime = head_log_mtime(root),
           loading = false,
@@ -353,6 +402,8 @@ local function fetch_async(root, start_date, on_done)
   end
 
   -- Resolve the repository's effective user (repo-local first, then global).
+  -- If neither user.email nor user.name is configured, skip unfiltered
+  -- `git log --all` so cloned upstream repos are never attributed to the user.
   vim.system({ "git", "-C", root, "config", "user.email" }, { text = true }, function(email_res)
     local email = email_res.code == 0 and vim.trim(email_res.stdout or "") or ""
     if email ~= "" then
@@ -370,7 +421,7 @@ end
 ---@param root string
 ---@param start_date string
 ---@param on_done? fun()
----@return table<string, integer>, boolean is_loading
+---@return table<string, integer>, boolean is_loading, boolean no_user
 function M.get_counts(root, start_date, on_done)
   local entry = cache[root]
   local now = os.time()
@@ -381,11 +432,32 @@ function M.get_counts(root, start_date, on_done)
     entry = cache[root]
   end
 
-  return (entry and entry.counts or {}), (entry and entry.loading == true and entry.fetched_at == 0)
+  return (entry and entry.counts or {}),
+    (entry and entry.loading == true and entry.fetched_at == 0),
+    (entry and entry.no_user == true)
 end
 
---- List saved auto-session entries (most recently used first), filtering out
---- deleted directories and resolving each session's Git repo root if present.
+local function get_current_branch(dir)
+  if not require("util.provider").executable_exist "git" then
+    return nil
+  end
+
+  local res = vim.system({ "git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD" }, { text = true }):wait()
+  if res.code ~= 0 then
+    return nil
+  end
+
+  local branch = vim.trim(res.stdout or "")
+  if branch == "" or branch == "HEAD" then
+    return nil
+  end
+  return branch
+end
+
+--- List saved auto-session entries (most recently used directories first),
+--- filtering out deleted directories and resolving each session's Git repo root.
+--- When a directory has multiple branch-specific sessions, prefer the one
+--- matching the repo's currently checked-out branch.
 ---@param limit? integer
 ---@return GitHeatmapSession[]
 function M.list_sessions(limit)
@@ -399,30 +471,59 @@ function M.list_sessions(limit)
   root_dir = lib.validate_root_dir(root_dir)
 
   local raw = lib.get_session_list(root_dir) or {}
-  local sessions = {}
-  local seen_dirs = {}
+  local dir_order = {}
+  local grouped = {}
 
   for _, entry in ipairs(raw) do
     local dir = entry.display_name_component
     if type(dir) == "string" and dir ~= "" then
-      local expanded = vim.fs.normalize(vim.fn.expand(dir))
-      if not seen_dirs[expanded] and vim.fn.isdirectory(expanded) == 1 then
-        seen_dirs[expanded] = true
-        local name = vim.fs.basename(expanded)
-        if name == "" then
-          name = expanded
+      local expanded = path_util.resolve(dir)
+      if expanded and vim.fn.isdirectory(expanded) == 1 then
+        local key = path_util.compare_key(expanded)
+        if not grouped[key] then
+          grouped[key] = { dir = expanded, entries = {} }
+          table.insert(dir_order, key)
         end
-        table.insert(sessions, {
-          name = name,
-          dir = expanded,
-          path = entry.path,
-          session_name = entry.session_name,
-          repo_root = M.get_repo_root(expanded),
-        })
-        if limit and #sessions >= limit then
-          break
+        table.insert(grouped[key].entries, entry)
+      end
+    end
+  end
+
+  local sessions = {}
+  for _, key in ipairs(dir_order) do
+    local group = grouped[key]
+    local expanded = group.dir
+    local chosen = group.entries[1]
+
+    if #group.entries > 1 then
+      local branch = get_current_branch(expanded)
+      if branch then
+        local suffix = "|" .. branch
+        local legacy_suffix = "_" .. branch
+        for _, cand in ipairs(group.entries) do
+          if vim.endswith(cand.session_name, suffix) or vim.endswith(cand.session_name, legacy_suffix) then
+            chosen = cand
+            break
+          end
         end
       end
+    end
+
+    local name = vim.fs.basename(expanded)
+    if name == "" then
+      name = expanded
+    end
+
+    table.insert(sessions, {
+      name = name,
+      dir = expanded,
+      path = chosen.path,
+      session_name = chosen.session_name,
+      repo_root = M.get_repo_root(expanded),
+    })
+
+    if limit and #sessions >= limit then
+      break
     end
   end
 
@@ -549,6 +650,7 @@ local function fetch_commits_async(root, limit)
 
   commits_cache[root] = {
     commits = existing and existing.commits or {},
+    limit = limit,
     fetched_at = existing and existing.fetched_at or 0,
     mtime = head_log_mtime(root),
     loading = true,
@@ -582,6 +684,7 @@ local function fetch_commits_async(root, limit)
     vim.schedule(function()
       commits_cache[root] = {
         commits = commits,
+        limit = limit,
         fetched_at = os.time(),
         mtime = head_log_mtime(root),
         loading = false,
@@ -598,12 +701,22 @@ local function get_recent_commits(root, limit)
   local now = os.time()
   local mtime = head_log_mtime(root)
 
-  if not entry or (not entry.loading and (now - entry.fetched_at >= CACHE_TTL_SECS or entry.mtime ~= mtime)) then
+  if
+    not entry
+    or (
+      not entry.loading
+      and (now - entry.fetched_at >= CACHE_TTL_SECS or entry.mtime ~= mtime or limit > (entry.limit or 0))
+    )
+  then
     fetch_commits_async(root, limit)
     entry = commits_cache[root]
   end
 
-  return (entry and entry.commits or {}), (entry and entry.loading == true and entry.fetched_at == 0)
+  local commits = entry and entry.commits or {}
+  if #commits > limit then
+    commits = vim.list_slice(commits, 1, limit)
+  end
+  return commits, (entry and entry.loading == true and entry.fetched_at == 0)
 end
 
 local function fetch_status_async(root)
@@ -633,7 +746,9 @@ local function fetch_status_async(root)
         if first and vim.startswith(line, "## ") then
           first = false
           local header = line:sub(4)
-          local br = header:match "^([^%.%s]+)"
+          local unborn = header:match "^No commits yet on%s+([^%.%s]+)"
+          local detached = header:match "^HEAD %(no branch%)"
+          local br = unborn or (detached and "detached") or header:match "^([^%.%s]+)"
           branch = br or header
           local ab = header:match "%[(.-)%]"
           if ab and ab ~= "" then
@@ -728,7 +843,7 @@ function M.sessions_section(opts)
     }
 
     if session.repo_root then
-      local counts, is_loading = M.get_counts(session.repo_root, cal.start_date)
+      local counts, is_loading, no_user = M.get_counts(session.repo_root, cal.start_date)
       local _, _, scale_max = compute_stats(counts, cal)
       local recent_total = 0
 
@@ -739,8 +854,11 @@ function M.sessions_section(opts)
         table.insert(desc, { CELL_CHAR, hl = "SnacksGitHeat" .. level })
       end
 
-      local count_text = is_loading and "   …" or string.format("%4d", recent_total)
-      table.insert(desc, { count_text, hl = recent_total > 0 and "SnacksDashboardSpecial" or "SnacksDashboardFooter" })
+      local count_text = is_loading and "   …" or (no_user and "   —" or string.format("%4d", recent_total))
+      table.insert(desc, {
+        count_text,
+        hl = (not no_user and recent_total > 0) and "SnacksDashboardSpecial" or "SnacksDashboardFooter",
+      })
     else
       local label = pad_right("· no git ·", SPARKLINE_DAYS * 2 + 4)
       table.insert(desc, { label, hl = "SnacksDashboardFooter" })
@@ -785,7 +903,7 @@ function M.dashboard_section(opts)
 
   local target = targets[idx]
   local cal = build_calendar()
-  local counts, is_loading = M.get_counts(target.root, cal.start_date)
+  local counts, is_loading, no_user = M.get_counts(target.root, cal.start_date)
   local total, streak, scale_max = compute_stats(counts, cal)
   local indent = opts.indent or 2
   local pane = opts.pane or 2
@@ -843,7 +961,10 @@ function M.dashboard_section(opts)
   end
 
   local summary = is_loading and "loading…"
-    or (streak > 0 and ("%d commits · %dd streak"):format(total, streak) or ("%d commits"):format(total))
+    or (
+      no_user and "no git user"
+      or (streak > 0 and ("%d commits · %dd streak"):format(total, streak) or ("%d commits"):format(total))
+    )
 
   table.insert(items, {
     pane = pane,
