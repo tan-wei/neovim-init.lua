@@ -41,10 +41,12 @@ M.config = function()
     yanky.history.sync_with_numbered_registers()
   end
 
+  local has_sqlite = require("util.provider").sqlite_support() and pcall(require, "sqlite.defs")
+
   yanky.setup {
     ring = {
       history_length = 200,
-      storage = "sqlite",
+      storage = has_sqlite and "sqlite" or "shada",
     },
     highlight = {
       on_put = false,
