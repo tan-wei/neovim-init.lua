@@ -1123,6 +1123,9 @@ function M.entries()
       desc = "[s]earch [i]n range",
       mode = "x",
     },
+    { "<leader>s.", "<cmd>FzfLua resume<cr>", desc = "[s]earch resume last [.]", mode = "n" },
+    { "<leader>s:", "<cmd>FzfLua command_history<cr>", desc = "[s]earch command history [:]", mode = "n" },
+    { "<leader>s/", "<cmd>FzfLua search_history<cr>", desc = "[s]earch history [/]", mode = "n" },
     { "<leader>sa", "<cmd>FzfLua astgrep<cr>", desc = "[s]earch [a]st-grep", mode = "n" },
     { "<leader>sb", "<cmd>FzfLua blines<cr>", desc = "[s]earch [b]uffer lines", mode = "n" },
     {
@@ -1134,8 +1137,10 @@ function M.entries()
       mode = "n",
     },
     { "<leader>sC", "<cmd>FzfLua commands<cr>", desc = "[s]earch [C]ommands", mode = "n" },
+    { "<leader>sd", "<cmd>FzfLua diagnostics_workspace<cr>", desc = "[s]earch workspace [d]iagnostics", mode = "n" },
     { "<leader>sh", "<cmd>FzfLua help_tags<cr>", desc = "[s]earch [h]elp tags", mode = "n" },
     { "<leader>sk", "<cmd>FzfLua keymaps<cr>", desc = "[s]earch [k]eymaps", mode = "n" },
+    { "<leader>sm", "<cmd>FzfLua marks<cr>", desc = "[s]earch [m]arks", mode = "n" },
     { "<leader>sM", "<cmd>FzfLua man_pages<cr>", desc = "[s]earch [M]an pages", mode = "n" },
     {
       "<leader>so",
@@ -1148,6 +1153,9 @@ function M.entries()
     { "<leader>sp", "<cmd>FzfLua builtin<cr>", desc = "[s]earch [p]ickers", mode = "n" },
     { "<leader>sr", "<cmd>FzfLua oldfiles<cr>", desc = "[s]earch [r]ecent files", mode = "n" },
     { "<leader>sR", "<cmd>FzfLua registers<cr>", desc = "[s]earch [R]egisters", mode = "n" },
+    { "<leader>st", "<cmd>TodoFzfLua<cr>", desc = "[s]earch [t]odos", mode = "n" },
+    { "<leader>sw", "<cmd>FzfLua grep_cword<cr>", desc = "[s]earch [w]ord under cursor", mode = "n" },
+    { "<leader>sw", "<cmd>FzfLua grep_visual<cr>", desc = "[s]earch selected [w]ord", mode = "x" },
 
     -- T --
     { "<leader>T", group = "[T]erminal", mode = "n" },
