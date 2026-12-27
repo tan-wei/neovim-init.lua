@@ -702,6 +702,52 @@ suites["tree-cwd"] = function()
       assert(found, "restored file window missing")
     end
   end
+
+  -- Regression test: switching cwd via `:cd` (as `:Z` does) between two git
+  -- repos with saved sessions and open nvim-tree must not re-enter
+  -- `nvim-tree.core.init()` and throw E367 while `git.load_project()` waits.
+  local repo_a = vim.fn.fnamemodify(fixture "git-a/main.rs", ":h")
+  local repo_b = vim.fn.fnamemodify(fixture "git-b/main.cpp", ":h")
+  for _, dir in ipairs { repo_a, repo_b } do
+    vim.system({ "git", "init", "-q" }, { cwd = dir }):wait()
+  end
+
+  tree.close_in_all_tabs()
+  vim.cmd("noautocmd cd " .. vim.fn.fnameescape(repo_a))
+  edit(repo_a .. "/main.rs")
+  tree.open { focus = false }
+  settle()
+  assert(session.save_session(nil, { show_message = false }), "failed to save git-a session")
+  settle()
+
+  tree.close_in_all_tabs()
+  vim.cmd("noautocmd cd " .. vim.fn.fnameescape(repo_b))
+  edit(repo_b .. "/main.cpp")
+  tree.open { focus = false }
+  settle()
+  assert(session.save_session(nil, { show_message = false }), "failed to save git-b session")
+  settle()
+
+  -- Now switch back to repo_a and then cd -> repo_b with DirChanged active.
+  vim.v.errmsg = ""
+  vim.cmd("cd " .. vim.fn.fnameescape(repo_a))
+  settle()
+  assert(vim.v.errmsg == "", "cd -> git-a raised error: " .. vim.v.errmsg)
+  assert(
+    vim.fs.normalize(require("nvim-tree.core").get_cwd() or "")
+      == vim.fs.normalize(vim.uv.fs_realpath(repo_a) or repo_a),
+    "tree cwd did not switch to git-a"
+  )
+
+  vim.v.errmsg = ""
+  vim.cmd("cd " .. vim.fn.fnameescape(repo_b))
+  settle()
+  assert(vim.v.errmsg == "", "cd -> git-b raised error: " .. vim.v.errmsg)
+  assert(
+    vim.fs.normalize(require("nvim-tree.core").get_cwd() or "")
+      == vim.fs.normalize(vim.uv.fs_realpath(repo_b) or repo_b),
+    "tree cwd did not switch to git-b"
+  )
 end
 
 suites.glimmer = function()

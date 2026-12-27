@@ -447,13 +447,35 @@ M.config = function()
     end,
   }
 
-  -- Upstream restores only once per process. Reuse its restore logic on each
-  -- session switch, coalescing duplicate SessionLoadPost events until it completes.
-  -- Remove this workaround when upstream supports repeated session restores.
+  -- Upstream restores only once per process, and its synchronous `DirChanged`
+  -- handler (`sync_root_with_cwd = true`) can collide with `auto-session`'s
+  -- `cwd_change_handling` (e.g. `:Z other-project`): while `core.init()` waits
+  -- on `git.load_project()` (`vim.wait`), `nvim-tree.session.restore()` runs
+  -- via `vim.schedule`, re-enters `core.init()`, and destroys the same Explorer
+  -- twice (E367). Coordinate both autocmds so they never overlap.
+  local restore_pending = false
+
+  for _, autocmd in ipairs(vim.api.nvim_get_autocmds { group = "NvimTree", event = "DirChanged" }) do
+    vim.api.nvim_del_autocmd(autocmd.id)
+    vim.api.nvim_create_autocmd("DirChanged", {
+      group = "NvimTree",
+      callback = function()
+        if restore_pending then
+          return
+        end
+        vim.schedule(function()
+          if restore_pending then
+            return
+          end
+          require("nvim-tree.actions.tree.change-dir").fn(vim.uv.cwd())
+        end)
+      end,
+    })
+  end
+
   for _, autocmd in ipairs(vim.api.nvim_get_autocmds { group = "NvimTree", event = "SessionLoadPost" }) do
     if autocmd.once then
       vim.api.nvim_del_autocmd(autocmd.id)
-      local restore_pending = false
       vim.api.nvim_create_autocmd("SessionLoadPost", {
         group = "NvimTree",
         callback = function()
@@ -461,6 +483,23 @@ M.config = function()
             return
           end
           restore_pending = true
+
+          -- Tear down any stale Explorer from the previous project before
+          -- `session.restore()` runs, so `lib.open()` always re-initializes at
+          -- the restored cwd without double-destroying an old Explorer.
+          local core = require "nvim-tree.core"
+          local explorer = core.get_explorer()
+          local cwd = vim.uv.cwd()
+          if
+            explorer
+            and cwd
+            and explorer.absolute_path
+            and vim.fs.normalize(explorer.absolute_path) ~= vim.fs.normalize(cwd)
+          then
+            pcall(explorer.destroy, explorer)
+            core.reset_explorer()
+          end
+
           require("nvim-tree.session").restore()
           vim.schedule(function()
             -- Upstream wipes the active placeholder inside nvim_win_call.
