@@ -1,9 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
   "nacro90/numb.nvim",
-  -- Disabled in favor of `mini.cmdline` autopeek (floating window preview for
-  -- both single-line and multi-line ranges without scrolling the main window).
-  enabled = false,
   event = { "CmdlineChanged" },
 }
 
