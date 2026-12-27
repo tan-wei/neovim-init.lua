@@ -751,14 +751,14 @@ suites["tree-cwd"] = function()
 end
 
 suites.glimmer = function()
-  for _, context in ipairs { "alpha", "tree", "file" } do
+  for _, context in ipairs { "dashboard", "tree", "file" } do
     local result = run_worker("glimmer-" .. context, test_dir .. "/" .. context)
     assert(result.code == 0, "paste mapping capture from " .. context .. ":\n" .. result.stdout .. result.stderr)
   end
 end
 
 local function check_glimmer_paste()
-  for _, plugin in ipairs { "alpha-nvim", "tiny-glimmer.nvim", "yanky.nvim" } do
+  for _, plugin in ipairs { "snacks.nvim", "tiny-glimmer.nvim", "yanky.nvim" } do
     vim.opt.rtp:append(plugin_root .. plugin)
   end
   local session, _, tree = setup_session()
@@ -777,11 +777,21 @@ local function check_glimmer_paste()
   save(session, "glimmer")
   settle()
 
-  if case == "glimmer-alpha" then
-    local dashboard = require "alpha.themes.dashboard"
-    dashboard.section.buttons.val = { dashboard.button("p", "Picker", ":echo 'picker'<CR>") }
-    require("alpha").setup(dashboard.config)
-    require("alpha").start(false)
+  if case == "glimmer-dashboard" then
+    local snacks = require "snacks"
+    snacks.setup { dashboard = { enabled = true } }
+    snacks.dashboard.open {
+      preset = {
+        keys = {
+          { key = "p", desc = "Pickers", action = ":echo 'picker'" },
+        },
+      },
+      sections = {
+        { section = "keys" },
+      },
+    }
+    settle()
+    assert(vim.fn.maparg("p", "n", false, true).buffer == 1, "dashboard did not define buffer-local p mapping")
   elseif case == "glimmer-tree" then
     tree.focus()
   else
@@ -826,7 +836,7 @@ local function check_glimmer_paste()
   assert(count "animate-paste" == 3 and count "animate-Paste" == 1, "paste animations were lost")
 end
 
-for _, context in ipairs { "alpha", "tree", "file" } do
+for _, context in ipairs { "dashboard", "tree", "file" } do
   suites["glimmer-" .. context] = check_glimmer_paste
 end
 
