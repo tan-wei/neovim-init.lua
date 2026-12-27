@@ -136,15 +136,18 @@ M.config = function()
     "at_file",
   }
 
+  local commit_filetypes = { "gitcommit", "NeogitCommitMessage", "jjdescription" }
+  local commit_sources = { "git", "conventional_commits", "gitmoji", "emoji", "spell" }
   local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
   local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
   local tex_sources = { inherit_defaults = true, "latex", "spell" }
 
   local per_filetype_sources = {
-    -- Match nvim-cmp: gitcommit only has git + conventional_commits, no noisy defaults
-    gitcommit = { "git", "conventional_commits", "gitmoji", "emoji", "spell" },
+    -- Match nvim-cmp: commit buffers only get commit-relevant sources, no noisy defaults
+    gitcommit = commit_sources,
+    NeogitCommitMessage = commit_sources,
+    jjdescription = commit_sources,
     octo = prose_text_sources,
-    NeogitCommitMessage = prose_text_sources,
     text = prose_text_sources,
     lua = { inherit_defaults = true, "lazydev" },
     sql = { inherit_defaults = true, "dadbod" },
@@ -231,7 +234,7 @@ M.config = function()
       module = "blink-cmp-git",
       score_offset = -2,
       enabled = function()
-        return vim.tbl_contains({ "gitcommit", "octo", "NeogitCommitMessage" }, vim.bo.filetype)
+        return vim.bo.filetype == "octo" or vim.tbl_contains(commit_filetypes, vim.bo.filetype)
       end,
     },
     conventional_commits = {
@@ -239,7 +242,7 @@ M.config = function()
       module = "blink-cmp-conventional-commits",
       score_offset = 5,
       enabled = function()
-        return vim.bo.filetype == "gitcommit"
+        return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
       end,
     },
     yank = {
@@ -255,7 +258,7 @@ M.config = function()
       module = "gitmoji.blink",
       score_offset = 6,
       opts = {
-        filetypes = { "gitcommit" },
+        filetypes = commit_filetypes,
         completion = {
           append_space = false,
           complete_as = "emoji",
