@@ -115,7 +115,6 @@ M.config = function()
     pandoc_references = "PANDOC_REFS",
     copilot = "COPILOT",
     conventional_commits = "CONVENTIONAL_COMMITS",
-    csc = "CSC",
     dadbod = "DADBOD",
     nvim_lsp_document_symbol = "LSP_SYMBOL",
     cmdline = "CMDLINE",
@@ -143,7 +142,6 @@ M.config = function()
 
   local per_filetype_sources = {
     -- Match nvim-cmp: gitcommit only has git + conventional_commits, no noisy defaults
-    -- (`csc.nvim` registers its own `csc` provider & gitcommit source via `plugin/csc.lua`)
     gitcommit = { "git", "conventional_commits", "gitmoji", "emoji", "spell" },
     octo = prose_text_sources,
     NeogitCommitMessage = prose_text_sources,
