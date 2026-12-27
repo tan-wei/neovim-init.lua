@@ -433,6 +433,7 @@ Scope notes:
 | `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `s.`, `s:`, `s/`, `sa`, `sb`, `sc`, `sC`, `sd`, `sh`, `sk`, `sm`, `sM`, `so`, `sp`, `sr`, `sR`, `st`, `sw` | Flash, grug-far, yank history, resume last search, command/search history, AST grep, buffer search, colorschemes, commands, workspace diagnostics, help, keymaps, marks, man, frecent files, pickers, recent files, registers, todos, word/selection grep | No | Search namespace |
 | `<leader>T` | `Tf`, `Th`, `Tv` | Float / horizontal / vertical terminal | No | Terminal namespace |
 | `<leader>t` | `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | Table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | Table / TOC / test namespace |
+| `<leader>u` | `ut`, `uu`, `uU`, `uc` | Undo tree (`Atone`, `n`), selective line undo / sweep / char undo (`select-undo.nvim`, `x`) | No | Undo namespace (preserves built-in Visual `gu` / `gU` case operators) |
 | `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
 | `<leader>x` | `xg`, `xr` | CellularAutomaton effects | No | Repo-owned extras/effects namespace |
 | `<leader>v` | `vv`, `vl`, `vj`, `vk` | mini.visits select path / label / next / previous | No | Visits namespace |

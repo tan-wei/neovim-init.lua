@@ -1389,6 +1389,11 @@ function M.entries()
     -- U --
 
     -- u --
+    { "<leader>u", group = "[u]ndo", mode = { "n", "x" } },
+    { "<leader>ut", "<cmd>Atone toggle<cr>", desc = "[u]ndo [t]ree (Atone)", mode = "n" },
+    { "<leader>uu", ":SelectUndoLine<cr>", desc = "[u]ndo selected lines ([u])", mode = "x" },
+    { "<leader>uU", ":SelectUndoSweep<cr>", desc = "[u]ndo sweep selected lines ([U])", mode = "x" },
+    { "<leader>uc", ":SelectUndoPartial<cr>", desc = "[u]ndo selected [c]hars", mode = "x" },
 
     -- V --
 
