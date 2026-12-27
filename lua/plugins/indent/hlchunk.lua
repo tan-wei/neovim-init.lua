@@ -1,11 +1,13 @@
 ---@type LazyPluginSpec
 local M = {
   "shellRaining/hlchunk.nvim",
+  cond = function()
+    return vim.g.indent_scope_mode == "ibl_hlchunk"
+  end,
   dependencies = {
     "lukas-reineke/indent-blankline.nvim",
   },
   event = { "BufReadPost", "BufNewFile" },
-  enabled = true,
 }
 
 local EXCLUDE_FILETYPES = {

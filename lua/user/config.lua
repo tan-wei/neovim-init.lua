@@ -10,6 +10,7 @@
 ---@field colorful_winsep_color_mode "flow"|"static"
 ---@field restore_overseer_tasks boolean
 ---@field dashboard_open_nvim_tree boolean
+---@field indent_scope_mode "ibl"|"ibl_hlchunk"
 
 ---@type UserConfig
 local M = {
@@ -24,6 +25,10 @@ local M = {
   restore_overseer_tasks = false,
   -- Ensure nvim-tree sidebar is open on the left when the dashboard (snacks.dashboard or alpha) opens
   dashboard_open_nvim_tree = true,
+  -- Indent scope mode:
+  --   "ibl"         -> indent-blankline rainbow scope + built-in rainbow scope line numbers (hlchunk.nvim not loaded)
+  --   "ibl_hlchunk" -> indent-blankline rainbow scope + hlchunk.nvim animated rainbow chunk arrow & line_num
+  indent_scope_mode = "ibl_hlchunk",
 }
 
 return M
