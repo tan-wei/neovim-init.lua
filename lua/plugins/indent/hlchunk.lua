@@ -62,13 +62,34 @@ local EXCLUDE_FILETYPES = {
 
 M.config = function()
   local rainbow = require "util.rainbow"
-  -- NOTE: `hlchunk.utils.chunkHelper` is an internal hlchunk.nvim module used to
-  -- resolve the exact active chunk range (Tree-sitter + indent fallback) so
-  -- rainbow colors match the rendered chunk. If an upstream hlchunk update ever
-  -- renames or moves `chunkHelper.get_chunk_range`, update this require + call.
+  -- NOTE: `hlchunk.utils.chunkHelper` and `hlchunk.mods.chunk` are internal
+  -- hlchunk.nvim modules used to (1) resolve the active chunk range for rainbow
+  -- color sync and (2) skip drawing hlchunk's chunk arc on col-0 top-level
+  -- blocks where it would clamp to col 0 and overwrite `ibl.scope`'s line.
+  -- If an upstream hlchunk update ever renames these internals, update here.
   local chunk_helper = require "hlchunk.utils.chunkHelper"
+  local ChunkMod = require "hlchunk.mods.chunk"
+  local Scope = require "hlchunk.utils.scope"
   local CHUNK_RANGE_RET = chunk_helper.CHUNK_RANGE_RET
   local MAX_SYNC_LINES = 10000
+
+  if not ChunkMod._user_skip_col0_wrapped then
+    local orig_render = ChunkMod.render
+    ChunkMod.render = function(self, range, opts)
+      if range and range.finish > range.start then
+        local bufnr = range.bufnr == 0 and vim.api.nvim_get_current_buf() or range.bufnr
+        if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
+          local start_line = vim.api.nvim_buf_get_lines(bufnr, range.start, range.start + 1, false)[1] or ""
+          local end_line = vim.api.nvim_buf_get_lines(bufnr, range.finish, range.finish + 1, false)[1] or ""
+          if not start_line:match "^%s" or not end_line:match "^%s" then
+            return orig_render(self, Scope(range.bufnr, 0, -1), opts)
+          end
+        end
+      end
+      return orig_render(self, range, opts)
+    end
+    ChunkMod._user_skip_col0_wrapped = true
+  end
 
   local scope_groups = {}
   local delimiter_to_scope = {}
