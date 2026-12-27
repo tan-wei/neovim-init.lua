@@ -24,16 +24,27 @@ local function resolve_head_fg()
   return nil
 end
 
-local function apply_smoothcursor_highlights()
-  local rainbow = require "util.rainbow"
-  rainbow.setup()
+local last_head_fg = nil
 
+local function apply_smoothcursor_head(force)
   local head_fg = resolve_head_fg()
+  if not force and head_fg == last_head_fg then
+    return
+  end
+  last_head_fg = head_fg
+
   if head_fg then
     vim.api.nvim_set_hl(0, "SmoothCursor", { fg = head_fg })
   else
     vim.api.nvim_set_hl(0, "SmoothCursor", { link = "CursorLineNr" })
   end
+end
+
+local function apply_smoothcursor_highlights()
+  local rainbow = require "util.rainbow"
+  rainbow.setup()
+
+  apply_smoothcursor_head(true)
 
   for sc_group, rainbow_group in pairs(SMOOTH_CURSOR_RAINBOW_LINKS) do
     vim.api.nvim_set_hl(0, sc_group, { link = rainbow_group })
@@ -76,9 +87,28 @@ M.config = function()
 
   apply_smoothcursor_highlights()
 
+  local group = vim.api.nvim_create_augroup("UserSmoothCursorRainbow", { clear = true })
+
   vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("UserSmoothCursorRainbow", { clear = true }),
-    callback = apply_smoothcursor_highlights,
+    group = group,
+    callback = function()
+      apply_smoothcursor_highlights()
+      -- Re-read CursorLineNr after modicator refreshes mode highlights.
+      vim.schedule(function()
+        apply_smoothcursor_head(false)
+      end)
+    end,
+  })
+
+  -- Sync head color with modicator.nvim (which updates CursorLineNr per mode),
+  -- matching colorful-winsep.nvim.
+  vim.api.nvim_create_autocmd("ModeChanged", {
+    group = group,
+    callback = function()
+      vim.schedule(function()
+        apply_smoothcursor_head(false)
+      end)
+    end,
   })
 end
 
