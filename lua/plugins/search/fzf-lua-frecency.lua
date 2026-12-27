@@ -5,7 +5,6 @@ local M = {
     "ibhagwan/fzf-lua",
   },
   event = "BufReadPost",
-  cmd = "FzfLua",
 }
 
 M.config = function()

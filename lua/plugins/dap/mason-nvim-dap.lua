@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "mason-org/mason.nvim",
   },
-  cmd = { "DapInstall", "DapUninstall", "Mason" },
+  cmd = { "DapInstall", "DapUninstall" },
 }
 
 M.config = function()
