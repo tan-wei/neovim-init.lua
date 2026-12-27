@@ -97,9 +97,35 @@ M.config = function()
   local ibl = require "ibl"
   local hooks = require "ibl.hooks"
   local scope_lnum_ns = vim.api.nvim_create_namespace "user_ibl_scope_lnum"
+  local INDENT_CHARS = { "|", "¦", "┆", "┊" }
 
-  local function is_ibl_only_mode()
-    return vim.g.indent_scope_mode == "ibl"
+  local function current_mode()
+    local mode = vim.g.indent_scope_mode
+    if mode == "both" or mode == "scope" or mode == "line_num" then
+      return mode
+    end
+    return "both"
+  end
+
+  local function scope_config_for_mode(mode)
+    if mode == "line_num" then
+      -- Keep ibl's scope detector running to drive rainbow line numbers while
+      -- rendering the scope column identically to muted background indent guides.
+      return {
+        enabled = true,
+        show_start = false,
+        show_end = false,
+        highlight = "IblIndent",
+        char = INDENT_CHARS,
+      }
+    end
+    return {
+      enabled = true,
+      show_start = true,
+      show_end = true,
+      highlight = scope_groups,
+      char = { "▏" },
+    }
   end
 
   local function clear_scope_lnum(bufnr)
@@ -115,7 +141,7 @@ M.config = function()
   end
 
   local function render_scope_lnum(bufnr, scope, idx)
-    if not is_ibl_only_mode() or not vim.api.nvim_buf_is_valid(bufnr) then
+    if current_mode() ~= "line_num" or not vim.api.nvim_buf_is_valid(bufnr) then
       return
     end
 
@@ -193,21 +219,27 @@ M.config = function()
 
   vim.api.nvim_create_user_command("IndentScopeMode", function(ctx)
     local mode = ctx.args
+    local has_hlchunk = package.loaded["hlchunk"] ~= nil
     if mode == "" or mode == "toggle" then
-      mode = is_ibl_only_mode() and "ibl_hlchunk" or "ibl"
+      local cur = current_mode()
+      if has_hlchunk then
+        mode = cur == "both" and "scope" or cur == "scope" and "line_num" or "both"
+      else
+        mode = cur == "scope" and "line_num" or "scope"
+      end
     end
-    if mode ~= "ibl" and mode ~= "ibl_hlchunk" then
+    if mode ~= "both" and mode ~= "scope" and mode ~= "line_num" then
       vim.notify(
-        "indent_scope_mode: invalid mode '" .. mode .. "' (expected: ibl | ibl_hlchunk | toggle)",
+        "indent_scope_mode: invalid mode '" .. mode .. "' (expected: both | scope | line_num | toggle)",
         vim.log.levels.ERROR,
         { title = "indent-blankline" }
       )
       return
     end
 
-    if mode == "ibl_hlchunk" and not package.loaded["hlchunk"] then
+    if mode == "both" and not has_hlchunk then
       vim.notify(
-        "hlchunk.nvim was disabled at startup (`indent_scope_mode = 'ibl'`). Set `indent_scope_mode = 'ibl_hlchunk'` in lua/user/config.lua and restart.",
+        "hlchunk.nvim was not loaded at startup. Set `indent_scope_mode = 'both'` in lua/user/config.lua and restart.",
         vim.log.levels.WARN,
         { title = "indent-blankline" }
       )
@@ -215,45 +247,36 @@ M.config = function()
     end
 
     vim.g.indent_scope_mode = mode
-    if mode == "ibl" then
-      if package.loaded["hlchunk"] then
-        pcall(vim.cmd, "DisableHLChunk")
-        pcall(vim.cmd, "DisableHLLineNum")
-      end
-      ibl.refresh_all()
-    else
-      clear_all_scope_lnum()
-      pcall(vim.cmd, "EnableHLChunk")
-      pcall(vim.cmd, "EnableHLLineNum")
-      ibl.refresh_all()
+    clear_all_scope_lnum()
+    if has_hlchunk then
+      local enable_hlchunk = mode == "both"
+      pcall(vim.cmd, enable_hlchunk and "EnableHLChunk" or "DisableHLChunk")
+      pcall(vim.cmd, enable_hlchunk and "EnableHLLineNum" or "DisableHLLineNum")
     end
+    ibl.update { scope = scope_config_for_mode(mode) }
 
     vim.notify("indent_scope_mode -> " .. mode, vim.log.levels.INFO, { title = "indent-blankline" })
   end, {
     nargs = "?",
     complete = function()
-      return { "ibl", "ibl_hlchunk", "toggle" }
+      return { "both", "scope", "line_num", "toggle" }
     end,
-    desc = "Switch indent scope mode between ibl (ibl scope + rainbow line numbers) and ibl_hlchunk (+ hlchunk animated chunk & line_num)",
+    desc = "Switch indent scope mode: both (ibl scope + hlchunk) | scope (ibl scope only) | line_num (rainbow line_num only)",
   })
+
   vim.g.rainbow_delimiters = vim.tbl_deep_extend("force", vim.g.rainbow_delimiters or {}, {
     highlight = delimiter_groups,
   })
 
   ibl.setup {
     indent = {
-      char = { "|", "¦", "┆", "┊" },
+      char = INDENT_CHARS,
       tab_char = { "»" },
       highlight = "IblIndent",
       smart_indent_cap = true,
       priority = 50,
     },
-    scope = {
-      show_start = true,
-      show_end = true,
-      highlight = scope_groups,
-      char = { "▏" },
-    },
+    scope = scope_config_for_mode(current_mode()),
     whitespace = {
       highlight = "IblWhitespace",
       remove_blankline_trail = true,

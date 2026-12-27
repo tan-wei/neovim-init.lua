@@ -2,7 +2,7 @@
 local M = {
   "shellRaining/hlchunk.nvim",
   cond = function()
-    return vim.g.indent_scope_mode == "ibl_hlchunk"
+    return vim.g.indent_scope_mode == "both"
   end,
   dependencies = {
     "lukas-reineke/indent-blankline.nvim",

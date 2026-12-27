@@ -105,7 +105,7 @@ M.config = function()
     return require("ibl.config").get_config(0).enabled == true
   end, function(new_value)
     require("ibl").setup_buffer(0, { enabled = new_value })
-    if package.loaded["hlchunk"] and vim.g.indent_scope_mode == "ibl_hlchunk" then
+    if package.loaded["hlchunk"] and vim.g.indent_scope_mode == "both" then
       pcall(vim.cmd, new_value and "EnableHLChunk" or "DisableHLChunk")
       pcall(vim.cmd, new_value and "EnableHLLineNum" or "DisableHLLineNum")
     end
