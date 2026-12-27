@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "nvim-mini/mini.nvim",
-  event = { "BufReadPost", "BufNewFile" },
+  event = { "BufReadPost", "BufNewFile", "CmdlineEnter" },
 }
 
 local function apply_highlights()
@@ -65,6 +65,17 @@ M.config = function()
 
   -- Track and reuse file system visits
   require("mini.visits").setup()
+
+  -- Command-line autocorrect and range autopeek (autocomplete stays disabled
+  -- because blink.cmp handles cmdline completion).
+  require("mini.cmdline").setup {
+    autocomplete = { enable = false },
+    autocorrect = { enable = true },
+    autopeek = {
+      enable = true,
+      n_context = 1,
+    },
+  }
 end
 
 return M
