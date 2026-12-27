@@ -293,6 +293,28 @@ local function wrap_ctest_with_cmake_tools(adapter)
       return failed
     end
 
+    -- Upstream `neotest-ctest/framework/gtest.lua` passes `string.match(...)`
+    -- directly to `vim.trim()` before checking for `nil`, crashing the neotest
+    -- coroutine whenever a test aborts/segfaults/times out without printing a
+    -- `[  FAILED  ]` footer. Guard `parse_errors` via a shallow spec copy so
+    -- the test is still reported as failed with its raw output intact.
+    local framework = spec and spec.context and spec.context.framework
+    if type(framework) == "table" and type(framework.parse_errors) == "function" then
+      local orig_parse_errors = framework.parse_errors
+      local safe_framework = setmetatable({
+        parse_errors = function(output)
+          if type(output) ~= "string" then
+            return {}
+          end
+          local ok, errors = pcall(orig_parse_errors, output)
+          return (ok and type(errors) == "table") and errors or {}
+        end,
+      }, { __index = framework })
+      local safe_context = setmetatable({ framework = safe_framework }, { __index = spec.context })
+      local safe_spec = setmetatable({ context = safe_context }, { __index = spec })
+      return orig_results(safe_spec, result, tree)
+    end
+
     return orig_results(spec, result, tree)
   end
 
