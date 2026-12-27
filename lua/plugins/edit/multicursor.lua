@@ -96,16 +96,23 @@ M.config = function()
     local preview_bg = highlight.first({ "Search", "IncSearch", "CurSearch" }, "bg", cursor_bg, { link = false })
     local preview_fg = highlight.first({ "Search", "IncSearch", "CurSearch" }, "fg", normal.bg, { link = false })
 
-    hl(0, "MultiCursorCursor", {
+    local cursor_hl = {
       fg = cursor_fg,
       bg = cursor_bg,
       bold = true,
       nocombine = true,
-    })
-    hl(0, "MultiCursorVisual", {
+    }
+    local visual_hl = {
       bg = visual_bg,
       nocombine = true,
-    })
+    }
+
+    hl(0, "MultiCursorCursor", cursor_hl)
+    hl(0, "MultiCursorVisual", visual_hl)
+    -- Neovim 0.13+ native multicursor highlight groups (also read by vim/_core/mcursor.lua
+    -- for Kitty/Ghostty multi-cursor protocol coloring).
+    hl(0, "MCursor", cursor_hl)
+    hl(0, "MCursorVisual", visual_hl)
     hl(0, "MultiCursorSign", {
       fg = cursor_bg,
       nocombine = true,
