@@ -22,11 +22,9 @@ M.config = function()
 
   local delimiter_groups = {}
   local scope_groups = {}
-  local delimiter_to_scope_index = {}
   for i, slot in ipairs(rainbow.SLOTS) do
     delimiter_groups[i] = slot.delimiter
     scope_groups[i] = slot.scope
-    delimiter_to_scope_index[slot.delimiter] = i
   end
 
   local function resolve_indent_hl(normal_fg, normal_bg)
@@ -52,48 +50,6 @@ M.config = function()
     return indent_hl
   end
 
-  local function match_scope_from_rainbow_extmark(_, bufnr, scope, scope_index)
-    local start_row, start_col = scope:start()
-    local end_row, end_col = scope:end_()
-    local start_line = vim.api.nvim_buf_get_lines(bufnr, start_row, start_row + 1, false)[1]
-    local end_line = vim.api.nvim_buf_get_lines(bufnr, end_row, end_row + 1, false)[1]
-
-    local function inspect_pos(pos)
-      if pos[1] < 0 or pos[2] < 0 then
-        return {}
-      end
-      return vim.api.nvim_buf_get_extmarks(bufnr, -1, pos, pos, {
-        type = "highlight",
-        details = true,
-      })
-    end
-
-    local candidates = {}
-    if end_line then
-      table.insert(candidates, inspect_pos { end_row, end_col - 1 })
-    end
-    if start_line then
-      table.insert(candidates, inspect_pos { start_row, start_col })
-    end
-    if end_line then
-      table.insert(candidates, inspect_pos { end_row, (end_line:find "%S" or 1) - 1 })
-    end
-    if start_line then
-      table.insert(candidates, inspect_pos { start_row, #start_line - 1 })
-    end
-
-    for _, extmarks in ipairs(candidates) do
-      for _, extmark in ipairs(extmarks) do
-        local idx = delimiter_to_scope_index[extmark[4].hl_group]
-        if idx ~= nil then
-          return idx
-        end
-      end
-    end
-
-    return scope_index
-  end
-
   local ibl = require "ibl"
   local hooks = require "ibl.hooks"
 
@@ -103,7 +59,7 @@ M.config = function()
 
     for i, slot in ipairs(rainbow.SLOTS) do
       local fg = palette.colors[i]
-      -- Soften vertical scope guides into the background so they integrate
+      -- Soften scope/chunk highlights into the background so they integrate
       -- seamlessly with the active colorscheme instead of competing with code.
       local scope_fg = palette.normal_bg and highlight.blend(fg, palette.normal_bg, SCOPE_BLEND_ALPHA) or fg
       vim.api.nvim_set_hl(0, slot.scope, { fg = scope_fg })
@@ -115,7 +71,6 @@ M.config = function()
     vim.api.nvim_set_hl(0, "IblWhitespace", whitespace_hl)
   end)
 
-  hooks.register(hooks.type.SCOPE_HIGHLIGHT, match_scope_from_rainbow_extmark)
   vim.g.rainbow_delimiters = vim.tbl_deep_extend("force", vim.g.rainbow_delimiters or {}, {
     highlight = delimiter_groups,
   })
@@ -129,6 +84,7 @@ M.config = function()
       priority = 50,
     },
     scope = {
+      enabled = false,
       show_start = true,
       show_end = true,
       highlight = scope_groups,

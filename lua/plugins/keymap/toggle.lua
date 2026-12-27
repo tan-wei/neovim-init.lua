@@ -97,7 +97,7 @@ M.config = function()
     end
   end)
 
-  -- Indent Blankline (buffer)
+  -- Indent Blankline + hlchunk
   register_on_off("i", "indent-blankline", function()
     if not package.loaded["ibl.config"] then
       return true
@@ -105,6 +105,10 @@ M.config = function()
     return require("ibl.config").get_config(0).enabled == true
   end, function(new_value)
     require("ibl").setup_buffer(0, { enabled = new_value })
+    if package.loaded["hlchunk"] then
+      pcall(vim.cmd, new_value and "EnableHLChunk" or "DisableHLChunk")
+      pcall(vim.cmd, new_value and "EnableHLLineNum" or "DisableHLLineNum")
+    end
   end)
 
   -- Pin buffer (syncs nvim-early-retirement + bufferline pin)
