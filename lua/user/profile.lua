@@ -119,6 +119,7 @@ local PLUGIN_TIER = {
   ["edit/vim-markup"] = "full",
   ["edit/vim-spellsync"] = "full",
   ["edit/todo-comments"] = "full",
+  ["edit/venn"] = "full",
 
   -- filesystem
   ["filesystem/oil"] = "minimum",
@@ -482,6 +483,7 @@ local WHICH_KEY_PREFIX_TIER = {
   ["<leader>r"] = "medium",
   ["<leader>t"] = "medium",
   ["<leader>u"] = "medium",
+  ["<leader>V"] = "full",
   ["<leader>v"] = "medium",
   ["<leader>w"] = "medium",
   ["<leader>x"] = "full",

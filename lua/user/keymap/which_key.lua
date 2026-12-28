@@ -1445,6 +1445,7 @@ function M.entries()
     { "<leader>uc", ":SelectUndoPartial<cr>", desc = "[u]ndo selected [c]hars", mode = "x" },
 
     -- V --
+    { "<leader>V", "<cmd>VennToggle<cr>", desc = "[V]enn ASCII diagram toggle", mode = "n" },
 
     -- v --
     { "<leader>v", group = "[v]isits", mode = "n" },

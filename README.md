@@ -453,6 +453,7 @@ Scope notes:
 | `<leader>u` | `ut`, `uu`, `uU`, `uc` | Undo tree (`Atone`, `n`), selective line undo / sweep / char undo (`select-undo.nvim`, `x`) | No | Undo namespace (preserves built-in Visual `gu` / `gU` case operators) |
 | `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
 | `<leader>x` | `xg`, `xr` | CellularAutomaton effects | No | Repo-owned extras/effects namespace |
+| `<leader>V` | `V` | Toggle Venn ASCII/Unicode diagram drawing mode (`H/J/K/L` lines, Visual `f/F/d/o` boxes) | No | Standalone toggle (`venn.nvim`, `full` tier) |
 | `<leader>v` | `vv`, `vl`, `vj`, `vk` | mini.visits select path / label / next / previous | No | Visits namespace |
 | `<leader>y` | `yc`, `yy`, `yt` | Yazi cwd / open / toggle | No | Yazi namespace |
 | `<leader><Up>`, `<leader><Down>` | `↑`, `↓` | Multicursor skip cursor above / below | No | Only meaningful for multicursor workflow |
