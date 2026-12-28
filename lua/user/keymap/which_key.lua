@@ -1353,19 +1353,27 @@ function M.entries()
     {
       "<leader>Tn",
       function()
-        vim.ui.input({ prompt = "Terminal tag (optional): " }, function(name)
-          if name == nil then
-            return
-          end
-          local trimmed = vim.trim(name)
-          require("toggleterm").new(nil, nil, nil, trimmed ~= "" and trimmed or nil)
-        end)
+        require("util.toggleterm").new_tagged()
       end,
       desc = "[T]erminal [n]ew (tagged)",
       mode = "n",
     },
-    { "<leader>Ts", "<cmd>TermSelect<cr>", desc = "[T]erminal [s]elect", mode = "n" },
-    { "<leader>Tr", "<cmd>ToggleTermSetName<cr>", desc = "[T]erminal [r]ename tag", mode = "n" },
+    {
+      "<leader>Ts",
+      function()
+        require("util.toggleterm").select()
+      end,
+      desc = "[T]erminal [s]elect",
+      mode = "n",
+    },
+    {
+      "<leader>Tr",
+      function()
+        require("util.toggleterm").rename()
+      end,
+      desc = "[T]erminal [r]ename tag",
+      mode = "n",
+    },
     { "<leader>Ta", "<cmd>ToggleTermToggleAll<cr>", desc = "[T]erminal toggle [a]ll", mode = "n" },
 
     -- t --

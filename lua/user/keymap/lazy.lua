@@ -599,10 +599,33 @@ return {
           mode = { "n", "i", "t" },
           lhs = "<C-\\>",
           rhs = function()
-            local count = vim.v.count
-            vim.cmd(count > 0 and (count .. "ToggleTerm") or "ToggleTerm")
+            require("util.toggleterm").toggle(vim.v.count)
           end,
           desc = "Toggle floating terminal",
+        },
+        {
+          mode = { "n", "i", "t" },
+          lhs = "<F12>",
+          rhs = function()
+            require("util.toggleterm").toggle(vim.v.count)
+          end,
+          desc = "Terminal: Toggle / restore",
+        },
+        {
+          mode = { "n", "i", "t" },
+          lhs = "<S-F12>",
+          rhs = function()
+            require("util.toggleterm").new_tagged()
+          end,
+          desc = "Terminal: New tagged terminal",
+        },
+        {
+          mode = { "n", "i", "t" },
+          lhs = "<F24>",
+          rhs = function()
+            require("util.toggleterm").new_tagged()
+          end,
+          desc = "Terminal: New tagged terminal (Shift-F12)",
         },
       },
     },

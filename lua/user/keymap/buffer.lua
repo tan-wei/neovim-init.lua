@@ -245,6 +245,44 @@ return {
           rhs = [[<C-\><C-n><C-W>l]],
           desc = "Terminal: Move to right window",
         },
+        {
+          mode = { "n", "t" },
+          lhs = "<M-n>",
+          rhs = function()
+            require("util.toggleterm").cycle(1)
+          end,
+          desc = "Terminal: Next terminal",
+          conflict = {
+            note = "Shadows vim-illuminate <M-n> inside toggleterm buffers where LSP references do not apply",
+          },
+        },
+        {
+          mode = { "n", "t" },
+          lhs = "<M-p>",
+          rhs = function()
+            require("util.toggleterm").cycle(-1)
+          end,
+          desc = "Terminal: Previous terminal",
+          conflict = {
+            note = "Shadows vim-illuminate <M-p> inside toggleterm buffers where LSP references do not apply",
+          },
+        },
+        {
+          mode = { "n", "t" },
+          lhs = "<M-s>",
+          rhs = function()
+            require("util.toggleterm").select()
+          end,
+          desc = "Terminal: Select terminal",
+        },
+        {
+          mode = { "n", "t" },
+          lhs = "<M-r>",
+          rhs = function()
+            require("util.toggleterm").rename()
+          end,
+          desc = "Terminal: Rename tag",
+        },
       },
     },
   },

@@ -314,6 +314,9 @@ Scope notes:
 | `n` | `<F7>` | `OverseerShell` | No | Repo-owned one-off shell task shortcut |
 | `n` | `<F8>` | Randomize colorscheme | No | Repo-owned theme rotation shortcut |
 | `n` | `<F9>`, `<F10>`, `<F11>` | DAP breakpoint / step over / step into | No | Repo-owned debug helpers |
+| `n`, `t` | `<M-n>`, `<M-p>`, `<M-s>`, `<M-r>` | Cycle next/previous terminal, select terminal by tag, rename tag | No | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
+| `n`, `i`, `t` | `<F12>` | Toggle / restore active toggleterm | No | Shares view memory with `<C-\>` and `<leader>T*` |
+| `n`, `i`, `t` | `<S-F12>`, `<F24>` | New tagged toggleterm (prompts for optional tag) | No | Both `<S-F12>` and `<F24>` bound for terminal keycode compatibility |
 | `n` | `<F17>`, `<F23>` | DAP terminate / step out | No | Repo-owned debug helpers |
 
 ### `g*` keys
@@ -462,7 +465,7 @@ Scope notes:
 | Git conflict buffers | `co`, `ct`, `cb`, `c0`, `[x`, `]x` | Resolve conflict (ours / theirs / both / none) or jump conflicts (`diffs.nvim`) | No | Dynamically attached by [lua/plugins/git/diffs.lua](lua/plugins/git/diffs.lua) only when conflict markers are present |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
-| Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Leave terminal mode or move between windows | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
+| Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>`, `<M-n>`, `<M-p>`, `<M-s>`, `<M-r>` | Leave terminal mode, move between windows, cycle/select/rename toggleterm instances | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
 | Typst buffers | `<localleader>pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Toggle live preview, sync/follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/typst/typst-preview.lua](lua/plugins/typst/typst-preview.lua) |
 | Table Mode active buffer | `\|` (`i`), `{\|`, `}\|`, `[\|`, `]\|`, `i\|`, `a\|`, `<localleader>tr`/`tdd`/`tdc`/`tic`/`tiC`/`tfa`/`tfe`/`t?`/`ts` | Auto-align on `\|`, cell motions/textobjs, realign, row/col edit, formulas, sort (`vim-table-mode`) | No | Dynamically attached while Table Mode is active and unmapped on disable via [lua/plugins/markdown/vim-table-mode.lua](lua/plugins/markdown/vim-table-mode.lua) (`table_mode_map_prefix = "<localleader>t"`) |
 | NvimTree buffer | `P`, `<Esc>`, `<C-f>`, `<C-b>`, `<Tab>` | Preview, close preview, preview scroll, smart expand / preview | Mixed | Repo-local additions only; upstream `default_on_attach()` maps are not expanded here |
