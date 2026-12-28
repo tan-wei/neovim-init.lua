@@ -1,7 +1,14 @@
 ---@type LazyPluginSpec
 local M = {
   "akinsho/toggleterm.nvim",
-  cmd = { "ToggleTerm" },
+  cmd = {
+    "ToggleTerm",
+    "ToggleTermToggleAll",
+    "ToggleTermSetName",
+    "TermNew",
+    "TermSelect",
+    "TermExec",
+  },
 }
 
 M.config = function()
@@ -21,6 +28,7 @@ M.config = function()
     shell = vim.o.shell,
     float_opts = {
       border = "curved",
+      title_pos = "center",
       winblend = 0,
       highlights = {
         border = "Normal",

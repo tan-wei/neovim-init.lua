@@ -1350,6 +1350,23 @@ function M.entries()
     { "<leader>Tf", "<cmd>ToggleTerm direction=float<cr>", desc = "[T]erminal [f]loat", mode = "n" },
     { "<leader>Th", "<cmd>ToggleTerm size=10 direction=horizontal<cr>", desc = "[T]erminal [h]orizontal", mode = "n" },
     { "<leader>Tv", "<cmd>ToggleTerm size=80 direction=vertical<cr>", desc = "[T]erminal [v]ertical", mode = "n" },
+    {
+      "<leader>Tn",
+      function()
+        vim.ui.input({ prompt = "Terminal tag (optional): " }, function(name)
+          if name == nil then
+            return
+          end
+          local trimmed = vim.trim(name)
+          require("toggleterm").new(nil, nil, nil, trimmed ~= "" and trimmed or nil)
+        end)
+      end,
+      desc = "[T]erminal [n]ew (tagged)",
+      mode = "n",
+    },
+    { "<leader>Ts", "<cmd>TermSelect<cr>", desc = "[T]erminal [s]elect", mode = "n" },
+    { "<leader>Tr", "<cmd>ToggleTermSetName<cr>", desc = "[T]erminal [r]ename tag", mode = "n" },
+    { "<leader>Ta", "<cmd>ToggleTermToggleAll<cr>", desc = "[T]erminal toggle [a]ll", mode = "n" },
 
     -- t --
     { "<leader>t", group = "[t]able / toc / test", mode = "n" },
