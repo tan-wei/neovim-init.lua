@@ -68,10 +68,20 @@ M.config = function()
     formatters_by_ft.hurl = { "hurlfmt" }
   end
 
+  local skip_autoformat_ft = {
+    gitcommit = true,
+    gitrebase = true,
+    jjdescription = true,
+  }
+
   require("conform").setup {
     formatters_by_ft = formatters_by_ft,
     format_after_save = function(bufnr)
-      if project_config.get "disable_autoformat" or vim.b[bufnr].disable_autoformat then
+      if
+        project_config.get "disable_autoformat"
+        or vim.b[bufnr].disable_autoformat
+        or skip_autoformat_ft[vim.bo[bufnr].filetype]
+      then
         return
       end
       return { timeout_ms = 1000, lsp_format = "fallback" }
