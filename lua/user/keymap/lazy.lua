@@ -61,38 +61,6 @@ return {
         },
         {
           mode = "n",
-          lhs = "<F9>",
-          rhs = function()
-            require("dap").toggle_breakpoint()
-          end,
-          desc = "Debug: Toggle breakpoint",
-        },
-        {
-          mode = "n",
-          lhs = "<leader>Dp",
-          rhs = function()
-            local condition = vim.fn.input "Breakpoint condition: "
-            if condition == "" then
-              return
-            end
-            require("dap").set_breakpoint(condition)
-          end,
-          desc = "[D]ebug conditional [p]oint",
-        },
-        {
-          mode = "n",
-          lhs = "<leader>DP",
-          rhs = function()
-            local message = vim.fn.input "Log point message: "
-            if message == "" then
-              return
-            end
-            require("dap").set_breakpoint(nil, nil, message)
-          end,
-          desc = "[D]ebug log [P]oint",
-        },
-        {
-          mode = "n",
           lhs = "<leader>DR",
           rhs = function()
             require("dap").repl.toggle()
@@ -133,14 +101,6 @@ return {
         },
         {
           mode = "n",
-          lhs = "<leader>Dx",
-          rhs = function()
-            require("dap").clear_breakpoints()
-          end,
-          desc = "[D]ebug clear ([x]) breakpoints",
-        },
-        {
-          mode = "n",
           lhs = "<leader>Dj",
           rhs = function()
             require("dap").down()
@@ -154,6 +114,87 @@ return {
             require("dap").up()
           end,
           desc = "[D]ebug stack up ([k])",
+        },
+      },
+    },
+  },
+  ["dap-breakpoints"] = {
+    {
+      plugin = "dap-breakpoints.nvim",
+      family = "plain",
+      maps = {
+        {
+          mode = "n",
+          lhs = "<F9>",
+          rhs = function()
+            require("dap-breakpoints.api").toggle_breakpoint()
+          end,
+          desc = "Debug: Toggle breakpoint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dp",
+          rhs = function()
+            require("dap-breakpoints.api").set_conditional_breakpoint()
+          end,
+          desc = "[D]ebug conditional [p]oint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>DP",
+          rhs = function()
+            require("dap-breakpoints.api").set_log_point()
+          end,
+          desc = "[D]ebug log [P]oint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Da",
+          rhs = function()
+            require("dap-breakpoints.api").edit_property { all = true }
+          end,
+          desc = "[D]ebug [a]dvanced breakpoint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dr",
+          rhs = function()
+            require("dap-breakpoints.api").popup_reveal()
+          end,
+          desc = "[D]ebug [r]eveal breakpoint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dx",
+          rhs = function()
+            require("dap-breakpoints.virtual-text").clear_all()
+            require("persistent-breakpoints.api").clear_all_breakpoints()
+          end,
+          desc = "[D]ebug clear ([x]) breakpoints",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>DE",
+          rhs = function()
+            require("dap-breakpoints.api").edit_exception_filters()
+          end,
+          desc = "[D]ebug [E]xception filters",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dn",
+          rhs = function()
+            require("plugins.keymap.demicolon").dap_breakpoint_jump(true)
+          end,
+          desc = "[D]ebug [n]ext breakpoint",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>DN",
+          rhs = function()
+            require("plugins.keymap.demicolon").dap_breakpoint_jump(false)
+          end,
+          desc = "[D]ebug prev ([N]) breakpoint",
         },
       },
     },

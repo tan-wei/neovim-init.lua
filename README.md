@@ -407,7 +407,7 @@ Scope notes:
 | `<leader>bO` | `bOo`, `bOt`, `bOv`, `bOs`, `bOc` | Open alternate file, test file, vsplit, split, or clear remembered target (`other.nvim`) | No | Alternate-file submenu for C/C++, Rust, Python, Go, and Lua |
 | `<leader>C` | `Cs`, `Ci`, `CI`, `Ca`, `CS`, `Ct`, `Cm`, `CD`, `Cf`, `Cc`, `C3`, `C5` | clangd / C++ helper actions | No | C++ namespace |
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
-| `<leader>D` | `Dp`, `DP`, `DR`, `Dl`, `Du`, `De`, `Dc`, `Dx`, `Dj`, `Dk` | DAP condition/log breakpoint, REPL, run last, UI toggle, eval (`n`/`x`), run to cursor, clear breakpoints, stack down/up | No | Debug namespace |
+| `<leader>D` | `Da`, `Dc`, `De`, `DE`, `Dj`, `Dk`, `Dl`, `Dn`, `DN`, `Dp`, `DP`, `Dr`, `DR`, `Du`, `Dx` | DAP persisted/advanced/condition/log breakpoints, virtual-text reveal, next/prev breakpoint (`;` / `,` repeatable), clear breakpoints, exception filters, REPL, run last, run to cursor, UI toggle, eval (`n`/`x`), stack down/up | No | Debug namespace (`nvim-dap` + `dap-breakpoints.nvim`) |
 | `<leader>d` | `d` | Dropbar pick | No | Standalone action |
 | `<leader>E` | `En`, `EN`, `Er`, `Em`, `EM`, `Ed`, `ED`, `Ex`, `Eo`, `Ej`, `Ek`, `Ey` | Genghis current-file ops: new (same dir / in folder), rename / move (LSP), move selection to new file (`x`), duplicate, trash, `chmod +x`, reveal in explorer, sibling file nav, yank paths | No | File operations namespace (`nvim-genghis`); `Ey` opens the copy submenu |
 | `<leader>Ey` | `Eyr`, `Eyp`, `Ey~`, `Eyn`, `Eyd`, `EyD`, `Eyf` | Copy relative/absolute/tilde filepath, filename, relative/absolute directory, or file itself (macOS) | No | Genghis copy submenu |

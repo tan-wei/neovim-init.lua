@@ -71,6 +71,17 @@ function M.tunnelvision_jump(forward)
   end, { forward = forward })
 end
 
+function M.dap_breakpoint_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    local api = require "dap-breakpoints.api"
+    if repeat_opts.forward then
+      api.go_to_next()
+    else
+      api.go_to_previous()
+    end
+  end, { forward = forward })
+end
+
 function M.marks_jump(next_method, prev_method, forward)
   require("demicolon.jump").repeatably_do(function(repeat_opts)
     require("marks")[repeat_opts.forward and next_method or prev_method]()
