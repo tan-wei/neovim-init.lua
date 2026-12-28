@@ -198,15 +198,15 @@ vim.api.nvim_create_autocmd("User", {
 
 vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
   group = augroup "sample_filetype",
-  pattern = "*.sample",
-  desc = "Detect filetype from sample file basename",
+  pattern = { "*.sample", "*.example" },
+  desc = "Detect filetype from sample/example file basename",
   callback = function(args)
     local fname = vim.fn.fnamemodify(args.match, ":t")
-    local real_name = fname:gsub("%.sample$", "")
+    local real_name = fname:gsub("%.sample$", ""):gsub("%.example$", "")
     if real_name == "" then
       return
     end
-    local ft = vim.filetype.match { filename = real_name }
+    local ft = vim.filetype.match { filename = real_name, buf = args.buf }
     if ft then
       vim.bo[args.buf].filetype = ft
     end
