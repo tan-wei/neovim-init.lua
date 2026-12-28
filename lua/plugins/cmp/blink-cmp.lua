@@ -20,6 +20,7 @@ local function build_dependencies()
     -- Core community sources
     "niuiic/blink-cmp-rg.nvim", -- ripgrep
     "Kaiser-Yang/blink-cmp-git", -- git
+    "yus-works/csc.nvim", -- conventional commit scope completion from git history
     "marcoSven/blink-cmp-yanky", -- yanky history
 
     -- nvim-cmp sources used via blink.compat
@@ -117,6 +118,7 @@ M.config = function()
     latex = "LATEX",
     rg = "RG",
     git = "GIT",
+    csc = "CSC",
     spell = "SPELL",
     yank = "YANK",
     gitmoji = "GITMOJI",
@@ -161,7 +163,7 @@ M.config = function()
         "copilot",
         "at_file",
       }
-      local commit_sources = { "git", "gitmoji", "emoji", "spell" }
+      local commit_sources = { "snippets", "csc", "git", "gitmoji", "emoji", "spell" }
       local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
       local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
       local tex_sources = { inherit_defaults = true, "latex", "spell" }
@@ -184,7 +186,7 @@ M.config = function()
       }
     else
       default_sources = { "lsp", "snippets", "buffer", "path", "calc", "rg", "git", "yank" }
-      local commit_sources = { "git" }
+      local commit_sources = { "snippets", "csc", "git" }
       per_filetype_sources = {
         gitcommit = commit_sources,
         NeogitCommitMessage = commit_sources,
@@ -237,6 +239,14 @@ M.config = function()
             return false
           end
           return true
+        end,
+      },
+      csc = {
+        name = "CSC",
+        module = "csc.blink-cmp",
+        score_offset = 10,
+        enabled = function()
+          return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
         end,
       },
       yank = {

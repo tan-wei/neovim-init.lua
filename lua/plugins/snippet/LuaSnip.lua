@@ -40,6 +40,9 @@ M.config = function()
   for lang, snippet in pairs(snippets) do
     luasnip.add_snippets(lang, snippet)
   end
+
+  luasnip.filetype_extend("NeogitCommitMessage", { "gitcommit" })
+  luasnip.filetype_extend("jjdescription", { "gitcommit" })
 end
 
 return M
