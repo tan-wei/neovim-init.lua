@@ -453,20 +453,24 @@ local PLUGIN_ALIASES = {
   ["mini.cmdline"] = "mini.nvim",
 }
 
--- Which-key leader prefix -> minimum tier required.
--- Kept centrally here so disabled namespaces are hidden cleanly in
--- minimum/medium without scattering conditionals across which_key.lua.
+-- Which-key prefix -> minimum tier required (matches lhs == prefix or subkeys).
 ---@type table<string, UserProfileTier>
 local WHICH_KEY_PREFIX_TIER = {
+  ["gz"] = "full",
+  ["cr"] = "medium",
+  ["gCr"] = "medium",
+  ["<leader>bO"] = "medium",
   ["<leader>C"] = "medium",
   ["<leader>D"] = "medium",
   ["<leader>d"] = "full",
   ["<leader>E"] = "medium",
   ["<leader>G"] = "medium",
+  ["<leader>gv"] = "full",
   ["<leader>H"] = "full",
   ["<leader>j"] = "medium",
   ["<leader>L"] = "medium",
   ["<leader>l"] = "medium",
+  ["<leader>lR"] = "full",
   ["<leader>M"] = "medium",
   ["<leader>m"] = "medium",
   ["<leader>n"] = "medium",
@@ -486,6 +490,36 @@ local WHICH_KEY_PREFIX_TIER = {
   ["<leader><Down>"] = "medium",
   ["<leader>["] = "medium",
   ["<leader>]"] = "medium",
+  ["<localleader>p"] = "full",
+  ["<localleader>T"] = "medium",
+  ["<localleader>t"] = "medium",
+}
+
+-- Exact which-key lhs -> minimum tier required (for individual leaves inside
+-- shared groups like `<leader><leader>`, `<leader>b`, `<leader>g`, `<leader>s`).
+---@type table<string, UserProfileTier>
+local WHICH_KEY_EXACT_TIER = {
+  ["[r"] = "medium",
+  ["]r"] = "medium",
+  ["<leader><leader>a"] = "medium",
+  ["<leader><leader>b"] = "full",
+  ["<leader><leader>g"] = "medium",
+  ["<leader><leader>o"] = "medium",
+  ["<leader><leader>r"] = "medium",
+  ["<leader><leader>t"] = "medium",
+  ["<leader>bm"] = "full",
+  ["<leader>bM"] = "medium",
+  ["<leader>CD"] = "full",
+  ["<leader>GD"] = "full",
+  ["<leader>gl"] = "medium",
+  ["<leader>gm"] = "full",
+  ["<leader>sy"] = "medium",
+  ["<leader>sg"] = "medium",
+  ["<leader>sf"] = "medium",
+  ["<leader>si"] = "medium",
+  ["<leader>sd"] = "medium",
+  ["<leader>so"] = "medium",
+  ["<leader>st"] = "full",
 }
 
 --- Check whether a lazy plugin name (or registry group plugin identifier) is
@@ -526,11 +560,25 @@ function M.is_which_key_lhs_active(lhs)
   if M.is_full() or type(lhs) ~= "string" then
     return true
   end
+
+  local exact_tier = WHICH_KEY_EXACT_TIER[lhs]
+  if exact_tier and not M.at_least(exact_tier) then
+    return false
+  end
+
+  -- Check the most specific matching prefix (e.g. `<leader>lR` before `<leader>l`).
+  local best_len = 0
+  local best_tier = nil
   for prefix, tier in pairs(WHICH_KEY_PREFIX_TIER) do
-    if vim.startswith(lhs, prefix) then
-      return M.at_least(tier)
+    if #prefix > best_len and vim.startswith(lhs, prefix) then
+      best_len = #prefix
+      best_tier = tier
     end
   end
+  if best_tier then
+    return M.at_least(best_tier)
+  end
+
   return true
 end
 

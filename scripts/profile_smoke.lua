@@ -56,16 +56,75 @@ function M.check()
       assert(#lsp_clients == 0, string.format("[minimum] expected 0 LSP clients, got %d", #lsp_clients))
     end
 
+    -- Verify disabled-plugin keymaps and dashboard items are not exposed in lower tiers
+    local wk_lhs = {}
+    for _, item in ipairs(require("user.keymap.registry").which_key_items()) do
+      local lhs = item[1] or item.lhs
+      if lhs then
+        wk_lhs[lhs] = true
+      end
+    end
+    if tier == "minimum" then
+      for _, forbidden in ipairs {
+        "gzd",
+        "cr",
+        "[r",
+        "<leader><leader>a",
+        "<leader><leader>g",
+        "<leader><leader>o",
+        "<leader><leader>r",
+        "<leader><leader>t",
+        "<leader>bO",
+        "<leader>bOo",
+        "<leader>bM",
+        "<leader>gl",
+        "<leader>gm",
+        "<leader>gv",
+        "<leader>sy",
+        "<leader>sg",
+        "<leader>sd",
+        "<leader>so",
+        "<leader>st",
+        "<localleader>p",
+        "<localleader>T",
+        "<localleader>t",
+      } do
+        assert(not wk_lhs[forbidden], string.format("[minimum] leaking keymap: %s", forbidden))
+      end
+
+      local dash_keys = Snacks.config.dashboard.preset.keys or {}
+      for _, dk in ipairs(dash_keys) do
+        assert(
+          dk.key ~= "o" and dk.key ~= "s" and dk.key ~= "m",
+          "[minimum] leaking dashboard key: " .. tostring(dk.key)
+        )
+      end
+    elseif tier == "medium" then
+      for _, forbidden in ipairs {
+        "gzd",
+        "<leader>CD",
+        "<leader>GD",
+        "<leader>gm",
+        "<leader>gv",
+        "<leader>lR",
+        "<leader>lRs",
+        "<leader>st",
+        "<localleader>p",
+      } do
+        assert(not wk_lhs[forbidden], string.format("[medium] leaking keymap: %s", forbidden))
+      end
+    end
+
     local elapsed_ms = math.floor((vim.uv.hrtime() - started) / 1e6)
     print(
       string.format(
-        "[profile:%-7s] plugins=%-3d loaded=%-2d colorschemes=%-3d lsp=%d startup=%.1fms smoke=%dms",
+        "[profile:%-7s] plugins=%-3d loaded=%-2d colorschemes=%-3d wk=%-3d lsp=%d smoke=%dms",
         tier,
         lazy_stats.count or 0,
         lazy_stats.loaded or 0,
         schemes,
+        vim.tbl_count(wk_lhs),
         #lsp_clients,
-        lazy_stats.startuptime or 0,
         elapsed_ms
       )
     )

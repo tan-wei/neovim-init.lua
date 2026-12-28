@@ -414,26 +414,28 @@ M.config = function(_, opts)
     callback = vim.schedule_wrap(maybe_open_dashboard_with_sidebar),
   })
 
-  vim.api.nvim_create_autocmd("User", {
-    group = group,
-    pattern = "SnacksDashboardOpened",
-    callback = function()
-      -- Bind `[` and `]` directly on the main dashboard buffer (instead of via
-      -- snacks item actions, which auto-close floating `<leader>A` dashboards).
-      -- Note: snacks sets `filetype = "snacks_dashboard"` under `eventignore=all`,
-      -- so we hook `User SnacksDashboardOpened` rather than `FileType`.
-      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].snacks_main then
-          vim.keymap.set("n", "[", function()
-            require("util.git_heatmap").cycle_session(-1)
-          end, { buffer = buf, nowait = true, silent = true, desc = "Previous session heatmap" })
-          vim.keymap.set("n", "]", function()
-            require("util.git_heatmap").cycle_session(1)
-          end, { buffer = buf, nowait = true, silent = true, desc = "Next session heatmap" })
+  if require("user.profile").at_least "medium" then
+    vim.api.nvim_create_autocmd("User", {
+      group = group,
+      pattern = "SnacksDashboardOpened",
+      callback = function()
+        -- Bind `[` and `]` directly on the main dashboard buffer (instead of via
+        -- snacks item actions, which auto-close floating `<leader>A` dashboards).
+        -- Note: snacks sets `filetype = "snacks_dashboard"` under `eventignore=all`,
+        -- so we hook `User SnacksDashboardOpened` rather than `FileType`.
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].snacks_main then
+            vim.keymap.set("n", "[", function()
+              require("util.git_heatmap").cycle_session(-1)
+            end, { buffer = buf, nowait = true, silent = true, desc = "Previous session heatmap" })
+            vim.keymap.set("n", "]", function()
+              require("util.git_heatmap").cycle_session(1)
+            end, { buffer = buf, nowait = true, silent = true, desc = "Next session heatmap" })
+          end
         end
-      end
-    end,
-  })
+      end,
+    })
+  end
 
   vim.api.nvim_create_autocmd("User", {
     group = group,

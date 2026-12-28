@@ -9,6 +9,7 @@ local M = {
 
 M.config = function()
   local toggle = require "toggle"
+  local profile = require "user.profile"
 
   toggle.setup {
     keymaps = {
@@ -83,19 +84,21 @@ M.config = function()
   end)
 
   -- Hardtime keymap training (global)
-  register_on_off("H", "hardtime", function()
-    return package.loaded["hardtime"] ~= nil and require("hardtime").is_plugin_enabled == true
-  end, function(new_value)
-    if not new_value and not package.loaded["hardtime"] then
-      return
-    end
-    local hardtime = require "hardtime"
-    if new_value then
-      hardtime.enable()
-    else
-      hardtime.disable()
-    end
-  end)
+  if profile.is_plugin_active "hardtime.nvim" then
+    register_on_off("H", "hardtime", function()
+      return package.loaded["hardtime"] ~= nil and require("hardtime").is_plugin_enabled == true
+    end, function(new_value)
+      if not new_value and not package.loaded["hardtime"] then
+        return
+      end
+      local hardtime = require "hardtime"
+      if new_value then
+        hardtime.enable()
+      else
+        hardtime.disable()
+      end
+    end)
+  end
 
   -- Indent Blankline + hlchunk
   register_on_off("i", "indent-blankline", function()
@@ -146,18 +149,20 @@ M.config = function()
   end)
 
   -- Twilight focus dimming (global)
-  register_on_off("t", "twilight", function()
-    return package.loaded["twilight.view"] ~= nil and require("twilight.view").enabled == true
-  end, function(new_value)
-    if not new_value and not package.loaded["twilight.view"] then
-      return
-    end
-    if new_value then
-      require("twilight").enable()
-    else
-      require("twilight").disable()
-    end
-  end)
+  if profile.is_plugin_active "twilight.nvim" then
+    register_on_off("t", "twilight", function()
+      return package.loaded["twilight.view"] ~= nil and require("twilight.view").enabled == true
+    end, function(new_value)
+      if not new_value and not package.loaded["twilight.view"] then
+        return
+      end
+      if new_value then
+        require("twilight").enable()
+      else
+        require("twilight").disable()
+      end
+    end)
+  end
 
   -- Table Mode (vim-table-mode, buffer)
   register_on_off("T", "table mode", function()
@@ -171,18 +176,20 @@ M.config = function()
   end)
 
   -- TunnelVision symbol focus dimming (buffer)
-  register_on_off("v", "tunnel vision", function()
-    return package.loaded["tunnelvision"] ~= nil and require("tunnelvision").is_active() == true
-  end, function(new_value)
-    if not new_value and not package.loaded["tunnelvision"] then
-      return
-    end
-    if new_value then
-      require("tunnelvision").on()
-    else
-      require("tunnelvision").off()
-    end
-  end)
+  if profile.is_plugin_active "tunnelvision.nvim" then
+    register_on_off("v", "tunnel vision", function()
+      return package.loaded["tunnelvision"] ~= nil and require("tunnelvision").is_active() == true
+    end, function(new_value)
+      if not new_value and not package.loaded["tunnelvision"] then
+        return
+      end
+      if new_value then
+        require("tunnelvision").on()
+      else
+        require("tunnelvision").off()
+      end
+    end)
+  end
 
   -- LSP diagnostics (buffer)
   register_on_off("x", "diagnostics", function()
