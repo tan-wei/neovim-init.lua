@@ -107,7 +107,8 @@ M.config = function()
     cwd = "${workspaceFolder}",
     stopAtBeginningOfMainSubprogram = true,
   }
-  dap.configurations.cpp = vim.fn.has "mac" == 1 and { codelldb_launch, gdb_launch } or { gdb_launch, codelldb_launch }
+  dap.configurations.cpp = require("util.os").is_macos() and { codelldb_launch, gdb_launch }
+    or { gdb_launch, codelldb_launch }
   dap.configurations.c = dap.configurations.cpp
 
   local dapui = require "dapui"

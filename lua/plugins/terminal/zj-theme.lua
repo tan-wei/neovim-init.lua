@@ -3,7 +3,7 @@ local M = {
   "jaimeibanezrivera/zj-theme",
   lazy = false,
   cond = function()
-    return vim.env.ZELLIJ ~= nil and vim.fn.executable "zellij" == 1
+    return require("util.client").is_zellij() and require("util.provider").executable_exist "zellij"
   end,
   opts = {},
 }

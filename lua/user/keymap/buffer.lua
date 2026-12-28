@@ -4,7 +4,7 @@ local silent_opts = { silent = true }
 
 local function hurl_cmd(cmd)
   return function()
-    if vim.fn.executable "hurl" ~= 1 then
+    if not require("util.provider").executable_exist "hurl" then
       vim.notify(
         "`hurl` CLI is not installed. Install it (e.g. `brew install hurl`) to run HTTP requests.",
         vim.log.levels.WARN,
@@ -97,7 +97,7 @@ return {
           mode = "x",
           lhs = "<localleader>h",
           rhs = function()
-            if vim.fn.executable "hurl" ~= 1 then
+            if not require("util.provider").executable_exist "hurl" then
               vim.notify(
                 "`hurl` CLI is not installed. Install it (e.g. `brew install hurl`) to run HTTP requests.",
                 vim.log.levels.WARN,

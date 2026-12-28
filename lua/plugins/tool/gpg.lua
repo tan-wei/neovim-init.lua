@@ -3,7 +3,7 @@ local M = {
   "benoror/gpg.nvim",
   event = { "BufReadPre *.gpg", "FileReadPre *.gpg" },
   cond = function()
-    return vim.fn.executable "gpg" == 1
+    return require("util.provider").executable_exist "gpg"
   end,
 }
 

@@ -57,7 +57,7 @@ M.config = function(_, opts)
       return
     end
     registry.apply_buffer("hurl.nvim", bufnr)
-    if vim.fn.executable "hurl" ~= 1 then
+    if not require("util.provider").executable_exist "hurl" then
       notify_missing_hurl()
     end
   end

@@ -3,9 +3,10 @@ local M = {
   "Mirsmog/real-icons.nvim",
   enabled = require("util.package").enabled_unix_only(),
   cond = function()
+    local provider = require "util.provider"
     return require("user.config").icon_provider == "real-icons"
-      and require("util.client").supports_kitty_graphics()
-      and vim.fn.executable "magick" == 1
+      and provider.kitty_graphics_support()
+      and provider.executable_exist "magick"
   end,
   build = ":RealIcons install",
   event = "VeryLazy",
