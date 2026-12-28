@@ -20,7 +20,6 @@ local function build_dependencies()
     -- Core community sources
     "niuiic/blink-cmp-rg.nvim", -- ripgrep
     "Kaiser-Yang/blink-cmp-git", -- git
-    "disrupted/blink-cmp-conventional-commits", -- conventional commits
     "marcoSven/blink-cmp-yanky", -- yanky history
 
     -- nvim-cmp sources used via blink.compat
@@ -233,11 +232,18 @@ M.config = function()
         enabled = function()
           return vim.bo.filetype == "octo" or vim.tbl_contains(commit_filetypes, vim.bo.filetype)
         end,
+        should_show_items = function(ctx)
+          -- Avoid popping up past commit messages when typing `type(scope):` on line 1.
+          if ctx.cursor[1] == 1 and ctx.line:sub(1, ctx.cursor[2]):find ":" then
+            return false
+          end
+          return true
+        end,
       },
       conventional_commits = {
         name = "Conventional Commits",
-        module = "blink-cmp-conventional-commits",
-        score_offset = 5,
+        module = "util.commit_completion",
+        score_offset = 10,
         enabled = function()
           return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
         end,
