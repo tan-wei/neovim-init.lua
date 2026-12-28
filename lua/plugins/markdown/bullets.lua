@@ -35,21 +35,8 @@ M.init = function()
 end
 
 M.config = function()
-  local registry = require "user.keymap.registry"
   local enabled_filetypes = vim.g.bullets_enabled_file_types or { "markdown" }
-  local group = vim.api.nvim_create_augroup("user_bullets_keymaps", { clear = true })
-
-  vim.api.nvim_create_autocmd("FileType", {
-    group = group,
-    pattern = enabled_filetypes,
-    callback = function(event)
-      registry.apply_buffer("bullets.vim", event.buf)
-    end,
-  })
-
-  if vim.tbl_contains(enabled_filetypes, vim.bo.filetype) then
-    registry.apply_buffer("bullets.vim", vim.api.nvim_get_current_buf())
-  end
+  require("user.keymap.registry").attach_on_filetype("bullets.vim", enabled_filetypes)
 end
 
 return M

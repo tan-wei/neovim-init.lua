@@ -49,28 +49,13 @@ end
 M.config = function(_, opts)
   require("hurl").setup(opts)
 
-  local registry = require "user.keymap.registry"
-  local group = vim.api.nvim_create_augroup("user_hurl_keymaps", { clear = true })
-
-  local function attach(bufnr)
-    if vim.bo[bufnr].filetype ~= "hurl" then
-      return
-    end
-    registry.apply_buffer("hurl.nvim", bufnr)
-    if not require("util.provider").executable_exist "hurl" then
-      notify_missing_hurl()
-    end
-  end
-
-  vim.api.nvim_create_autocmd("FileType", {
-    group = group,
-    pattern = "hurl",
-    callback = function(event)
-      attach(event.buf)
+  require("user.keymap.registry").attach_on_filetype("hurl.nvim", "hurl", {
+    on_attach = function()
+      if not require("util.provider").executable_exist "hurl" then
+        notify_missing_hurl()
+      end
     end,
   })
-
-  attach(vim.api.nvim_get_current_buf())
 end
 
 return M

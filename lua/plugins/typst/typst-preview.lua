@@ -97,19 +97,7 @@ M.config = function()
   vim.api.nvim_create_user_command("TypstUnpinMain", M.unpin_main, { desc = "Unpin Typst main file" })
   vim.api.nvim_create_user_command("TypstExportPdf", M.export_pdf, { desc = "Export current Typst file to PDF" })
 
-  local registry = require "user.keymap.registry"
-  local group = vim.api.nvim_create_augroup("user_typst_keymaps", { clear = true })
-  vim.api.nvim_create_autocmd("FileType", {
-    group = group,
-    pattern = "typst",
-    callback = function(args)
-      registry.apply_buffer("typst-preview.nvim", args.buf)
-    end,
-  })
-
-  if vim.bo.filetype == "typst" then
-    registry.apply_buffer("typst-preview.nvim", vim.api.nvim_get_current_buf())
-  end
+  require("user.keymap.registry").attach_on_filetype("typst-preview.nvim", "typst")
 end
 
 return M

@@ -167,6 +167,44 @@ function M.apply_buffer(plugin, bufnr)
 end
 
 ---@param plugin string
+---@param filetypes string|string[]
+---@param opts? { group?: string, events?: string|string[], pattern?: string|string[], predicate?: fun(bufnr: integer): boolean, on_attach?: fun(bufnr: integer) }
+function M.attach_on_filetype(plugin, filetypes, opts)
+  opts = opts or {}
+  local ft_list = type(filetypes) == "table" and filetypes or { filetypes }
+  local ft_set = {}
+  for _, ft in ipairs(ft_list) do
+    ft_set[ft] = true
+  end
+
+  local group_name = opts.group or ("user_keymap_ft_" .. plugin:gsub("[^%w_]", "_"))
+  local group = vim.api.nvim_create_augroup(group_name, { clear = true })
+
+  local function attach(bufnr)
+    if not vim.api.nvim_buf_is_valid(bufnr) or not ft_set[vim.bo[bufnr].filetype] then
+      return
+    end
+    if opts.predicate and not opts.predicate(bufnr) then
+      return
+    end
+    M.apply_buffer(plugin, bufnr)
+    if opts.on_attach then
+      opts.on_attach(bufnr)
+    end
+  end
+
+  vim.api.nvim_create_autocmd(opts.events or "FileType", {
+    group = group,
+    pattern = opts.pattern or ft_list,
+    callback = function(event)
+      attach(event.buf)
+    end,
+  })
+
+  attach(vim.api.nvim_get_current_buf())
+end
+
+---@param plugin string
 ---@return table[]
 function M.lazy_keys(plugin)
   local items = {}
