@@ -195,7 +195,9 @@ local function dashboard_recent_commits()
   return require("util.git_heatmap").recent_commits_section {
     pane = 2,
     indent = 2,
-    limit = visual_header_is_tall and 10 or 5,
+    -- Keep Pane 2's worst-case height <= Pane 1's height (50 with tall header,
+    -- 43 with ASCII header) so cycling repos never shifts vertical centering.
+    limit = visual_header_is_tall and 9 or 5,
     padding = 1,
   }
 end
@@ -204,7 +206,7 @@ local function dashboard_working_tree()
   return require("util.git_heatmap").working_tree_section {
     pane = 2,
     indent = 2,
-    limit = visual_header_is_tall and 7 or 5,
+    limit = visual_header_is_tall and 7 or 4,
     padding = 1,
   }
 end

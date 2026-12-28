@@ -1127,8 +1127,12 @@ function M.working_tree_section(opts)
     return items
   end
 
-  local shown = math.min(#entries, limit)
-  local overflow = status.total - shown
+  local shown = #entries
+  local overflow = 0
+  if status.total > limit then
+    shown = limit > 1 and math.min(#entries, limit - 1) or 0
+    overflow = status.total - shown
+  end
   for i = 1, shown do
     local e = entries[i]
     table.insert(items, {
@@ -1148,7 +1152,11 @@ function M.working_tree_section(opts)
       indent = indent,
       padding = opts.padding or 1,
       text = {
-        { ("… and %d more change%s"):format(overflow, overflow == 1 and "" or "s"), hl = "SnacksDashboardFooter" },
+        {
+          shown > 0 and ("… and %d more change%s"):format(overflow, overflow == 1 and "" or "s")
+            or ("%d change%s"):format(overflow, overflow == 1 and "" or "s"),
+          hl = "SnacksDashboardFooter",
+        },
       },
     })
   end
