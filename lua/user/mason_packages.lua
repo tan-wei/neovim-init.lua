@@ -33,7 +33,6 @@ end
 local dap_adapters = {
   "bash",
   "codelldb",
-  "cppdbg",
   "js",
   "python",
 }

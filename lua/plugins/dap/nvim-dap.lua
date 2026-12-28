@@ -5,7 +5,6 @@ local M = {
     "jay-babu/mason-nvim-dap.nvim",
     "rcarriga/nvim-dap-ui",
     "theHamsta/nvim-dap-virtual-text",
-    "mxsdev/nvim-dap-vscode-js",
     "jbyuki/one-small-step-for-vimkind",
     "suketa/nvim-dap-ruby",
     { "tomblind/local-lua-debugger-vscode", build = "npm ci --legacy-peer-deps && npm run build" },
@@ -41,9 +40,14 @@ M.config = function()
       args = { "dap", "-l", "127.0.0.1:${port}" },
     },
   }
-  require("dap-vscode-js").setup {
-    debugger_cmd = { "js-debug-adapter" },
-    adapters = { "pwa-node" },
+  dap.adapters["pwa-node"] = {
+    type = "server",
+    host = "localhost",
+    port = "${port}",
+    executable = {
+      command = "js-debug-adapter",
+      args = { "${port}" },
+    },
   }
   dap.adapters.nlua = function(callback, config)
     callback { type = "server", host = config.host or "127.0.0.1", port = config.port or 8086 }
@@ -64,38 +68,37 @@ M.config = function()
     callback { type = "executable", command = "bash-debug-adapter" }
   end
   require("dap-ruby").setup()
-  dap.configurations.cpp = {
-    {
-      name = "Launch",
-      type = "gdb",
-      request = "launch",
-      program = function()
-        return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-      end,
-      -- program = "${fileBasenameNoExtension}",
-      cwd = "${workspaceFolder}",
-      stopAtBeginningOfMainSubprogram = true,
-      -- preLaunchTask = "C++ build single file",
-    },
+  local function prompt_executable()
+    return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+  end
+
+  local codelldb_launch = {
+    name = "Launch (CodeLLDB)",
+    type = "codelldb",
+    request = "launch",
+    program = prompt_executable,
+    cwd = "${workspaceFolder}",
+    stopOnEntry = false,
   }
+  local gdb_launch = {
+    name = "Launch (GDB)",
+    type = "gdb",
+    request = "launch",
+    program = prompt_executable,
+    cwd = "${workspaceFolder}",
+    stopAtBeginningOfMainSubprogram = true,
+  }
+  dap.configurations.cpp = vim.fn.has "mac" == 1 and { codelldb_launch, gdb_launch } or { gdb_launch, codelldb_launch }
+  dap.configurations.c = dap.configurations.cpp
 
   local dapui = require "dapui"
-  dap.listeners.before.attach.dapui_config = function()
+  dap.listeners.after.event_initialized.dapui_config = function()
     dapui.open()
-  end
-  dap.listeners.before.launch.dapui_config = function()
-    dapui.open()
-  end
-  dap.listeners.before.event_terminated.dapui_config = function()
-    dapui.close()
-  end
-  dap.listeners.before.event_exited.dapui_config = function()
-    dapui.close()
   end
 
-  if package.loaded["overseer"] then
+  pcall(function()
     require("overseer").enable_dap()
-  end
+  end)
 end
 
 M.keys = require("user.keymap.registry").lazy_keys "nvim-dap"
