@@ -38,6 +38,95 @@ local function find_dashboard_image()
 end
 
 local visual_header_is_tall = false
+---@type table<integer, snacks.dashboard.Class>
+local dashboards_by_buf = {}
+---@type table<integer, { key?: string, pane: integer, pane_index: integer }>
+local saved_cursor_by_buf = {}
+
+---@param dash snacks.dashboard.Class?
+local function register_dashboard(dash)
+  if type(dash) == "table" and dash.buf and vim.api.nvim_buf_is_valid(dash.buf) then
+    dashboards_by_buf[dash.buf] = dash
+  end
+end
+
+---@param dash snacks.dashboard.Class
+---@param item snacks.dashboard.Item
+---@return { [1]: integer, [2]: integer }?
+local function dashboard_item_cursor(dash, item)
+  if not (item and item._ and dash.lines and dash.lines[item._.row]) then
+    return nil
+  end
+  local col = dash.lines[item._.row]:find("[%w%d%p]", item._.col + 1)
+  col = col or (item._.col + 1 + (item.indent and (item.indent + 1) or 0))
+  return { item._.row, (col or item._.col + 1) - 1 }
+end
+
+local function save_dashboard_cursors()
+  for buf, dash in pairs(dashboards_by_buf) do
+    if not (vim.api.nvim_buf_is_valid(buf) and dash.win and vim.api.nvim_win_is_valid(dash.win)) then
+      dashboards_by_buf[buf] = nil
+      saved_cursor_by_buf[buf] = nil
+    elseif dash.items and dash.lines then
+      local pos = vim.api.nvim_win_get_cursor(dash.win)
+      if dash.lines[pos[1]] then
+        local item = dash:find(pos)
+        if item and item._ and item.action then
+          local pane = item._.pane
+          local pane_index = 0
+          for _, it in ipairs(dash.items) do
+            if it._ and it._.pane == pane and it.action then
+              pane_index = pane_index + 1
+              if it == item then
+                break
+              end
+            end
+          end
+          saved_cursor_by_buf[buf] = {
+            key = item.key,
+            pane = pane,
+            pane_index = pane_index,
+          }
+        end
+      end
+    end
+  end
+end
+
+local function restore_dashboard_cursors()
+  for buf, saved in pairs(saved_cursor_by_buf) do
+    saved_cursor_by_buf[buf] = nil
+    local dash = dashboards_by_buf[buf]
+    if dash and vim.api.nvim_buf_is_valid(buf) and dash.win and vim.api.nvim_win_is_valid(dash.win) and dash.items then
+      local target = nil
+      local pane_items = {}
+      for _, it in ipairs(dash.items) do
+        if it._ and it._.pane == saved.pane and it.action then
+          table.insert(pane_items, it)
+          if saved.key ~= nil and it.key == saved.key then
+            target = it
+          end
+        end
+      end
+      if not target and #pane_items > 0 then
+        local idx = math.max(1, math.min(saved.pane_index or 1, #pane_items))
+        target = pane_items[idx]
+      end
+
+      local target_pos = target and dashboard_item_cursor(dash, target) or nil
+      if target_pos then
+        local cur = vim.api.nvim_win_get_cursor(dash.win)
+        if cur[1] ~= target_pos[1] or cur[2] ~= target_pos[2] then
+          vim.api.nvim_win_set_cursor(dash.win, target_pos)
+          if vim.api.nvim_get_current_win() == dash.win then
+            -- Sync snacks.dashboard's internal `last` cursor state immediately.
+            pcall(vim.api.nvim_exec_autocmds, "CursorMoved", { buffer = buf, modeline = false })
+          end
+        end
+      end
+    end
+  end
+end
 
 local function dashboard_visual_header()
   local profile = require "user.profile"
@@ -95,7 +184,8 @@ local function dashboard_visual_header()
   return { section = "header" }
 end
 
-local function dashboard_footer()
+local function dashboard_footer(dash)
+  register_dashboard(dash)
   local v = vim.version()
   -- Keep UTF-8 icons outside `os.date()` so Windows MSVC `strftime` does not fail.
   local datetime = " " .. os.date "%d-%m-%Y" .. "   " .. os.date "%H:%M:%S"
@@ -438,6 +528,31 @@ M.config = function(_, opts)
       end,
     })
   end
+
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "SnacksDashboardUpdatePre",
+    callback = save_dashboard_cursors,
+  })
+
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "SnacksDashboardUpdatePost",
+    callback = restore_dashboard_cursors,
+  })
+
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "SnacksDashboardClosed",
+    callback = function()
+      for buf in pairs(dashboards_by_buf) do
+        if not vim.api.nvim_buf_is_valid(buf) then
+          dashboards_by_buf[buf] = nil
+          saved_cursor_by_buf[buf] = nil
+        end
+      end
+    end,
+  })
 
   vim.api.nvim_create_autocmd("User", {
     group = group,
