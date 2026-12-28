@@ -1,6 +1,8 @@
 -- Machine-local Neovim configuration template.
--- Copy this file to `lua/user/local.lua` (gitignored) to customize a machine
--- without dirtying the repository.
+-- Usage:
+--   cp lua/user/local.lua.example lua/user/local.lua
+-- Then edit `lua/user/local.lua` (gitignored, never committed) to customize
+-- a machine without dirtying the repository.
 --
 -- Alternatively, set `NVIM_TIER=minimum|medium|full` in your shell, or run
 -- `:ProfileSet <minimum|medium|full>` inside Neovim.

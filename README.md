@@ -249,7 +249,7 @@ The lowest-friction entry points are:
 
 - [lua/user/config.lua](lua/user/config.lua): top-level user switches such as completion engine
 - [lua/user/profile.lua](lua/user/profile.lua): centralized `minimum` / `medium` / `full` performance profile manifest
-- [lua/user/local.example.lua](lua/user/local.example.lua): template for gitignored machine-local overrides (`lua/user/local.lua`)
+- [lua/user/local.lua.example](lua/user/local.lua.example): template for gitignored machine-local overrides (`cp lua/user/local.lua.example lua/user/local.lua`)
 - [lua/user/keymaps.lua](lua/user/keymaps.lua): personal mappings
 - [lua/user/options.lua](lua/user/options.lua): editor defaults
 - [lua/user/lsp](lua/user/lsp): LSP handlers, per-server settings, semantic token styling
@@ -258,7 +258,7 @@ If you want to remove or swap functionality, the corresponding plugin specs are 
 
 ### Performance profiles (`minimum` / `medium` / `full`)
 
-For running this repo smoothly across machines of different performance tiers, copy [lua/user/local.example.lua](lua/user/local.example.lua) to `lua/user/local.lua` (gitignored, never committed), or run `:ProfileSet <minimum|medium|full>` inside Neovim. Precedence is `NVIM_TIER` env var > `lua/user/local.lua` > default `full` (`NVIM_PROFILE` remains reserved for `profile.nvim`).
+For running this repo smoothly across machines of different performance tiers, copy [lua/user/local.lua.example](lua/user/local.lua.example) to `lua/user/local.lua` (`cp lua/user/local.lua.example lua/user/local.lua`, gitignored, never committed), or run `:ProfileSet <minimum|medium|full>` inside Neovim. Precedence is `NVIM_TIER` env var > `lua/user/local.lua` > default `full` (`NVIM_PROFILE` remains reserved for `profile.nvim`).
 
 - **`minimum`**: ultra-lightweight for weak machines/servers — disables LSP, Mason, Treesitter plugins, heavy pollers, and all animations; keeps minimal `blink.cmp` (`buffer` + `path`), core editing, `fzf-lua`, `oil`/`nvim-tree`, `gitsigns`, `toggleterm`, lean `lualine`, and 6 classic colorschemes.
 - **`medium`**: full coding workflow for mid/low-spec dev machines — keeps LSP, `blink.cmp`, core Treesitter, `conform`/`nvim-lint`, Git/JJ, DAP, Neotest, Overseer, and ToggleTerm, while disabling animations/redraw plugins, heavy background pollers (`ecolog2`, `symbol-usage`, `git-blame`, `copilot`), media plugins, and trimming colorschemes to 15 classics.
