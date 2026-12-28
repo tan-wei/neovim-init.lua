@@ -94,6 +94,63 @@ local function clear_overseer_tasks()
   end
 end
 
+local RESTORE_OPTION_GUARD_GROUP = "UserAutoSessionRestoreOptionGuard"
+local GUARDED_WINDOW_OPTIONS = { "winbar", "statuscolumn", "foldtext", "indentexpr" }
+
+---@param expr any
+---@return boolean
+local function has_unavailable_vlua_expr(expr)
+  if type(expr) ~= "string" or not expr:find "v:lua%." then
+    return false
+  end
+
+  for mod in expr:gmatch [=[v:lua%.require%s*%(*%s*['"]([^'"]+)['"]]=] do
+    if not package.loaded[mod] and not pcall(require, mod) then
+      return true
+    end
+  end
+
+  local global_fn = expr:match "v:lua%.([%w_]+)%("
+  if global_fn and global_fn ~= "require" and global_fn ~= "vim" and type(_G[global_fn]) ~= "function" then
+    return true
+  end
+
+  return false
+end
+
+---@param win integer
+---@param opt string
+local function sanitize_window_option(win, opt)
+  local ok, val = pcall(vim.api.nvim_get_option_value, opt, { win = win, scope = "local" })
+  if not ok or not has_unavailable_vlua_expr(val) then
+    return
+  end
+  local fallback = opt == "foldtext" and "foldtext()" or ""
+  pcall(vim.api.nvim_set_option_value, opt, fallback, { win = win, scope = "local" })
+end
+
+local function sanitize_all_window_options()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_is_valid(win) then
+      for _, opt in ipairs(GUARDED_WINDOW_OPTIONS) do
+        sanitize_window_option(win, opt)
+      end
+    end
+  end
+end
+
+local function install_restore_option_guard()
+  local group = vim.api.nvim_create_augroup(RESTORE_OPTION_GUARD_GROUP, { clear = true })
+  vim.api.nvim_create_autocmd({ "WinLeave", "WinEnter", "OptionSet" }, {
+    group = group,
+    callback = sanitize_all_window_options,
+  })
+end
+
+local function clear_restore_option_guard()
+  pcall(vim.api.nvim_del_augroup_by_name, RESTORE_OPTION_GUARD_GROUP)
+end
+
 local function ensure_plugin_loaded_for_restore(plugin)
   local ok_config, lazy_config = pcall(require, "lazy.core.config")
   if not ok_config then
@@ -237,12 +294,20 @@ M.config = function()
       source_project_local_config,
       clear_overseer_tasks,
       function()
-        -- Session restore replays local winbar options. If a session contains
-        -- dropbar's v:lua expression, load the plugin through lazy first.
+        -- Session restore replays local winbar/foldtext/statuscolumn options.
+        -- Preload active plugins first, then guard against stale v:lua
+        -- expressions from removed or higher-tier plugins (e.g. edgy, dropbar,
+        -- ufo, statuscol) before redraws evaluate them.
         ensure_plugin_loaded_for_restore "dropbar.nvim"
+        ensure_plugin_loaded_for_restore "nvim-ufo"
+        install_restore_option_guard()
       end,
     },
     post_restore_cmds = {
+      function()
+        clear_restore_option_guard()
+        sanitize_all_window_options()
+      end,
       source_project_local_config,
       function()
         local status_ok, _ = pcall(require, "scope")
