@@ -13,6 +13,7 @@
 ---@field restore_overseer_tasks boolean
 ---@field dashboard_open_nvim_tree boolean
 ---@field indent_scope_mode "both"|"scope"|"line_num"
+---@field icon_provider "real-icons"|"devicons"
 
 local profile = require "user.profile"
 local active_profile = profile.current()
@@ -37,6 +38,12 @@ local M = {
   --   "scope"    -> ibl rainbow scope line only (no hlchunk, no scope line_num)
   --   "line_num" -> rainbow scope line_num only over ibl background guides (no hlchunk, no scope line)
   indent_scope_mode = active_profile == "full" and "both" or "scope",
+  -- File icon provider preference:
+  --   "real-icons" -> prefer Kitty-graphics PNG/SVG icons when supported
+  --                   (Unix + full tier + Kitty/Ghostty + ImageMagick),
+  --                   falling back to nvim-web-devicons otherwise
+  --   "devicons"   -> always use Nerd Font icons (nvim-web-devicons)
+  icon_provider = "real-icons",
 }
 
 -- Merge any machine-local scalar overrides from lua/user/local.lua

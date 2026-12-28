@@ -27,4 +27,5 @@ return {
   -- indent_scope_mode = "scope",
   -- dashboard_open_nvim_tree = false,
   -- completion_engine = "blink",
+  -- icon_provider = "devicons", -- "real-icons" | "devicons"
 }
