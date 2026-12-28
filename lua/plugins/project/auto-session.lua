@@ -68,7 +68,7 @@ local function save_overseer_tasks()
         table.insert(
           cmds,
           string.format(
-            "lua if require('util.project_config').get('restore_overseer_tasks') == true then require('overseer').new_task(vim.json.decode('%s')):start() end",
+            "lua if require('util.project_config').get('restore_overseer_tasks') == true then local ok, ov = pcall(require, 'overseer'); if ok then ov.new_task(vim.json.decode('%s')):start() end end",
             json
           )
         )
@@ -95,23 +95,56 @@ local function clear_overseer_tasks()
 end
 
 local RESTORE_OPTION_GUARD_GROUP = "UserAutoSessionRestoreOptionGuard"
-local GUARDED_WINDOW_OPTIONS = { "winbar", "statuscolumn", "foldtext", "indentexpr" }
+local GUARDED_WINDOW_OPTIONS = {
+  { name = "winbar", fallback = "" },
+  { name = "statuscolumn", fallback = "" },
+  { name = "foldtext", fallback = "foldtext()" },
+  { name = "foldexpr", fallback = "0" },
+}
+local GUARDED_BUFFER_OPTIONS = {
+  { name = "indentexpr", fallback = "" },
+  { name = "formatexpr", fallback = "" },
+  { name = "omnifunc", fallback = "" },
+  { name = "tagfunc", fallback = "" },
+}
+
+---@param vim_fn string
+---@return boolean
+local function is_autoload_fn_available(vim_fn)
+  if vim.fn.exists("*" .. vim_fn) == 1 then
+    return true
+  end
+  local prefix = vim_fn:match "^(.+)#[^#]+$"
+  if not prefix then
+    return false
+  end
+  local rel = "autoload/" .. prefix:gsub("#", "/") .. ".vim"
+  return #vim.api.nvim_get_runtime_file(rel, false) > 0
+end
 
 ---@param expr any
 ---@return boolean
-local function has_unavailable_vlua_expr(expr)
-  if type(expr) ~= "string" or not expr:find "v:lua%." then
+local function has_unavailable_option_expr(expr)
+  if type(expr) ~= "string" or expr == "" then
     return false
   end
 
-  for mod in expr:gmatch [=[v:lua%.require%s*%(*%s*['"]([^'"]+)['"]]=] do
-    if not package.loaded[mod] and not pcall(require, mod) then
+  if expr:find "v:lua%." then
+    for mod in expr:gmatch [=[v:lua%.require%s*%(*%s*['"]([^'"]+)['"]]=] do
+      if not package.loaded[mod] and not pcall(require, mod) then
+        return true
+      end
+    end
+
+    local global_fn = expr:match "v:lua%.([%w_]+)%("
+    if global_fn and global_fn ~= "require" and global_fn ~= "vim" and type(_G[global_fn]) ~= "function" then
       return true
     end
   end
 
-  local global_fn = expr:match "v:lua%.([%w_]+)%("
-  if global_fn and global_fn ~= "require" and global_fn ~= "vim" and type(_G[global_fn]) ~= "function" then
+  -- Also catch stale Vimscript autoload expressions (e.g. `nvim_treesitter#indent()`).
+  local vim_fn = expr:match "^([%w_]+#[%w_#]+)%("
+  if vim_fn and not is_autoload_fn_available(vim_fn) then
     return true
   end
 
@@ -119,21 +152,95 @@ local function has_unavailable_vlua_expr(expr)
 end
 
 ---@param win integer
----@param opt string
-local function sanitize_window_option(win, opt)
-  local ok, val = pcall(vim.api.nvim_get_option_value, opt, { win = win, scope = "local" })
-  if not ok or not has_unavailable_vlua_expr(val) then
+---@param spec { name: string, fallback: string }
+local function sanitize_window_option(win, spec)
+  local ok, val = pcall(vim.api.nvim_get_option_value, spec.name, { win = win, scope = "local" })
+  if not ok or not has_unavailable_option_expr(val) then
     return
   end
-  local fallback = opt == "foldtext" and "foldtext()" or ""
-  pcall(vim.api.nvim_set_option_value, opt, fallback, { win = win, scope = "local" })
+  pcall(vim.api.nvim_set_option_value, spec.name, spec.fallback, { win = win, scope = "local" })
 end
 
-local function sanitize_all_window_options()
+---@param buf integer
+---@param spec { name: string, fallback: string }
+local function sanitize_buffer_option(buf, spec)
+  local ok, val = pcall(vim.api.nvim_get_option_value, spec.name, { buf = buf })
+  if not ok or not has_unavailable_option_expr(val) then
+    return
+  end
+  pcall(vim.api.nvim_set_option_value, spec.name, spec.fallback, { buf = buf })
+end
+
+local function sanitize_all_local_options()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
     if vim.api.nvim_win_is_valid(win) then
-      for _, opt in ipairs(GUARDED_WINDOW_OPTIONS) do
-        sanitize_window_option(win, opt)
+      for _, spec in ipairs(GUARDED_WINDOW_OPTIONS) do
+        sanitize_window_option(win, spec)
+      end
+    end
+  end
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) then
+      for _, spec in ipairs(GUARDED_BUFFER_OPTIONS) do
+        sanitize_buffer_option(buf, spec)
+      end
+    end
+  end
+end
+
+---@param rhs string
+---@return boolean
+local function has_unavailable_keymap_rhs(rhs)
+  if type(rhs) ~= "string" or rhs == "" then
+    return false
+  end
+
+  -- Missing Lua modules referenced directly in restored `<buffer>` maps (e.g. `nvim-treesitter.textsubjects`).
+  for mod in rhs:gmatch [=[require%s*%(*%s*['"]([^'"]+)['"]]=] do
+    if not package.loaded[mod] and not pcall(require, mod) then
+      return true
+    end
+  end
+
+  -- Missing plugin user commands invoked at the start of an Ex mapping (e.g. `<Cmd>:MkdnPrevHeadingSame<CR>`).
+  local ex_body = rhs:match "^<[Cc][Mm][Dd]>%s*:?(.*)"
+    or rhs:match "^:%s*(.*)"
+    or rhs:match "^<[Cc]%-[Oo]>:%s*(.*)"
+    or rhs:match "^<[Ee][Ss][Cc]>:%s*(.*)"
+  if ex_body then
+    ex_body = ex_body:gsub("^<[Cc]%-[Uu]>", ""):gsub("^'<,'>", ""):gsub("^%s+", "")
+    while true do
+      local stripped = ex_body
+        :gsub("^[Ss][Ii][Ll][Ee][Nn][Tt]!?%s+", "")
+        :gsub("^keepjumps%s+", "")
+        :gsub("^keeppatterns%s+", "")
+        :gsub("^noautocmd%s+", "")
+      if stripped == ex_body then
+        break
+      end
+      ex_body = stripped
+    end
+    if not ex_body:match "^[Ll][Uu][Aa][%s=]" then
+      local cmd = ex_body:match "^([A-Z][%w_]*)"
+      if cmd and vim.fn.exists(":" .. cmd) == 0 then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+local function sanitize_stale_buffer_keymaps()
+  local modes = { "n", "x", "o", "i", "v" }
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) then
+      for _, mode in ipairs(modes) do
+        for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+          if type(map.rhs) == "string" and has_unavailable_keymap_rhs(map.rhs) then
+            pcall(vim.keymap.del, mode, map.lhs, { buffer = buf })
+          end
+        end
       end
     end
   end
@@ -141,9 +248,9 @@ end
 
 local function install_restore_option_guard()
   local group = vim.api.nvim_create_augroup(RESTORE_OPTION_GUARD_GROUP, { clear = true })
-  vim.api.nvim_create_autocmd({ "WinLeave", "WinEnter", "OptionSet" }, {
+  vim.api.nvim_create_autocmd({ "WinLeave", "WinEnter", "BufEnter", "OptionSet" }, {
     group = group,
-    callback = sanitize_all_window_options,
+    callback = sanitize_all_local_options,
   })
 end
 
@@ -306,7 +413,8 @@ M.config = function()
     post_restore_cmds = {
       function()
         clear_restore_option_guard()
-        sanitize_all_window_options()
+        sanitize_all_local_options()
+        sanitize_stale_buffer_keymaps()
       end,
       source_project_local_config,
       function()
