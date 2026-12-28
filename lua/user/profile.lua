@@ -150,6 +150,7 @@ local PLUGIN_TIER = {
 
   -- keymap
   ["keymap/which-key"] = "minimum",
+  ["keymap/demicolon"] = "minimum",
   ["keymap/key-analyzer"] = "full",
 
   -- lsp (heavy background LSP / visual add-ons kept in full)
@@ -434,6 +435,50 @@ function M.build_lazy_specs(dirs)
   return specs
 end
 
+local PLUGIN_ALIASES = {
+  hlslens = "nvim-hlslens",
+  ["mini.operators"] = "mini.nvim",
+  ["mini.splitjoin"] = "mini.nvim",
+  ["mini.jump2d"] = "mini.nvim",
+  ["mini.visits"] = "mini.nvim",
+  ["mini.cmdline"] = "mini.nvim",
+}
+
+-- Which-key leader prefix -> minimum tier required.
+-- Kept centrally here so disabled namespaces are hidden cleanly in
+-- minimum/medium without scattering conditionals across which_key.lua.
+---@type table<string, UserProfileTier>
+local WHICH_KEY_PREFIX_TIER = {
+  ["<leader>C"] = "medium",
+  ["<leader>D"] = "medium",
+  ["<leader>d"] = "full",
+  ["<leader>E"] = "medium",
+  ["<leader>G"] = "medium",
+  ["<leader>H"] = "full",
+  ["<leader>j"] = "medium",
+  ["<leader>L"] = "medium",
+  ["<leader>l"] = "medium",
+  ["<leader>M"] = "medium",
+  ["<leader>m"] = "medium",
+  ["<leader>n"] = "medium",
+  ["<leader>o"] = "medium",
+  ["<leader>P"] = "medium",
+  ["<leader>p"] = "full",
+  ["<leader>q"] = "full",
+  ["<leader>R"] = "full",
+  ["<leader>r"] = "medium",
+  ["<leader>t"] = "medium",
+  ["<leader>u"] = "medium",
+  ["<leader>v"] = "medium",
+  ["<leader>w"] = "medium",
+  ["<leader>x"] = "full",
+  ["<leader>y"] = "medium",
+  ["<leader><Up>"] = "medium",
+  ["<leader><Down>"] = "medium",
+  ["<leader>["] = "medium",
+  ["<leader>]"] = "medium",
+}
+
 --- Check whether a lazy plugin name (or registry group plugin identifier) is
 --- active under the current profile.
 ---@param plugin_name string?
@@ -442,22 +487,40 @@ function M.is_plugin_active(plugin_name)
   if M.is_full() then
     return true
   end
-  if not plugin_name or plugin_name == "" or plugin_name == "core" or plugin_name == "lsp" then
-    return plugin_name ~= "lsp" or M.at_least "medium"
+  if not plugin_name or plugin_name == "" or plugin_name == "core" then
+    return true
   end
+  if plugin_name == "lsp" or plugin_name == "jj_status" then
+    return M.at_least "medium"
+  end
+
+  local resolved = PLUGIN_ALIASES[plugin_name] or plugin_name
   local ok, lazy_cfg = pcall(require, "lazy.core.config")
   if ok and lazy_cfg and lazy_cfg.plugins then
-    if lazy_cfg.plugins[plugin_name] ~= nil then
+    if lazy_cfg.plugins[resolved] ~= nil then
       return true
     end
-    -- Also try matching with/without ".nvim" / ".lua" suffix
-    local bare = plugin_name:gsub("%.nvim$", ""):gsub("%.lua$", "")
+    local bare = resolved:gsub("%.nvim$", ""):gsub("%.lua$", "")
     for name, _ in pairs(lazy_cfg.plugins) do
-      if name == plugin_name or name:gsub("%.nvim$", ""):gsub("%.lua$", "") == bare then
+      if name == resolved or name:gsub("%.nvim$", ""):gsub("%.lua$", "") == bare then
         return true
       end
     end
     return false
+  end
+  return true
+end
+
+---@param lhs string?
+---@return boolean
+function M.is_which_key_lhs_active(lhs)
+  if M.is_full() or type(lhs) ~= "string" then
+    return true
+  end
+  for prefix, tier in pairs(WHICH_KEY_PREFIX_TIER) do
+    if vim.startswith(lhs, prefix) then
+      return M.at_least(tier)
+    end
   end
   return true
 end

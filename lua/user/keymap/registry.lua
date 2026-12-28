@@ -101,8 +101,11 @@ function M.plain_entries()
 end
 
 function M.apply_plain()
+  local profile = require "user.profile"
   for _, entry in ipairs(M.plain_entries()) do
-    vim.keymap.set(entry.mode, entry.lhs, entry.rhs, keymap_opts(entry))
+    if profile.is_plugin_active(entry.plugin) then
+      vim.keymap.set(entry.mode, entry.lhs, entry.rhs, keymap_opts(entry))
+    end
   end
 end
 
@@ -198,9 +201,13 @@ end
 
 ---@return table[]
 function M.which_key_items()
+  local profile = require "user.profile"
   local items = {}
   for _, item in ipairs(M.which_key_entries()) do
-    items[#items + 1] = which_key_item(item)
+    local lhs = item[1] or item.lhs
+    if profile.is_plugin_active(item.plugin) and profile.is_which_key_lhs_active(lhs) then
+      items[#items + 1] = which_key_item(item)
+    end
   end
   return items
 end
