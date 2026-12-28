@@ -16,6 +16,7 @@ local case_names = {
   "tree",
   "tree-cwd",
   "glimmer",
+  "cross-tier",
   "shutdown",
 }
 
@@ -37,13 +38,25 @@ if not case then
   vim.fn.mkdir(raw_sandbox, "p")
   local sandbox = vim.uv.fs_realpath(raw_sandbox) or raw_sandbox
   local failures = {}
+  local skipped = 0
   for _, name in ipairs(case_names) do
-    local result = run_worker(name, sandbox .. "/" .. name)
-    if result.code == 0 then
-      print("PASS: " .. name)
+    if
+      name == "glimmer"
+      and (
+        not vim.uv.fs_stat(vim.fn.stdpath "data" .. "/lazy/tiny-glimmer.nvim")
+        or not vim.uv.fs_stat(vim.fn.stdpath "data" .. "/lazy/yanky.nvim")
+      )
+    then
+      skipped = skipped + 1
+      print "SKIP: glimmer (full-only plugins not installed)"
     else
-      failures[#failures + 1] = name
-      vim.api.nvim_err_writeln("FAIL: " .. name .. "\n" .. result.stdout .. result.stderr)
+      local result = run_worker(name, sandbox .. "/" .. name)
+      if result.code == 0 then
+        print("PASS: " .. name)
+      else
+        failures[#failures + 1] = name
+        vim.api.nvim_err_writeln("FAIL: " .. name .. "\n" .. result.stdout .. result.stderr)
+      end
     end
   end
   vim.fn.delete(sandbox, "rf")
@@ -51,7 +64,7 @@ if not case then
     vim.api.nvim_err_writeln("Session checks failed: " .. table.concat(failures, ", "))
     vim.cmd "cquit 1"
   end
-  print(string.format("Session checks passed: %d isolated suites", #case_names))
+  print(string.format("Session checks passed: %d isolated suites (%d skipped)", #case_names - skipped, skipped))
   vim.cmd "qa!"
 end
 
@@ -838,6 +851,65 @@ end
 
 for _, context in ipairs { "dashboard", "tree", "file" } do
   suites["glimmer-" .. context] = check_glimmer_paste
+end
+
+suites["cross-tier"] = function()
+  local session = setup_session()
+  local path = fixture "cross-tier/note.md"
+  vim.cmd("cd " .. vim.fn.fnameescape(vim.fn.fnamemodify(path, ":h")))
+  vim.api.nvim_create_user_command("TestLiveSessionCmd", function() end, {})
+
+  local session_file = test_dir .. "/data/sessions/cross-tier.vim"
+  local extra_file = test_dir .. "/data/sessions/cross-tierx.vim"
+  vim.fn.mkdir(vim.fn.fnamemodify(session_file, ":h"), "p")
+  vim.fn.writefile({
+    "edit " .. vim.fn.fnameescape(path),
+    "setlocal winbar=%!v:lua.require('edgy.window').winbar()",
+    "setlocal statuscolumn=%!v:lua.require('statuscol').get_statuscol()",
+    "setlocal foldtext=v:lua.require('ufo.main').foldtext()",
+    "setlocal indentexpr=nvim_treesitter#indent()",
+    "nnoremap <buffer> [] <Cmd>:MkdnPrevHeadingSame<CR>",
+    "onoremap <buffer> , <Cmd>lua require('nvim-treesitter.textsubjects').select()<CR>",
+    "nnoremap <buffer> <M-k> <Cmd>lua vim.notify('ok')<CR>",
+    "nnoremap <buffer> <M-l> :TestLiveSessionCmd<CR>",
+  }, session_file)
+  vim.fn.writefile({
+    "lua if require('util.project_config').get('restore_overseer_tasks') == true then local ok, ov = pcall(require, 'overseer'); if ok then ov.new_task(vim.json.decode('{}')):start() end end",
+  }, extra_file)
+
+  vim.g.restore_overseer_tasks = true
+  package.loaded.overseer = nil
+  vim.v.errmsg = ""
+  assert(session.restore_session_file(session_file, { show_message = false }))
+  settle()
+  assert(vim.v.errmsg == "", "cross-tier restore raised error: " .. vim.v.errmsg)
+
+  local win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_get_current_buf()
+  assert(vim.api.nvim_get_option_value("winbar", { win = win, scope = "local" }) == "", "stale winbar not cleared")
+  assert(
+    vim.api.nvim_get_option_value("statuscolumn", { win = win, scope = "local" }) == "",
+    "stale statuscolumn not cleared"
+  )
+  assert(
+    vim.api.nvim_get_option_value("foldtext", { win = win, scope = "local" }) == "foldtext()",
+    "stale foldtext not reset"
+  )
+  assert(vim.api.nvim_get_option_value("indentexpr", { buf = buf }) == "", "stale autoload indentexpr not cleared")
+
+  local function has_buf_map(mode, lhs)
+    for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+      if map.lhs == lhs then
+        return true
+      end
+    end
+    return false
+  end
+
+  assert(not has_buf_map("n", "[]"), "stale missing-command buffer map was not pruned")
+  assert(not has_buf_map("o", ","), "stale missing-module buffer map was not pruned")
+  assert(has_buf_map("n", "<M-k>"), "valid lua buffer map was unexpectedly pruned")
+  assert(has_buf_map("n", "<M-l>"), "valid live-command buffer map was unexpectedly pruned")
 end
 
 suites.reopen = function()
