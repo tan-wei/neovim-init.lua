@@ -2,6 +2,7 @@ vim.loader.enable()
 
 -- Load user config (must be first, before plugins read vim.g values)
 local config = require "user.config"
+vim.g.nvim_profile = config.profile
 vim.g.completion_engine = config.completion_engine
 vim.g.rainbow_delimiters_color_strategy = config.rainbow_delimiters_color_strategy
 vim.g.colorful_winsep_color_mode = config.colorful_winsep_color_mode

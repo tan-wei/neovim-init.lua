@@ -21,6 +21,8 @@ vim.api.nvim_create_user_command("EnvInfo", function()
   require("util.env_info").open()
 end, { desc = "Inspect OS, client, and provider probe results" })
 
+require("user.profile").setup_commands()
+
 vim.api.nvim_create_user_command("ColorschemePicker", function()
   require("util.colorschemes").pick()
 end, { desc = "Pick a registered colorscheme with live preview" })

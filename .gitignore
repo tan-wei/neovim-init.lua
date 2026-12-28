@@ -44,3 +44,6 @@ plugin/packer_compiled.lua
 
 # lazy.nvim lock file
 lazy-lock.json
+
+# Machine-local Neovim overrides (profile tier & per-machine settings)
+lua/user/local.lua
