@@ -403,7 +403,8 @@ Scope notes:
 | `<leader>[`, `<leader>]` | `[`, `]` | Swap syntax sibling left / right | No | sibling-swap.nvim; repeatable with `.` |
 | `<leader>A` | `A` | Dashboard (Snacks / Alpha) | No | Standalone action |
 | `<leader>n` | `na` | `NodeAction` | No | Tree-sitter node actions |
-| `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bu`, `bxx`, `bxo`, `bxs`, `bxh`, `bxe`, `bxd`, `bxf`, `be`, `br`, `by`, `bY`, `b<Tab>`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, alternate, close (current/force/others/unpinned/all/left/right, batch close menu/outside-cwd/saved/hidden/empty/directory/filetype), move left/right, new/reload/yank path, pick, menu, sort, indent-blankline toggle | No | Buffer namespace |
+| `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bO`, `bu`, `bxx`, `bxo`, `bxs`, `bxh`, `bxe`, `bxd`, `bxf`, `be`, `br`, `by`, `bY`, `b<Tab>`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, alternate, close (current/force/others/unpinned/all/left/right, batch close menu/outside-cwd/saved/hidden/empty/directory/filetype), move left/right, new/reload/yank path, pick, menu, sort, indent-blankline toggle, and other-file submenu (`bO`) | No | Buffer namespace |
+| `<leader>bO` | `bOo`, `bOt`, `bOv`, `bOs`, `bOc` | Open alternate file, test file, vsplit, split, or clear remembered target (`other.nvim`) | No | Alternate-file submenu for C/C++, Rust, Python, Go, and Lua |
 | `<leader>C` | `Cs`, `Ci`, `CI`, `Ca`, `CS`, `Ct`, `Cm`, `CD`, `Cf`, `Cc`, `C3`, `C5` | clangd / C++ helper actions | No | C++ namespace |
 | `<leader>c` | `c` | Close current buffer | No | Standalone action |
 | `<leader>D` | `Dp`, `DP`, `DR`, `Dl` | DAP condition breakpoint, log point, REPL, run last | No | Debug namespace |

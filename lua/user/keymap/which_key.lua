@@ -253,6 +253,12 @@ function M.entries()
       desc = "[b]uffer close [o]thers",
       mode = "n",
     },
+    { "<leader>bO", group = "[b]uffer [O]ther file", mode = "n" },
+    { "<leader>bOo", "<cmd>Other<cr>", desc = "[b]uffer [O]ther [o]pen", mode = "n" },
+    { "<leader>bOt", "<cmd>Other test<cr>", desc = "[b]uffer [O]ther [t]est", mode = "n" },
+    { "<leader>bOv", "<cmd>OtherVSplit<cr>", desc = "[b]uffer [O]ther [v]split", mode = "n" },
+    { "<leader>bOs", "<cmd>OtherSplit<cr>", desc = "[b]uffer [O]ther [s]plit", mode = "n" },
+    { "<leader>bOc", "<cmd>OtherClear<cr>", desc = "[b]uffer [O]ther [c]lear memory", mode = "n" },
     { "<leader>bu", close_unpinned_buffers, desc = "[b]uffer close [u]npinned", mode = "n" },
     { "<leader>bx", group = "[b]uffer batch close ([x])", mode = "n" },
     {
