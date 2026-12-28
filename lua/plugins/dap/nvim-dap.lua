@@ -5,6 +5,7 @@ local M = {
     "jay-babu/mason-nvim-dap.nvim",
     "rcarriga/nvim-dap-ui",
     "theHamsta/nvim-dap-virtual-text",
+    "ravsii/nvim-dap-envfile",
     "jbyuki/one-small-step-for-vimkind",
     "suketa/nvim-dap-ruby",
     { "tomblind/local-lua-debugger-vscode", build = "npm ci --legacy-peer-deps && npm run build" },
