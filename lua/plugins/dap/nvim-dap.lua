@@ -14,6 +14,24 @@ local M = {
 
 M.config = function()
   local dap = require "dap"
+  local icons = require "user.icons"
+
+  vim.api.nvim_set_hl(0, "DapStoppedLine", { default = true, link = "Visual" })
+  local signs = {
+    DapBreakpoint = { text = icons.ui.Circle, texthl = "DiagnosticError" },
+    DapBreakpointCondition = { text = icons.diagnostics.Question, texthl = "DiagnosticWarn" },
+    DapLogPoint = { text = icons.ui.LogPoint, texthl = "DiagnosticInfo" },
+    DapBreakpointRejected = { text = icons.ui.Close, texthl = "DiagnosticError" },
+    DapStopped = {
+      text = icons.ui.Next,
+      texthl = "DiagnosticWarn",
+      linehl = "DapStoppedLine",
+      numhl = "DiagnosticWarn",
+    },
+  }
+  for name, sign in pairs(signs) do
+    vim.fn.sign_define(name, sign)
+  end
 
   dap.adapters.gdb = {
     type = "executable",

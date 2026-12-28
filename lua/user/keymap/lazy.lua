@@ -107,6 +107,54 @@ return {
           end,
           desc = "[D]ebug run [l]ast",
         },
+        {
+          mode = "n",
+          lhs = "<leader>Du",
+          rhs = function()
+            require("dapui").toggle()
+          end,
+          desc = "[D]ebug [u]i toggle",
+        },
+        {
+          mode = { "n", "x" },
+          lhs = "<leader>De",
+          rhs = function()
+            require("dapui").eval()
+          end,
+          desc = "[D]ebug [e]val",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dc",
+          rhs = function()
+            require("dap").run_to_cursor()
+          end,
+          desc = "[D]ebug run to [c]ursor",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dx",
+          rhs = function()
+            require("dap").clear_breakpoints()
+          end,
+          desc = "[D]ebug clear ([x]) breakpoints",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dj",
+          rhs = function()
+            require("dap").down()
+          end,
+          desc = "[D]ebug stack down ([j])",
+        },
+        {
+          mode = "n",
+          lhs = "<leader>Dk",
+          rhs = function()
+            require("dap").up()
+          end,
+          desc = "[D]ebug stack up ([k])",
+        },
       },
     },
   },
