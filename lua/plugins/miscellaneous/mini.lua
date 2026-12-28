@@ -24,17 +24,21 @@ local function apply_highlights()
 end
 
 M.config = function()
-  apply_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("unicode-highlight", { clear = true }),
-    callback = apply_highlights,
-  })
+  local profile = require "user.profile"
 
-  require("mini.hipatterns").setup {
-    highlighters = {
-      suspicious_unicode = require("util.unicode_highlight").highlighter(),
-    },
-  }
+  if profile.is_full() then
+    apply_highlights()
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      group = vim.api.nvim_create_augroup("unicode-highlight", { clear = true }),
+      callback = apply_highlights,
+    })
+
+    require("mini.hipatterns").setup {
+      highlighters = {
+        suspicious_unicode = require("util.unicode_highlight").highlighter(),
+      },
+    }
+  end
 
   -- Split and join arguments (managed explicitly via gS in lua/user/keymap/plain.lua)
   require("mini.splitjoin").setup {
@@ -42,13 +46,6 @@ M.config = function()
       toggle = "",
       split = "",
       join = "",
-    },
-  }
-
-  -- 2D cursor jump within visible lines (invoked explicitly via <leader>jv / <leader>jl)
-  require("mini.jump2d").setup {
-    mappings = {
-      start_jumping = "",
     },
   }
 
@@ -63,16 +60,25 @@ M.config = function()
     sort = { prefix = "" },
   }
 
-  -- Track and reuse file system visits
-  require("mini.visits").setup()
+  if profile.at_least "medium" then
+    -- 2D cursor jump within visible lines (invoked explicitly via <leader>jv / <leader>jl)
+    require("mini.jump2d").setup {
+      mappings = {
+        start_jumping = "",
+      },
+    }
 
-  -- Command-line autocorrect only (blink.cmp handles cmdline completion;
-  -- numb.nvim handles line-number peeking).
-  require("mini.cmdline").setup {
-    autocomplete = { enable = false },
-    autocorrect = { enable = true },
-    autopeek = { enable = false },
-  }
+    -- Track and reuse file system visits
+    require("mini.visits").setup()
+
+    -- Command-line autocorrect only (blink.cmp handles cmdline completion;
+    -- numb.nvim handles line-number peeking).
+    require("mini.cmdline").setup {
+      autocomplete = { enable = false },
+      autocorrect = { enable = true },
+      autopeek = { enable = false },
+    }
+  end
 end
 
 return M

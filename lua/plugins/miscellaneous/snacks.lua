@@ -40,6 +40,12 @@ end
 local visual_header_is_tall = false
 
 local function dashboard_visual_header()
+  local profile = require "user.profile"
+  if not profile.is_full() then
+    visual_header_is_tall = false
+    return { section = "header" }
+  end
+
   local provider = require "util.provider"
   local image = find_dashboard_image()
   if image and provider.executable_exist "chafa" then
@@ -98,6 +104,8 @@ local function dashboard_footer()
   local stats = require("lazy").stats()
   local ms = math.floor(stats.startuptime * 100 + 0.5) / 100
   local colorscheme_count = #require("util.colorschemes").all()
+  local profile = require "user.profile"
+  local profile_text = profile.is_full() and "" or ("  [" .. profile.current() .. "]")
 
   return {
     {
@@ -109,6 +117,7 @@ local function dashboard_footer()
         { ("%d"):format(colorscheme_count), hl = "SnacksDashboardSpecial" },
         { " colorschemes  ", hl = "SnacksDashboardFooter" },
         { ("%s   %d.%d.%d"):format(platform, v.major, v.minor, v.patch), hl = "SnacksDashboardIcon" },
+        { profile_text, hl = "SnacksDashboardSpecial" },
       },
     },
     {
@@ -210,10 +219,13 @@ end
 
 local function dashboard_keys()
   local config_dir = vim.fn.stdpath "config"
-  return {
+  local has_medium = require("user.profile").at_least "medium"
+  local keys = {
     { icon = " ", key = "e", desc = "New file", action = ":ene | startinsert" },
     { icon = " ", key = "f", desc = "Find file", action = ":FzfLua files" },
-    {
+  }
+  if has_medium then
+    keys[#keys + 1] = {
       icon = "󰍉 ",
       key = "o",
       desc = "Smart open",
@@ -226,7 +238,9 @@ local function dashboard_keys()
           },
         }
       end,
-    },
+    }
+  end
+  vim.list_extend(keys, {
     { icon = " ", key = "p", desc = "Pickers", action = ":FzfLua builtin" },
     {
       icon = " ",
@@ -242,7 +256,11 @@ local function dashboard_keys()
       end,
     },
     { icon = " ", key = "z", desc = "Recently directories", action = ":FzfLua zoxide" },
-    { icon = "󱌣 ", key = "s", desc = "Session picker", action = ":AutoSession search" },
+  })
+  if has_medium then
+    keys[#keys + 1] = { icon = "󱌣 ", key = "s", desc = "Session picker", action = ":AutoSession search" }
+  end
+  vim.list_extend(keys, {
     { icon = "󱎸 ", key = "t", desc = "Find text", action = ":FzfLua live_grep" },
     {
       icon = " ",
@@ -264,10 +282,15 @@ local function dashboard_keys()
     },
     { icon = "󰋼 ", key = "i", desc = "Environment info", action = ":EnvInfo" },
     { icon = "󰒲 ", key = "L", desc = "Lazy", action = ":Lazy" },
-    { icon = "󰏗 ", key = "m", desc = "Mason", action = ":Mason" },
+  })
+  if has_medium then
+    keys[#keys + 1] = { icon = "󰏗 ", key = "m", desc = "Mason", action = ":Mason" }
+  end
+  vim.list_extend(keys, {
     { icon = "󰋖 ", key = "H", desc = "Help tags", action = ":FzfLua help_tags" },
     { icon = " ", key = "q", desc = "Quit Neovim", action = ":qa" },
-  }
+  })
+  return keys
 end
 
 --- Open snacks.dashboard when Neovim starts on an empty buffer alongside a
@@ -349,7 +372,11 @@ M.opts = {
       header = NEOVIM_ASCII_HEADER,
       keys = dashboard_keys(),
     },
-    sections = {
+    sections = require("user.profile").is_minimum() and {
+      { section = "header" },
+      { section = "keys", gap = 1, padding = 1 },
+      dashboard_footer,
+    } or {
       dashboard_visual_header,
       { section = "keys", gap = 1, padding = 1 },
       dashboard_footer,

@@ -1,13 +1,24 @@
+local profile = require "user.profile"
+
+local function lualine_dependencies()
+  local deps = {
+    "nvim-tree/nvim-web-devicons",
+    "meuter/lualine-so-fancy.nvim",
+    "bwpge/lualine-pretty-path",
+  }
+  if profile.at_least "medium" then
+    deps[#deps + 1] = "abccsss/nvim-gitstatus"
+  end
+  if profile.is_full() then
+    deps[#deps + 1] = "folke/noice.nvim"
+  end
+  return deps
+end
+
 ---@type LazyPluginSpec
 local M = {
   "nvim-lualine/lualine.nvim",
-  dependencies = {
-    "folke/noice.nvim",
-    "nvim-tree/nvim-web-devicons",
-    "meuter/lualine-so-fancy.nvim",
-    "abccsss/nvim-gitstatus",
-    "bwpge/lualine-pretty-path",
-  },
+  dependencies = lualine_dependencies(),
   event = "VeryLazy",
 }
 
@@ -18,7 +29,9 @@ M.config = function()
   local has_noice, noice = pcall(require, "noice")
   local indent_icon = devicons.get_icon_by_filetype("editorconfig", { default = true }) or "↹"
   local jj_status = require "util.jj_status"
-  jj_status.setup()
+  if profile.at_least "medium" then
+    jj_status.setup()
+  end
   local overseer_progress = require "util.overseer_progress"
   local task_progress = require "util.task_progress"
 
@@ -1073,6 +1086,77 @@ M.config = function()
     end,
   }
 
+  local profile_badge = {
+    function()
+      return "[" .. profile.current():upper() .. "]"
+    end,
+    cond = function()
+      return not profile.is_full()
+    end,
+    color = { fg = "#e5c07b", gui = "bold" },
+  }
+
+  local sections_a
+  local sections_c
+  local sections_x
+  local sections_z
+
+  if profile.is_minimum() then
+    sections_a = {
+      { "branch", icon = { "", color = { fg = "#fc5603" } } },
+    }
+    sections_c = { profile_badge, cwd, colorscheme }
+    sections_x = { "fancy_searchcount", spaces, encoding, "fancy_filetype" }
+    sections_z = {}
+  else
+    sections_a = {
+      jj,
+      {
+        "gitstatus",
+        cond = git_only,
+        icon = { "", color = { fg = "#fc5603" } },
+        sections = {
+          { "branch", format = "{}" },
+          { "is_dirty", format = "*" },
+          { "up_to_date_and_clean", format = "✓" },
+        },
+        sep = "",
+      },
+      {
+        "gitstatus",
+        cond = git_only,
+        sections = {
+          { "ahead", format = "{}↑" },
+          { "behind", format = "{}↓" },
+          { "conflicted", format = "{}!" },
+          { "staged", format = "{}=" },
+          { "untracked", format = "{}+" },
+          { "modified", format = "{}*" },
+          { "renamed", format = "{}~" },
+          { "deleted", format = "{}-" },
+          { "stashed", format = "{}$" },
+        },
+      },
+      "fancy_diagnostics",
+    }
+    sections_c = vim.list_extend(
+      { profile_badge, cwd, project_config, ecolog_env, session, colorscheme, harpoon_status, multicursor_status },
+      macro_components_c
+    )
+    sections_x = vim.list_extend(noice_components_x, {
+      csv_status,
+      task_spinner,
+      overseer_spinner,
+      overseer_status,
+      blame,
+      "fancy_searchcount",
+      spaces,
+      encoding,
+      "fancy_filetype",
+    })
+    sections_z = vim.list_extend(macro_components_z, { "fancy_lsp_servers", linter_status })
+  end
+
   local config = {
     options = {
       icons_enabled = true,
@@ -1083,54 +1167,12 @@ M.config = function()
       always_divide_middle = true,
     },
     sections = {
-      lualine_a = {
-        jj,
-        {
-          "gitstatus",
-          cond = git_only,
-          icon = { "", color = { fg = "#fc5603" } },
-          sections = {
-            { "branch", format = "{}" },
-            { "is_dirty", format = "*" },
-            { "up_to_date_and_clean", format = "✓" },
-          },
-          sep = "",
-        },
-        {
-          "gitstatus",
-          cond = git_only,
-          sections = {
-            { "ahead", format = "{}↑" },
-            { "behind", format = "{}↓" },
-            { "conflicted", format = "{}!" },
-            { "staged", format = "{}=" },
-            { "untracked", format = "{}+" },
-            { "modified", format = "{}*" },
-            { "renamed", format = "{}~" },
-            { "deleted", format = "{}-" },
-            { "stashed", format = "{}$" },
-          },
-        },
-        "fancy_diagnostics",
-      },
+      lualine_a = sections_a,
       lualine_b = { { "fancy_mode", width = 8 } },
-      lualine_c = vim.list_extend(
-        { cwd, project_config, ecolog_env, session, colorscheme, harpoon_status, multicursor_status },
-        macro_components_c
-      ),
-      lualine_x = vim.list_extend(noice_components_x, {
-        csv_status,
-        task_spinner,
-        overseer_spinner,
-        overseer_status,
-        blame,
-        "fancy_searchcount",
-        spaces,
-        encoding,
-        "fancy_filetype",
-      }),
+      lualine_c = sections_c,
+      lualine_x = sections_x,
       lualine_y = { "fancy_location", progress },
-      lualine_z = vim.list_extend(macro_components_z, { "fancy_lsp_servers", linter_status }),
+      lualine_z = sections_z,
     },
     inactive_sections = {
       lualine_a = {},

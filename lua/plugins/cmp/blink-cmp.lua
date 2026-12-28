@@ -1,11 +1,11 @@
----@type LazyPluginSpec
-local M = {
-  "saghen/blink.cmp",
-  cond = function()
-    return vim.g.completion_engine == "blink"
-  end,
-  version = "1.*",
-  dependencies = {
+local profile = require "user.profile"
+
+local function build_dependencies()
+  if profile.is_minimum() then
+    return {}
+  end
+
+  local deps = {
     -- Snippet engine (reuse existing LuaSnip)
     "L3MON4D3/LuaSnip",
 
@@ -17,40 +17,49 @@ local M = {
       opts = {},
     },
 
-    -- Native blink community sources
-    "giuxtaposition/blink-cmp-copilot", -- copilot
-    "moyiz/blink-emoji.nvim", -- emoji
-    "MahanRahmati/blink-nerdfont.nvim", -- nerdfont
+    -- Core community sources
     "niuiic/blink-cmp-rg.nvim", -- ripgrep
-    "ribru17/blink-cmp-spell", -- spell
     "Kaiser-Yang/blink-cmp-git", -- git
     "disrupted/blink-cmp-conventional-commits", -- conventional commits
-    "erooke/blink-cmp-latex", -- latex macros -> unicode symbols
     "marcoSven/blink-cmp-yanky", -- yanky history
-    "jmbuhr/cmp-pandoc-references", -- pandoc references
-    "Dynge/gitmoji.nvim", -- gitmoji
 
     -- nvim-cmp sources used via blink.compat
     "hrsh7th/cmp-calc",
-    "amarz45/nvim-cmp-fonts",
     "hrsh7th/cmp-nvim-lsp-document-symbol",
-
-    -- STATUS: [DISABLED] ray-x/cmp-treesitter crashes via blink.compat (params nil).
-    -- Re-enable once a native blink treesitter source exists or compat is fixed.
-    -- "ray-x/cmp-treesitter",
-
-    -- dadbod (has native blink support)
-    "kristijanhusak/vim-dadbod-completion",
-
-    -- Copilot
-    "zbirenbaum/copilot.lua",
 
     -- Colorful menu (supports blink.cmp natively)
     "xzbdmw/colorful-menu.nvim",
+  }
 
-    --
-    "benborla/at-file.nvim",
-  },
+  if profile.is_full() then
+    vim.list_extend(deps, {
+      "giuxtaposition/blink-cmp-copilot", -- copilot
+      "moyiz/blink-emoji.nvim", -- emoji
+      "MahanRahmati/blink-nerdfont.nvim", -- nerdfont
+      "ribru17/blink-cmp-spell", -- spell
+      "erooke/blink-cmp-latex", -- latex macros -> unicode symbols
+      "jmbuhr/cmp-pandoc-references", -- pandoc references
+      "Dynge/gitmoji.nvim", -- gitmoji
+      "amarz45/nvim-cmp-fonts",
+      -- STATUS: [DISABLED] ray-x/cmp-treesitter crashes via blink.compat (params nil).
+      -- "ray-x/cmp-treesitter",
+      "kristijanhusak/vim-dadbod-completion",
+      "zbirenbaum/copilot.lua",
+      "benborla/at-file.nvim",
+    })
+  end
+
+  return deps
+end
+
+---@type LazyPluginSpec
+local M = {
+  "saghen/blink.cmp",
+  cond = function()
+    return vim.g.completion_engine == "blink"
+  end,
+  version = "1.*",
+  dependencies = build_dependencies(),
   event = { "InsertEnter", "CmdlineEnter" },
 }
 
@@ -121,204 +130,224 @@ M.config = function()
     at_file = "AT_FILE",
   }
 
-  local default_sources = {
-    "lsp",
-    "snippets",
-    "buffer",
-    "path",
-    "calc",
-    "fonts",
-    -- "treesitter", -- disabled, see cmp-treesitter note in dependencies
-    "rg",
-    "git",
-    "yank",
-    "copilot",
-    "at_file",
-  }
+  local default_sources
+  local per_filetype_sources
+  local providers
 
-  local commit_filetypes = { "gitcommit", "NeogitCommitMessage", "jjdescription" }
-  local commit_sources = { "git", "conventional_commits", "gitmoji", "emoji", "spell" }
-  local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
-  local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
-  local tex_sources = { inherit_defaults = true, "latex", "spell" }
-
-  local per_filetype_sources = {
-    -- Match nvim-cmp: commit buffers only get commit-relevant sources, no noisy defaults
-    gitcommit = commit_sources,
-    NeogitCommitMessage = commit_sources,
-    jjdescription = commit_sources,
-    octo = prose_text_sources,
-    text = prose_text_sources,
-    lua = { inherit_defaults = true, "lazydev" },
-    sql = { inherit_defaults = true, "dadbod" },
-    markdown = prose_doc_sources,
-    pandoc = prose_doc_sources,
-    rmd = prose_doc_sources,
-    quarto = prose_doc_sources,
-    typst = prose_doc_sources,
-    tex = tex_sources,
-    plaintex = tex_sources,
-    bib = tex_sources,
-  }
-
-  local providers = {
-    -- Built-in sources with customized settings
-    lsp = {
-      name = "LSP",
-      fallbacks = {}, -- always show buffer alongside LSP
-      score_offset = 15,
-    },
-    lazydev = {
-      name = "LazyDev",
-      module = "lazydev.integrations.blink",
-      score_offset = 100,
-    },
-    buffer = {
-      name = "Buffer",
-      score_offset = -3,
-    },
-    snippets = {
-      name = "Snippet",
-      score_offset = 8,
-    },
-    path = {
-      name = "Path",
-      score_offset = 3,
-    },
-
-    -- Native blink community sources
-    copilot = {
-      name = "Copilot",
-      module = "blink-cmp-copilot",
-      score_offset = 100,
-      async = true,
-      transform_items = function(_, items)
-        for _, item in ipairs(items) do
-          item.kind = copilot_kind_idx
-        end
-        return items
-      end,
-    },
-    emoji = {
-      name = "Emoji",
-      module = "blink-emoji",
-      score_offset = -5,
-    },
-    nerdfont = {
-      name = "Nerdfont",
-      module = "blink-nerdfont",
-      score_offset = -5,
-    },
-    latex = {
-      name = "Latex",
-      module = "blink-cmp-latex",
-      score_offset = -3,
-      opts = {
-        insert_command = false,
+  if profile.is_minimum() then
+    default_sources = { "buffer", "path" }
+    per_filetype_sources = {}
+    providers = {
+      buffer = {
+        name = "Buffer",
+        score_offset = -3,
       },
-    },
-    rg = {
-      name = "RG",
-      module = "blink-cmp-rg",
-      score_offset = -5,
-      min_keyword_length = 4,
-      async = true,
-    },
-    spell = {
-      name = "Spell",
-      module = "blink-cmp-spell",
-      score_offset = -5,
-    },
-    git = {
-      name = "Git",
-      module = "blink-cmp-git",
-      score_offset = -2,
-      enabled = function()
-        return vim.bo.filetype == "octo" or vim.tbl_contains(commit_filetypes, vim.bo.filetype)
-      end,
-    },
-    conventional_commits = {
-      name = "Conventional Commits",
-      module = "blink-cmp-conventional-commits",
-      score_offset = 5,
-      enabled = function()
-        return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
-      end,
-    },
-    yank = {
-      name = "Yank",
-      module = "blink-yanky",
-      score_offset = -8,
-      opts = {
-        trigger_characters = { '"' },
+      path = {
+        name = "Path",
+        score_offset = 3,
       },
-    },
-    gitmoji = {
-      name = "gitmoji",
-      module = "gitmoji.blink",
-      score_offset = 6,
-      opts = {
-        filetypes = commit_filetypes,
-        completion = {
-          append_space = false,
-          complete_as = "emoji",
+    }
+  else
+    local commit_filetypes = { "gitcommit", "NeogitCommitMessage", "jjdescription" }
+    if profile.is_full() then
+      default_sources = {
+        "lsp",
+        "snippets",
+        "buffer",
+        "path",
+        "calc",
+        "fonts",
+        "rg",
+        "git",
+        "yank",
+        "copilot",
+        "at_file",
+      }
+      local commit_sources = { "git", "conventional_commits", "gitmoji", "emoji", "spell" }
+      local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
+      local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
+      local tex_sources = { inherit_defaults = true, "latex", "spell" }
+      per_filetype_sources = {
+        gitcommit = commit_sources,
+        NeogitCommitMessage = commit_sources,
+        jjdescription = commit_sources,
+        octo = prose_text_sources,
+        text = prose_text_sources,
+        lua = { inherit_defaults = true, "lazydev" },
+        sql = { inherit_defaults = true, "dadbod" },
+        markdown = prose_doc_sources,
+        pandoc = prose_doc_sources,
+        rmd = prose_doc_sources,
+        quarto = prose_doc_sources,
+        typst = prose_doc_sources,
+        tex = tex_sources,
+        plaintex = tex_sources,
+        bib = tex_sources,
+      }
+    else
+      default_sources = { "lsp", "snippets", "buffer", "path", "calc", "rg", "git", "yank" }
+      local commit_sources = { "git", "conventional_commits" }
+      per_filetype_sources = {
+        gitcommit = commit_sources,
+        NeogitCommitMessage = commit_sources,
+        jjdescription = commit_sources,
+        lua = { inherit_defaults = true, "lazydev" },
+      }
+    end
+
+    providers = {
+      -- Built-in sources with customized settings
+      lsp = {
+        name = "LSP",
+        fallbacks = {}, -- always show buffer alongside LSP
+        score_offset = 15,
+      },
+      lazydev = {
+        name = "LazyDev",
+        module = "lazydev.integrations.blink",
+        score_offset = 100,
+      },
+      buffer = {
+        name = "Buffer",
+        score_offset = -3,
+      },
+      snippets = {
+        name = "Snippet",
+        score_offset = 8,
+      },
+      path = {
+        name = "Path",
+        score_offset = 3,
+      },
+      rg = {
+        name = "RG",
+        module = "blink-cmp-rg",
+        score_offset = -5,
+        min_keyword_length = 4,
+        async = true,
+      },
+      git = {
+        name = "Git",
+        module = "blink-cmp-git",
+        score_offset = -2,
+        enabled = function()
+          return vim.bo.filetype == "octo" or vim.tbl_contains(commit_filetypes, vim.bo.filetype)
+        end,
+      },
+      conventional_commits = {
+        name = "Conventional Commits",
+        module = "blink-cmp-conventional-commits",
+        score_offset = 5,
+        enabled = function()
+          return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
+        end,
+      },
+      yank = {
+        name = "Yank",
+        module = "blink-yanky",
+        score_offset = -8,
+        opts = {
+          trigger_characters = { '"' },
         },
       },
-    },
-    pandoc_references = {
-      name = "Pandoc References",
-      module = "cmp-pandoc-references.blink",
-      score_offset = 6,
-    },
-
-    -- nvim-cmp sources via blink.compat
-    calc = {
-      name = "calc",
-      module = "blink.compat.source",
-      score_offset = -3,
-    },
-    nvim_lsp_document_symbol = {
-      name = "nvim_lsp_document_symbol",
-      module = "blink.compat.source",
-      score_offset = -3,
-    },
-    -- treesitter = { -- disabled, see cmp-treesitter note in dependencies
-    --   name = "treesitter",
-    --   module = "blink.compat.source",
-    --   score_offset = -7,
-    -- },
-    fonts = {
-      name = "fonts",
-      module = "blink.compat.source",
-      score_offset = -5,
-      enabled = function()
-        return require("util.font_completion").is_enabled(0)
-      end,
-    },
-    -- dadbod has native blink support
-    dadbod = {
-      name = "Dadbod",
-      module = "vim_dadbod_completion.blink",
-      score_offset = 5,
-    },
-    at_file = {
-      name = "AtFile",
-      module = "at-file",
-      score_offset = 100,
-      opts = {
-        trigger = "@",
-        insert_format = "relative",
-        root = "auto",
-        max_entries = 1000,
-        cache_ttl_ms = 5000,
-        -- enumerator = nil, -- see below
+      calc = {
+        name = "calc",
+        module = "blink.compat.source",
+        score_offset = -3,
       },
-    },
-  }
+      nvim_lsp_document_symbol = {
+        name = "nvim_lsp_document_symbol",
+        module = "blink.compat.source",
+        score_offset = -3,
+      },
+    }
+
+    if profile.is_full() then
+      providers.copilot = {
+        name = "Copilot",
+        module = "blink-cmp-copilot",
+        score_offset = 100,
+        async = true,
+        transform_items = function(_, items)
+          for _, item in ipairs(items) do
+            item.kind = copilot_kind_idx
+          end
+          return items
+        end,
+      }
+      providers.emoji = {
+        name = "Emoji",
+        module = "blink-emoji",
+        score_offset = -5,
+      }
+      providers.nerdfont = {
+        name = "Nerdfont",
+        module = "blink-nerdfont",
+        score_offset = -5,
+      }
+      providers.latex = {
+        name = "Latex",
+        module = "blink-cmp-latex",
+        score_offset = -3,
+        opts = {
+          insert_command = false,
+        },
+      }
+      providers.spell = {
+        name = "Spell",
+        module = "blink-cmp-spell",
+        score_offset = -5,
+      }
+      providers.gitmoji = {
+        name = "gitmoji",
+        module = "gitmoji.blink",
+        score_offset = 6,
+        opts = {
+          filetypes = commit_filetypes,
+          completion = {
+            append_space = false,
+            complete_as = "emoji",
+          },
+        },
+      }
+      providers.pandoc_references = {
+        name = "Pandoc References",
+        module = "cmp-pandoc-references.blink",
+        score_offset = 6,
+      }
+      providers.fonts = {
+        name = "fonts",
+        module = "blink.compat.source",
+        score_offset = -5,
+        enabled = function()
+          return require("util.font_completion").is_enabled(0)
+        end,
+      }
+      providers.dadbod = {
+        name = "Dadbod",
+        module = "vim_dadbod_completion.blink",
+        score_offset = 5,
+      }
+      providers.at_file = {
+        name = "AtFile",
+        module = "at-file",
+        score_offset = 100,
+        opts = {
+          trigger = "@",
+          insert_format = "relative",
+          root = "auto",
+          max_entries = 1000,
+          cache_ttl_ms = 5000,
+        },
+      }
+    end
+  end
+
+  local ok_colorful_menu, colorful_menu = pcall(require, "colorful-menu")
 
   require("blink.cmp").setup {
-    -- Use LuaSnip as snippet engine
-    snippets = { preset = "luasnip" },
+    -- Use LuaSnip when available (medium/full); native snippets in minimum
+    snippets = profile.is_minimum() and { preset = "default" } or { preset = "luasnip" },
 
     -- Keymap: match nvim-cmp behavior
     -- nvim-cmp uses: C-k/C-j (prev/next), CR (accept), Tab/S-Tab (next/prev + snippet),
@@ -401,10 +430,16 @@ M.config = function()
             label = {
               width = { fill = true, max = 50 },
               text = function(ctx)
-                return require("colorful-menu").blink_components_text(ctx)
+                if ok_colorful_menu then
+                  return colorful_menu.blink_components_text(ctx)
+                end
+                return ctx.label .. ctx.label_detail
               end,
               highlight = function(ctx)
-                return require("colorful-menu").blink_components_highlight(ctx)
+                if ok_colorful_menu then
+                  return colorful_menu.blink_components_highlight(ctx)
+                end
+                return ctx.label_hl
               end,
             },
             source_name = {
@@ -429,7 +464,7 @@ M.config = function()
     },
 
     signature = {
-      enabled = true,
+      enabled = not profile.is_minimum(),
       window = {
         border = "rounded",
       },
@@ -449,7 +484,7 @@ M.config = function()
       sources = function()
         local type = vim.fn.getcmdtype()
         if type == "/" or type == "?" then
-          return { "nvim_lsp_document_symbol", "buffer" }
+          return profile.is_minimum() and { "buffer" } or { "nvim_lsp_document_symbol", "buffer" }
         end
         if type == ":" or type == "@" then
           return { "cmdline", "path" }
