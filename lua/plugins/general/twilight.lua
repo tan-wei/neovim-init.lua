@@ -23,32 +23,7 @@ M.opts = {
     "table",
     "if_statement",
   },
-  exclude = {
-    "NvimTree",
-    "Outline",
-    "qf",
-    "help",
-    "toggleterm",
-    "lazy",
-    "mason",
-    "alpha",
-    "snacks_dashboard",
-    "checkhealth",
-    "noice",
-    "notify",
-    "fugitive",
-    "neogit",
-    "atone",
-    "undotree",
-    "trouble",
-    "fzf",
-    "fzflua_backdrop",
-    "dapui_breakpoints",
-    "dapui_stacks",
-    "dapui_scopes",
-    "dapui_console",
-    "dapui_watches",
-  }, -- exclude these filetypes
+  exclude = require("util.filetypes").ui_exclude(), -- exclude these filetypes
 }
 
 return M

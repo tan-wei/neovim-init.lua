@@ -5,32 +5,7 @@ local M = {
 }
 
 M.config = function()
-  local excluded_filetypes = {
-    "qf",
-    "help",
-    "fzf",
-    "fzflua_backdrop",
-    "lazy",
-    "mason",
-    "checkhealth",
-    "noice",
-    "notify",
-    "NvimTree",
-    "Outline",
-    "toggleterm",
-    "fugitive",
-    "neogit",
-    "atone",
-    "undotree",
-    "alpha",
-    "snacks_dashboard",
-    "trouble",
-    "dapui_breakpoints",
-    "dapui_stacks",
-    "dapui_scopes",
-    "dapui_console",
-    "dapui_watches",
-  }
+  local excluded_filetypes = require("util.filetypes").ui_exclude()
 
   require("hlargs").setup {
     use_colorpalette = true,

@@ -5,33 +5,7 @@ local M = {
 }
 
 M.init = function()
-  local ignore_filetypes = {
-    "NvimTree",
-    "Outline",
-    "qf",
-    "help",
-    "toggleterm",
-    "lazy",
-    "mason",
-    "alpha",
-    "snacks_dashboard",
-    "checkhealth",
-    "noice",
-    "notify",
-    "fugitive",
-    "neogit",
-    "undotree",
-    "atone",
-    "diff",
-    "trouble",
-    "fzf",
-    "fzflua_backdrop",
-    "dapui_breakpoints",
-    "dapui_stacks",
-    "dapui_scopes",
-    "dapui_console",
-    "dapui_watches",
-  }
+  local ignore_filetypes = require("util.filetypes").ui_exclude { "diff" }
   local ignore_buftypes = { "nofile", "prompt", "popup", "quickfix" }
 
   local augroup = vim.api.nvim_create_augroup("FocusDisable", { clear = true })

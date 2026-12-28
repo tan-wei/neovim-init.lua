@@ -123,35 +123,7 @@ M.opts = {
   highlight = function()
     vim.api.nvim_set_hl(0, "ColorfulWinSep", { link = "CursorLineNr" })
   end,
-  excluded_ft = {
-    "packer",
-    "fzf",
-    "mason",
-    "NvimTree",
-    "alpha",
-    "snacks_dashboard",
-    "checkhealth",
-    "Outline",
-    "toggleterm",
-    "OverseerList",
-    "OverseerForm",
-    "qf",
-    "help",
-    "lazy",
-    "noice",
-    "notify",
-    "trouble",
-    "fugitive",
-    "neogit",
-    "atone",
-    "undotree",
-    "fzflua_backdrop",
-    "dapui_breakpoints",
-    "dapui_stacks",
-    "dapui_scopes",
-    "dapui_console",
-    "dapui_watches",
-  },
+  excluded_ft = require("util.filetypes").ui_exclude { "packer", "OverseerList", "OverseerForm" },
 }
 
 M.config = function(_, opts)
