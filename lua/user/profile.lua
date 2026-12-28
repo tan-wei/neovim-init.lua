@@ -237,6 +237,8 @@ local COLOR_MED_SET = to_set(COLORSCHEME_MEDIUM)
 
 local cached_local = nil
 local cached_loaded = false
+local cached_tier = nil
+local cached_source = nil
 
 ---@return table<string, any>
 function M.local_overrides()
@@ -280,15 +282,20 @@ end
 
 ---@return UserProfileTier, "env"|"local"|"default"
 function M.resolve()
-  local env_raw = vim.env.NVIM_PROFILE
+  if cached_tier and cached_source then
+    return cached_tier, cached_source
+  end
+
+  local env_raw = vim.env.NVIM_TIER
   if type(env_raw) == "string" and env_raw ~= "" then
     local env_tier = normalize_tier(env_raw)
     if env_tier then
-      return env_tier, "env"
+      cached_tier, cached_source = env_tier, "env"
+      return cached_tier, cached_source
     end
     vim.schedule(function()
-      vim.notify(
-        string.format("Invalid NVIM_PROFILE=%q (expected minimum|medium|full); falling back", env_raw),
+      vim.notify_once(
+        string.format("Invalid NVIM_TIER=%q (expected minimum|medium|full); falling back", env_raw),
         vim.log.levels.WARN,
         { title = "Profile" }
       )
@@ -299,10 +306,11 @@ function M.resolve()
   if local_cfg.profile ~= nil then
     local local_tier = normalize_tier(local_cfg.profile)
     if local_tier then
-      return local_tier, "local"
+      cached_tier, cached_source = local_tier, "local"
+      return cached_tier, cached_source
     end
     vim.schedule(function()
-      vim.notify(
+      vim.notify_once(
         string.format(
           "Invalid profile=%q in lua/user/local.lua (expected minimum|medium|full)",
           tostring(local_cfg.profile)
@@ -313,7 +321,8 @@ function M.resolve()
     end)
   end
 
-  return "full", "default"
+  cached_tier, cached_source = "full", "default"
+  return cached_tier, cached_source
 end
 
 ---@return UserProfileTier
@@ -589,6 +598,8 @@ function M.set_local_profile(tier)
 
   vim.fn.writefile(out, local_path)
   cached_loaded = false
+  cached_tier = nil
+  cached_source = nil
   vim.notify(
     string.format("Saved profile = %q to lua/user/local.lua. Restart Neovim to apply.", normalized),
     vim.log.levels.INFO,

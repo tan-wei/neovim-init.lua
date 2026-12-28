@@ -1,9 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "lukas-reineke/indent-blankline.nvim",
-  dependencies = {
+  dependencies = require("user.profile").is_full() and {
     "https://gitlab.com/HiPhish/rainbow-delimiters.nvim",
-  },
+  } or {},
   event = { "BufReadPost", "BufNewFile" },
 }
 

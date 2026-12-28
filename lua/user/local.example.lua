@@ -2,7 +2,7 @@
 -- Copy this file to `lua/user/local.lua` (gitignored) to customize a machine
 -- without dirtying the repository.
 --
--- Alternatively, set `NVIM_PROFILE=minimum|medium|full` in your shell, or run
+-- Alternatively, set `NVIM_TIER=minimum|medium|full` in your shell, or run
 -- `:ProfileSet <minimum|medium|full>` inside Neovim.
 
 return {
