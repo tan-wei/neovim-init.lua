@@ -170,6 +170,20 @@ M.config = function()
     vim.cmd(new_value and "TableModeEnable" or "TableModeDisable")
   end)
 
+  -- TunnelVision symbol focus dimming (buffer)
+  register_on_off("v", "tunnel vision", function()
+    return package.loaded["tunnelvision"] ~= nil and require("tunnelvision").is_active() == true
+  end, function(new_value)
+    if not new_value and not package.loaded["tunnelvision"] then
+      return
+    end
+    if new_value then
+      require("tunnelvision").on()
+    else
+      require("tunnelvision").off()
+    end
+  end)
+
   -- LSP diagnostics (buffer)
   register_on_off("x", "diagnostics", function()
     return vim.diagnostic.is_enabled { bufnr = 0 }

@@ -687,6 +687,24 @@ function M.entries()
       desc = "[H]ighlight export search to [q]uickfix",
       mode = "n",
     },
+    { "<leader>Ht", group = "[H]ighlight [t]unnel vision", mode = "n" },
+    { "<leader>Htt", "<cmd>TunnelVision toggle<cr>", desc = "[H]ighlight [t]unnel [t]oggle", mode = "n" },
+    { "<leader>Hta", "<cmd>TunnelVision add<cr>", desc = "[H]ighlight [t]unnel [a]dd track", mode = "n" },
+    { "<leader>Htf", "<cmd>TunnelVision mode flow<cr>", desc = "[H]ighlight [t]unnel [f]low mode", mode = "n" },
+    { "<leader>Htd", "<cmd>TunnelVision mode dynamic<cr>", desc = "[H]ighlight [t]unnel [d]ynamic mode", mode = "n" },
+    { "<leader>Htc", "<cmd>TunnelVision off<cr>", desc = "[H]ighlight [t]unnel [c]lear", mode = "n" },
+    {
+      "<leader>Htj",
+      demicolon_call("tunnelvision_jump", true),
+      desc = "[H]ighlight [t]unnel next ([j])",
+      mode = "n",
+    },
+    {
+      "<leader>Htk",
+      demicolon_call("tunnelvision_jump", false),
+      desc = "[H]ighlight [t]unnel prev ([k])",
+      mode = "n",
+    },
 
     -- h --
     { "<leader>h", "<cmd>nohlsearch<cr>", desc = "no [h]ighlight search", mode = "n" },
