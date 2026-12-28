@@ -1,6 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
-  "pyman666/loong.nvim",
+  "dusk1644/loong.nvim",
   lazy = true,
 }
 
