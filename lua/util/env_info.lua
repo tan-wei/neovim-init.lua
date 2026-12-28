@@ -532,6 +532,11 @@ function M.dashboard_section(opts)
     table.insert(host_chunks, { ("%d CPUs"):format(cpus), hl = "SnacksDashboardFooter" })
   end
 
+  local tier = require("user.profile").current()
+  local tier_hl = tier == "minimum" and "DiagnosticWarn" or tier == "medium" and "DiagnosticInfo" or "DiagnosticOk"
+  table.insert(host_chunks, { "  ·  ", hl = "SnacksDashboardFooter" })
+  table.insert(host_chunks, { tier, hl = tier_hl })
+
   return {
     {
       pane = pane,
