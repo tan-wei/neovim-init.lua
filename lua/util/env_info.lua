@@ -156,8 +156,51 @@ local function scan_config_executables()
   return list
 end
 
+---@return { name: string, value: any }[]
+local function collect_config_probes()
+  local ok_prof, prof = pcall(require, "user.profile")
+  local ok_cfg, cfg = pcall(require, "user.config")
+  local tier, src = "full", "default"
+  if ok_prof and type(prof.resolve) == "function" then
+    tier, src = prof.resolve()
+  end
+
+  local local_path = vim.fs.joinpath(vim.fn.stdpath "config", "lua", "user", "local.lua")
+  local probes = {
+    { name = "profile", value = string.format("%s (%s)", tier, src) },
+    { name = "local_lua", value = vim.uv.fs_stat(local_path) ~= nil },
+  }
+
+  if ok_cfg and type(cfg) == "table" then
+    local ordered_keys = {
+      "completion_engine",
+      "icon_provider",
+      "indent_scope_mode",
+      "colorful_winsep_color_mode",
+      "rainbow_delimiters_color_strategy",
+      "dashboard_open_nvim_tree",
+      "restore_overseer_tasks",
+    }
+    for _, key in ipairs(ordered_keys) do
+      if cfg[key] ~= nil then
+        table.insert(probes, { name = key, value = cfg[key] })
+      end
+    end
+  end
+
+  local real_icons_active = package.loaded["real-icons"] ~= nil
+  if real_icons_active then
+    local ok_ri, ri = pcall(require, "real-icons")
+    if ok_ri and type(ri.backend) == "function" then
+      table.insert(probes, { name = "real_icons_backend", value = ri.backend() })
+    end
+  end
+
+  return probes
+end
+
 ---@param refresh_scan? boolean
----@return { os: table[], client: table[], provider_caps: table[], executables: { name: string, exists: boolean, path?: string }[] }
+---@return { config: table[], os: table[], client: table[], provider_caps: table[], executables: { name: string, exists: boolean, path?: string }[] }
 function M.collect(refresh_scan)
   if refresh_scan then
     cached_scanned_executables = nil
@@ -198,6 +241,7 @@ function M.collect(refresh_scan)
   end)
 
   return {
+    config = collect_config_probes(),
     os = collect_module_probes(os_util, IGNORED_EXPORTS.os),
     client = collect_module_probes(client, IGNORED_EXPORTS.client),
     provider_caps = collect_module_probes(provider, IGNORED_EXPORTS.provider),
@@ -277,6 +321,9 @@ local function render_report(data, width)
       end
     end
   end
+
+  add_section_header("󰒓", "Config & Profile", "(lua/user/config.lua)")
+  add_probe_rows(data.config)
 
   add_section_header("󰌢", "OS", "(lua/util/os.lua)")
   add_probe_rows(data.os)
@@ -554,6 +601,7 @@ function M.format_markdown(data)
     table.insert(out, "")
   end
 
+  add_probe_table("Config & Profile (`lua/user/config.lua`)", report_data.config)
   add_probe_table("OS (`lua/util/os.lua`)", report_data.os)
   add_probe_table("Client (`lua/util/client.lua`)", report_data.client)
   add_probe_table("Provider Capabilities (`lua/util/provider.lua`)", report_data.provider_caps)
