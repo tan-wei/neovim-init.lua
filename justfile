@@ -87,11 +87,41 @@ update-vscode-unicode-data:
 		"+lua dofile(vim.fn.fnamemodify('./scripts/update_vscode_unicode_data.lua', ':p')).update()" \
 		+qa!
 
+_lazy cmd *plugins:
+	@if [ -n "{{plugins}}" ]; then \
+		nvim --headless \
+			--cmd "{{bootstrap_preinit}}" \
+			"+Lazy! {{cmd}} {{plugins}}" \
+			+qa!; \
+	else \
+		nvim --headless \
+			--cmd "{{bootstrap_preinit}}" \
+			"+Lazy! {{cmd}}" \
+			+qa!; \
+	fi
+
+# Install missing plugins (optional: pass plugin names)
+install *plugins:
+	@just _lazy install {{plugins}}
+
+# Clean removed or disabled plugins (optional: pass plugin names)
+clean *plugins:
+	@just _lazy clean {{plugins}}
+
+# Sync plugins: install + clean + update (optional: pass plugin names)
+sync *plugins:
+	@just _lazy sync {{plugins}}
+
+# Update plugins (optional: pass plugin names)
+update *plugins:
+	@just _lazy update {{plugins}}
+
+# Restore plugins to versions pinned in lazy-lock.json (optional: pass plugin names)
+restore *plugins:
+	@just _lazy restore {{plugins}}
+
 bootstrap-lazy:
-	@nvim --headless \
-		--cmd "{{bootstrap_preinit}}" \
-		"+Lazy! sync" \
-		+qa!
+	@just sync
 
 bootstrap-treesitter:
 	@nvim --headless \
