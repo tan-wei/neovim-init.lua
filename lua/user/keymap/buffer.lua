@@ -2,8 +2,117 @@ local builtin = require "user.keymap.builtin"
 
 local silent_opts = { silent = true }
 
+local function hurl_cmd(cmd)
+  return function()
+    if vim.fn.executable "hurl" ~= 1 then
+      vim.notify(
+        "`hurl` CLI is not installed. Install it (e.g. `brew install hurl`) to run HTTP requests.",
+        vim.log.levels.WARN,
+        { title = "hurl.nvim" }
+      )
+      return
+    end
+    vim.cmd(cmd)
+  end
+end
+
 ---@type table<string, UserKeymapGroup[]>
 return {
+  ["hurl.nvim"] = {
+    {
+      plugin = "hurl.nvim",
+      family = "buffer",
+      maps = {
+        {
+          mode = "n",
+          lhs = "<localleader>hA",
+          rhs = hurl_cmd "HurlRunner",
+          desc = "[h]ttp run [A]ll requests",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>ha",
+          rhs = hurl_cmd "HurlRunnerAt",
+          desc = "[h]ttp run request [a]t cursor",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>ht",
+          rhs = hurl_cmd "HurlRunnerToEntry",
+          desc = "[h]ttp run [t]o entry",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hT",
+          rhs = hurl_cmd "HurlRunnerToEnd",
+          desc = "[h]ttp run [T]o end",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hr",
+          rhs = hurl_cmd "HurlRerun",
+          desc = "[h]ttp [r]erun last request",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hl",
+          rhs = "<cmd>HurlShowLastResponse<CR>",
+          desc = "[h]ttp show [l]ast response",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hm",
+          rhs = "<cmd>HurlToggleMode<CR>",
+          desc = "[h]ttp toggle popup/split [m]ode",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>he",
+          rhs = "<cmd>HurlSelectEnvFile<CR>",
+          desc = "[h]ttp select [e]nv file",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hv",
+          rhs = "<cmd>HurlManageVariable<CR>",
+          desc = "[h]ttp manage [v]ariables",
+          opts = silent_opts,
+        },
+        {
+          mode = "n",
+          lhs = "<localleader>hV",
+          rhs = hurl_cmd "HurlVerbose",
+          desc = "[h]ttp run [V]erbose",
+          opts = silent_opts,
+        },
+        {
+          mode = "x",
+          lhs = "<localleader>h",
+          rhs = function()
+            if vim.fn.executable "hurl" ~= 1 then
+              vim.notify(
+                "`hurl` CLI is not installed. Install it (e.g. `brew install hurl`) to run HTTP requests.",
+                vim.log.levels.WARN,
+                { title = "hurl.nvim" }
+              )
+              return
+            end
+            vim.api.nvim_feedkeys(":HurlRunner\r", "n", false)
+          end,
+          desc = "[h]ttp run visual selection",
+          opts = silent_opts,
+        },
+      },
+    },
+  },
   ["bullets.vim"] = {
     {
       plugin = "bullets.vim",

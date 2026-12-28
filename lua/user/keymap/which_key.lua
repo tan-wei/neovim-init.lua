@@ -1529,6 +1529,7 @@ function M.entries()
     -- H --
 
     -- h --
+    { "<localleader>h", group = "[h]ttp (hurl)", mode = "n" },
 
     -- I --
 

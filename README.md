@@ -464,6 +464,7 @@ Scope notes:
 
 | Prefix | Leaf keys | Current meaning | Overrides builtin | Notes |
 | --- | --- | --- | --- | --- |
+| `<localleader>h` | `hA`, `ha`, `ht`, `hT`, `hr`, `hl`, `hm`, `he`, `hv`, `hV`, `h` | Hurl HTTP runner (all / at cursor / to entry / to end / rerun / last response / toggle split-popup / select env / variables / verbose / visual selection on `h`) | No | Buffer-local in `hurl` buffers (`hurl.nvim`, `full` tier; requires `hurl` CLI) |
 | `<localleader>p` | `pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Typst live preview toggle, cursor sync, follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local in `typst` buffers |
 | `<localleader>T` | `Tt`, `Tc`, `Tu`, `T=`, `T-`, `Tn`, `Tr`, `TR`, `Ta`, `TF`, `Tv`, `T]`, `T[` | Checkmate todo toggle, check/uncheck, cycle, create, remove, archive, select, metadata | No | Buffer-local in `todo.md` (replaces upstream `<leader>T*`) |
 | `<localleader>t` | `ta`, `tA` | Align / clear CSV virtual column spacing (`decisive.nvim`) | No | Buffer-local in CSV/TSV buffers |
