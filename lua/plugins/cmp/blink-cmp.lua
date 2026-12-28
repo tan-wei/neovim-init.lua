@@ -122,7 +122,6 @@ M.config = function()
     gitmoji = "GITMOJI",
     pandoc_references = "PANDOC_REFS",
     copilot = "COPILOT",
-    conventional_commits = "CONVENTIONAL_COMMITS",
     dadbod = "DADBOD",
     nvim_lsp_document_symbol = "LSP_SYMBOL",
     cmdline = "CMDLINE",
@@ -162,7 +161,7 @@ M.config = function()
         "copilot",
         "at_file",
       }
-      local commit_sources = { "git", "conventional_commits", "gitmoji", "emoji", "spell" }
+      local commit_sources = { "git", "gitmoji", "emoji", "spell" }
       local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
       local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
       local tex_sources = { inherit_defaults = true, "latex", "spell" }
@@ -185,7 +184,7 @@ M.config = function()
       }
     else
       default_sources = { "lsp", "snippets", "buffer", "path", "calc", "rg", "git", "yank" }
-      local commit_sources = { "git", "conventional_commits" }
+      local commit_sources = { "git" }
       per_filetype_sources = {
         gitcommit = commit_sources,
         NeogitCommitMessage = commit_sources,
@@ -238,14 +237,6 @@ M.config = function()
             return false
           end
           return true
-        end,
-      },
-      conventional_commits = {
-        name = "Conventional Commits",
-        module = "util.commit_completion",
-        score_offset = 10,
-        enabled = function()
-          return vim.tbl_contains(commit_filetypes, vim.bo.filetype)
         end,
       },
       yank = {
