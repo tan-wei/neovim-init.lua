@@ -464,6 +464,17 @@ local function collect_ci_snapshot()
   local env_info = require "util.env_info"
   local env_data = env_info.collect(true)
 
+  local profile_tier = "full"
+  local profile_source = "default"
+  local profile_at_least_medium = true
+  local profile_is_full = true
+  local ok_prof, prof = pcall(require, "user.profile")
+  if ok_prof and type(prof.resolve) == "function" then
+    profile_tier, profile_source = prof.resolve()
+    profile_at_least_medium = prof.at_least "medium"
+    profile_is_full = prof.is_full()
+  end
+
   local lazy_info = { total = 0, loaded = 0, disabled = 0, startuptime = nil }
   local ok_lazy, lazy = pcall(require, "lazy")
   if ok_lazy and lazy then
@@ -478,7 +489,9 @@ local function collect_ci_snapshot()
   end
 
   local yanky_storage = "unknown"
-  do
+  if not profile_is_full then
+    yanky_storage = string.format("disabled (tier: %s)", profile_tier)
+  else
     local ok_provider, provider = pcall(require, "util.provider")
     local ok_yanky_cfg, yanky_cfg = pcall(require, "yanky.config")
     if ok_yanky_cfg and yanky_cfg.options and yanky_cfg.options.ring and yanky_cfg.options.ring.storage then
@@ -488,46 +501,78 @@ local function collect_ci_snapshot()
     end
   end
 
-  local ts_info = { installed = 0, expected = 0, missing = {} }
-  local ok_ts, ts = pcall(require, "nvim-treesitter")
-  local ok_parsers, parsers_mod = pcall(require, "nvim-treesitter.parsers")
-  if ok_ts and ok_parsers then
-    local installable = {}
-    for _, p in ipairs(treesitter_parsers) do
-      local spec = parsers_mod[p]
-      if spec and spec.tier ~= 4 and spec.install_info then
-        table.insert(installable, p)
+  local ts_info = { installed = 0, expected = 0, missing = {}, disabled = not profile_at_least_medium }
+  if not ts_info.disabled then
+    local ok_ts, ts = pcall(require, "nvim-treesitter")
+    local ok_parsers, parsers_mod = pcall(require, "nvim-treesitter.parsers")
+    if ok_ts and ok_parsers then
+      local installable = {}
+      for _, p in ipairs(treesitter_parsers) do
+        local spec = parsers_mod[p]
+        if spec and spec.tier ~= 4 and spec.install_info then
+          table.insert(installable, p)
+        end
       end
+      local installed = ts.get_installed "parsers"
+      ts_info.expected = #installable
+      ts_info.installed = #installed
+      ts_info.missing = list_missing(installable, installed)
     end
-    local installed = ts.get_installed "parsers"
-    ts_info.expected = #installable
-    ts_info.installed = #installed
-    ts_info.missing = list_missing(installable, installed)
   end
 
-  local mason_info = { installed = 0, expected = 0, unsupported = {}, missing = {} }
-  local ok_reg, registry = pcall(require, "mason-registry")
-  if ok_reg and registry then
-    local _, unsupported, expected = mason_packages.filter_supported(mason_ensure_installed())
-    mason_info.expected = #expected
-    mason_info.unsupported = unsupported
-    for _, pkg in ipairs(expected) do
-      if registry.is_installed(pkg) then
-        mason_info.installed = mason_info.installed + 1
-      else
-        table.insert(mason_info.missing, pkg)
+  local mason_info =
+    { installed = 0, expected = 0, unsupported = {}, missing = {}, disabled = not profile_at_least_medium }
+  if not mason_info.disabled then
+    local ok_reg, registry = pcall(require, "mason-registry")
+    if ok_reg and registry then
+      local _, unsupported, expected = mason_packages.filter_supported(mason_ensure_installed())
+      mason_info.expected = #expected
+      mason_info.unsupported = unsupported
+      for _, pkg in ipairs(expected) do
+        if registry.is_installed(pkg) then
+          mason_info.installed = mason_info.installed + 1
+        else
+          table.insert(mason_info.missing, pkg)
+        end
       end
+      table.sort(mason_info.missing)
     end
-    table.sort(mason_info.missing)
+  end
+
+  local checks = {}
+  local check_specs = {
+    { "profile-smoke", vim.env.CI_CHECK_PROFILE_SMOKE },
+    { "bootstrap-smoke", vim.env.CI_CHECK_BOOTSTRAP_SMOKE },
+    { "keymap-audit", vim.env.CI_CHECK_KEYMAP_AUDIT },
+    { "colorscheme", vim.env.CI_CHECK_COLORSCHEME },
+    { "health", vim.env.CI_CHECK_HEALTH },
+    { "session", vim.env.CI_CHECK_SESSION },
+  }
+  local outcome_labels = {
+    success = { text = "pass", md = "✅ pass" },
+    failure = { text = "FAIL", md = "❌ fail" },
+    skipped = { text = "skipped", md = "⏭️ skipped" },
+    cancelled = { text = "cancelled", md = "⚠️ cancelled" },
+  }
+  for _, spec in ipairs(check_specs) do
+    local raw = spec[2]
+    if type(raw) == "string" and raw ~= "" then
+      local mapped = outcome_labels[raw] or { text = raw, md = raw }
+      table.insert(checks, { name = spec[1], text = mapped.text, md = mapped.md })
+    end
   end
 
   local caches = {}
   local cache_specs = {
     { "lazy-shared", vim.env.CI_CACHE_LAZY_SHARED_HIT, vim.env.CI_CACHE_LAZY_SHARED_KEY },
     { "lazy-native", vim.env.CI_CACHE_LAZY_NATIVE_HIT, vim.env.CI_CACHE_LAZY_NATIVE_KEY },
-    { "treesitter", vim.env.CI_CACHE_TS_HIT, vim.env.CI_CACHE_TS_KEY },
-    { "mason", vim.env.CI_CACHE_MASON_HIT, vim.env.CI_CACHE_MASON_KEY },
   }
+  if not ts_info.disabled then
+    table.insert(cache_specs, { "treesitter", vim.env.CI_CACHE_TS_HIT, vim.env.CI_CACHE_TS_KEY })
+  end
+  if not mason_info.disabled then
+    table.insert(cache_specs, { "mason", vim.env.CI_CACHE_MASON_HIT, vim.env.CI_CACHE_MASON_KEY })
+  end
   for _, spec in ipairs(cache_specs) do
     local label = ci_cache_label(spec[2], spec[3])
     if label then
@@ -543,6 +588,7 @@ local function collect_ci_snapshot()
 
   return {
     runner = vim.env.CI_RUNNER_LABEL or string.format("%s (%s)", uname.sysname, uname.machine),
+    profile = { tier = profile_tier, source = profile_source },
     nvim_version = string.format(
       "%d.%d.%d%s%s",
       ver.major,
@@ -564,6 +610,7 @@ local function collect_ci_snapshot()
     },
     env_vars = {
       NVIM_APPNAME = vim.env.NVIM_APPNAME or "nvim",
+      NVIM_TIER = vim.env.NVIM_TIER or "(unset)",
       LIBSQLITE = vim.env.LIBSQLITE or "(unset)",
       HOMEBREW_PREFIX = vim.env.HOMEBREW_PREFIX or "(unset)",
     },
@@ -572,6 +619,7 @@ local function collect_ci_snapshot()
     colorscheme_count = colorscheme_count,
     treesitter = ts_info,
     mason = mason_info,
+    checks = checks,
     caches = caches,
     env_info = env_info,
     env_data = env_data,
@@ -595,8 +643,27 @@ function M.ci_info()
       end
     end
 
+    local ts_text = s.treesitter.disabled and string.format("disabled (tier: %s)", s.profile.tier)
+      or string.format(
+        "%d/%d installed (missing: %s)",
+        s.treesitter.installed,
+        s.treesitter.expected,
+        format_list_preview(s.treesitter.missing, 10)
+      )
+    local mason_text = s.mason.disabled and string.format("disabled (tier: %s)", s.profile.tier)
+      or string.format(
+        "%d/%d installed | unsupported=%d (%s) | missing=%d (%s)",
+        s.mason.installed,
+        s.mason.expected,
+        #s.mason.unsupported,
+        format_list_preview(s.mason.unsupported, 10),
+        #s.mason.missing,
+        format_list_preview(s.mason.missing, 10)
+      )
+
     local summary_lines = {
       string.format("Runner:      %s", s.runner),
+      string.format("Profile:     %s (source: %s)", s.profile.tier, s.profile.source),
       string.format("Neovim:      %s | %s | TS ABI %s", s.nvim_version, s.luajit, tostring(s.ts_abi)),
       string.format(
         "Host:        %s %s (%s) | %d CPUs | %.1f GiB RAM",
@@ -614,21 +681,8 @@ function M.ci_info()
         s.lazy.startuptime and s.lazy.startuptime > 0 and string.format(" | startup %.2f ms", s.lazy.startuptime) or ""
       ),
       string.format("Backends:    yanky=%s | colorschemes=%d", s.yanky_storage, s.colorscheme_count),
-      string.format(
-        "Tree-sitter: %d/%d installed (missing: %s)",
-        s.treesitter.installed,
-        s.treesitter.expected,
-        format_list_preview(s.treesitter.missing, 10)
-      ),
-      string.format(
-        "Mason:       %d/%d installed | unsupported=%d (%s) | missing=%d (%s)",
-        s.mason.installed,
-        s.mason.expected,
-        #s.mason.unsupported,
-        format_list_preview(s.mason.unsupported, 10),
-        #s.mason.missing,
-        format_list_preview(s.mason.missing, 10)
-      ),
+      string.format("Tree-sitter: %s", ts_text),
+      string.format("Mason:       %s", mason_text),
       string.format(
         "Paths:       config=%s | data=%s | state=%s | cache=%s",
         s.paths.config,
@@ -637,12 +691,21 @@ function M.ci_info()
         s.paths.cache
       ),
       string.format(
-        "Env vars:    NVIM_APPNAME=%s | LIBSQLITE=%s | HOMEBREW_PREFIX=%s",
+        "Env vars:    NVIM_APPNAME=%s | NVIM_TIER=%s | LIBSQLITE=%s | HOMEBREW_PREFIX=%s",
         s.env_vars.NVIM_APPNAME,
+        s.env_vars.NVIM_TIER,
         s.env_vars.LIBSQLITE,
         s.env_vars.HOMEBREW_PREFIX
       ),
     }
+
+    if #s.checks > 0 then
+      local parts = {}
+      for _, c in ipairs(s.checks) do
+        table.insert(parts, c.name .. "=" .. c.text)
+      end
+      table.insert(summary_lines, "Checks:      " .. table.concat(parts, " | "))
+    end
 
     if #s.caches > 0 then
       local parts = {}
@@ -658,11 +721,30 @@ function M.ci_info()
 
     local summary_path = vim.env.GITHUB_STEP_SUMMARY
     if type(summary_path) == "string" and summary_path ~= "" then
+      local ts_md = s.treesitter.disabled and string.format("`disabled` (tier: `%s`)", s.profile.tier)
+        or string.format(
+          "`%d/%d` installed (missing: `%s`)",
+          s.treesitter.installed,
+          s.treesitter.expected,
+          format_list_preview(s.treesitter.missing, 10)
+        )
+      local mason_md = s.mason.disabled and string.format("`disabled` (tier: `%s`)", s.profile.tier)
+        or string.format(
+          "`%d/%d` installed · skipped `%d` (`%s`) · missing `%d` (`%s`)",
+          s.mason.installed,
+          s.mason.expected,
+          #s.mason.unsupported,
+          format_list_preview(s.mason.unsupported, 10),
+          #s.mason.missing,
+          format_list_preview(s.mason.missing, 10)
+        )
+
       local md = {
         string.format("### %s", s.runner),
         "",
         "| Metric | Value |",
         "| --- | --- |",
+        string.format("| Profile Tier | `%s` (`%s`) |", s.profile.tier, s.profile.source),
         string.format("| Neovim | `%s` (`%s`, TS ABI `%s`) |", s.nvim_version, s.luajit, tostring(s.ts_abi)),
         string.format(
           "| Host | `%s %s` (`%d CPUs`, `%.1f GiB RAM`) |",
@@ -677,23 +759,18 @@ function M.ci_info()
           s.lazy.loaded,
           s.lazy.disabled
         ),
+        string.format("| Colorschemes | `%d` registered |", s.colorscheme_count),
         string.format("| Yanky storage | `%s` (`LIBSQLITE=%s`) |", s.yanky_storage, s.env_vars.LIBSQLITE),
-        string.format(
-          "| Tree-sitter | `%d/%d` installed (missing: `%s`) |",
-          s.treesitter.installed,
-          s.treesitter.expected,
-          format_list_preview(s.treesitter.missing, 10)
-        ),
-        string.format(
-          "| Mason | `%d/%d` installed · skipped `%d` (`%s`) · missing `%d` (`%s`) |",
-          s.mason.installed,
-          s.mason.expected,
-          #s.mason.unsupported,
-          format_list_preview(s.mason.unsupported, 10),
-          #s.mason.missing,
-          format_list_preview(s.mason.missing, 10)
-        ),
+        string.format("| Tree-sitter | %s |", ts_md),
+        string.format("| Mason | %s |", mason_md),
       }
+      if #s.checks > 0 then
+        local parts = {}
+        for _, c in ipairs(s.checks) do
+          table.insert(parts, string.format("`%s`: %s", c.name, c.md))
+        end
+        table.insert(md, "| Checks | " .. table.concat(parts, " · ") .. " |")
+      end
       if #s.caches > 0 then
         local parts = {}
         for _, c in ipairs(s.caches) do
