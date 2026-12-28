@@ -27,8 +27,14 @@ M.config = function()
     return scheme
   end
 
-  if not vim.g.bootstrap_skip_colorscheme_randomizer and randomizer.result.curr_colorscheme then
-    vim.cmd.colorscheme(randomizer.result.curr_colorscheme)
+  if not vim.g.bootstrap_skip_colorscheme_randomizer then
+    local saved = randomizer.result.curr_colorscheme
+    if saved and vim.tbl_contains(schemes, saved) and pcall(vim.cmd.colorscheme, saved) then
+      return
+    end
+    if #schemes > 0 then
+      pcall(randomizer.randomize)
+    end
   end
 end
 

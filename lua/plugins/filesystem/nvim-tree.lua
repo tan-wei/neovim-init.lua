@@ -1,9 +1,13 @@
+local profile = require "user.profile"
+
 ---@type LazyPluginSpec
 local M = {
   "nvim-tree/nvim-tree.lua",
-  dependencies = {
+  dependencies = profile.at_least "medium" and {
     "nvim-tree/nvim-web-devicons",
     "b0o/nvim-tree-preview.lua",
+  } or {
+    "nvim-tree/nvim-web-devicons",
   },
   event = { "BufReadPost", "BufNewFile", "SessionLoadPost" },
   cmd = {
@@ -91,7 +95,7 @@ end
 M.config = function()
   local nvim_tree = require "nvim-tree"
   local nvim_tree_api = require "nvim-tree.api"
-  local preview = require "nvim-tree-preview"
+  local ok_preview, preview = pcall(require, "nvim-tree-preview")
 
   -- Smart buffer close: delete buffer (preserving window layout), then close
   -- tab/quit if nothing real remains.
@@ -424,26 +428,28 @@ M.config = function()
         return { desc = "nvim-tree: " .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
       end
 
-      vim.keymap.set("n", "P", preview.watch, opts "Preview (Watch)")
-      vim.keymap.set("n", "<Esc>", preview.unwatch, opts "Close Preview/Unwatch")
-      vim.keymap.set("n", "<C-f>", function()
-        return preview.scroll(4)
-      end, opts "Scroll Down")
-      vim.keymap.set("n", "<C-b>", function()
-        return preview.scroll(-4)
-      end, opts "Scroll Up")
+      if ok_preview then
+        vim.keymap.set("n", "P", preview.watch, opts "Preview (Watch)")
+        vim.keymap.set("n", "<Esc>", preview.unwatch, opts "Close Preview/Unwatch")
+        vim.keymap.set("n", "<C-f>", function()
+          return preview.scroll(4)
+        end, opts "Scroll Down")
+        vim.keymap.set("n", "<C-b>", function()
+          return preview.scroll(-4)
+        end, opts "Scroll Up")
 
-      -- Smart tab behavior: Only preview files, expand/collapse directories (recommended)
-      vim.keymap.set("n", "<Tab>", function()
-        local ok, node = pcall(api.tree.get_node_under_cursor)
-        if ok and node then
-          if node.type == "directory" then
-            api.node.open.edit()
-          else
-            preview.node(node, { toggle_focus = true })
+        -- Smart tab behavior: Only preview files, expand/collapse directories (recommended)
+        vim.keymap.set("n", "<Tab>", function()
+          local ok, node = pcall(api.tree.get_node_under_cursor)
+          if ok and node then
+            if node.type == "directory" then
+              api.node.open.edit()
+            else
+              preview.node(node, { toggle_focus = true })
+            end
           end
-        end
-      end, opts "Preview")
+        end, opts "Preview")
+      end
     end,
   }
 
