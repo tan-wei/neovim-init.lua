@@ -511,8 +511,9 @@ M.config = function(_, opts)
       group = group,
       pattern = "SnacksDashboardOpened",
       callback = function()
-        -- Bind `[` and `]` directly on the main dashboard buffer (instead of via
-        -- snacks item actions, which auto-close floating `<leader>A` dashboards).
+        -- Bind `[` / `]` (cycle Git repo) and `{` / `}` (scroll Sessions window)
+        -- directly on the main dashboard buffer (instead of via snacks item
+        -- actions, which auto-close floating `<leader>A` dashboards).
         -- Note: snacks sets `filetype = "snacks_dashboard"` under `eventignore=all`,
         -- so we hook `User SnacksDashboardOpened` rather than `FileType`.
         for _, buf in ipairs(vim.api.nvim_list_bufs()) do
@@ -523,6 +524,12 @@ M.config = function(_, opts)
             vim.keymap.set("n", "]", function()
               require("util.git_heatmap").cycle_session(1)
             end, { buffer = buf, nowait = true, silent = true, desc = "Next session heatmap" })
+            vim.keymap.set("n", "{", function()
+              require("util.git_heatmap").scroll_sessions(-1)
+            end, { buffer = buf, nowait = true, silent = true, desc = "Scroll sessions up" })
+            vim.keymap.set("n", "}", function()
+              require("util.git_heatmap").scroll_sessions(1)
+            end, { buffer = buf, nowait = true, silent = true, desc = "Scroll sessions down" })
           end
         end
       end,

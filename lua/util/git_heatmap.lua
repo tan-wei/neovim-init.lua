@@ -52,6 +52,8 @@ local STATUS_TTL_SECS = 30
 local hl_autocmd_registered = false
 local selected_repo_root = nil
 local last_cwd = nil
+local session_offset = 0
+local session_page_size = 5
 
 ---@param text string
 ---@param width integer
@@ -558,6 +560,54 @@ local function build_heatmap_targets(dir)
   return targets
 end
 
+---@param sessions GitHeatmapSession[]
+---@param limit integer
+---@return integer
+local function clamp_session_offset(sessions, limit)
+  local max_offset = math.max(0, #sessions - limit)
+  session_offset = math.max(0, math.min(session_offset, max_offset))
+  return max_offset
+end
+
+--- Scroll `session_offset` minimally so at least one saved session belonging to
+--- `repo_root` is inside the fixed-height `[session_offset + 1, session_offset + limit]`
+--- viewport. No-op when a matching session is already visible or when `repo_root`
+--- does not correspond to any saved session (e.g. an unsaved cwd repo).
+---@param sessions GitHeatmapSession[]
+---@param repo_root? string
+---@param limit? integer
+local function ensure_repo_visible(sessions, repo_root, limit)
+  local page_size = limit or session_page_size
+  clamp_session_offset(sessions, page_size)
+  if not repo_root or #sessions <= page_size then
+    return
+  end
+
+  local first_match = nil
+  local first_visible = session_offset + 1
+  local last_visible = session_offset + page_size
+
+  for i, session in ipairs(sessions) do
+    if session.repo_root and vim.fs.normalize(session.repo_root) == repo_root then
+      if i >= first_visible and i <= last_visible then
+        return
+      end
+      first_match = first_match or i
+    end
+  end
+
+  if not first_match then
+    return
+  end
+
+  if first_match < first_visible then
+    session_offset = first_match - 1
+  elseif first_match > last_visible then
+    session_offset = first_match - page_size
+  end
+  clamp_session_offset(sessions, page_size)
+end
+
 ---@param dir? string
 ---@return { name: string, root: string }[], integer active_idx
 local function resolve_active_target(dir)
@@ -571,6 +621,8 @@ local function resolve_active_target(dir)
   if last_cwd ~= cwd then
     last_cwd = cwd
     selected_repo_root = targets[1].root
+    session_offset = 0
+    ensure_repo_visible(M.list_sessions(), selected_repo_root, session_page_size)
   end
 
   for i, target in ipairs(targets) do
@@ -580,6 +632,7 @@ local function resolve_active_target(dir)
   end
 
   selected_repo_root = targets[1].root
+  ensure_repo_visible(M.list_sessions(), selected_repo_root, session_page_size)
   return targets, 1
 end
 
@@ -592,6 +645,28 @@ function M.cycle_session(delta)
 
   local next_idx = ((idx - 1 + delta) % #targets) + 1
   selected_repo_root = targets[next_idx].root
+  ensure_repo_visible(M.list_sessions(), selected_repo_root, session_page_size)
+  if Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
+    pcall(Snacks.dashboard.update)
+  end
+end
+
+--- Scroll the fixed-height `Sessions (14d)` viewport up (`delta < 0`) or down
+--- (`delta > 0`) without altering the selected Git heatmap target.
+---@param delta integer
+function M.scroll_sessions(delta)
+  local sessions = M.list_sessions()
+  local max_offset = clamp_session_offset(sessions, session_page_size)
+  if max_offset == 0 then
+    return
+  end
+
+  local next_offset = math.max(0, math.min(session_offset + delta, max_offset))
+  if next_offset == session_offset then
+    return
+  end
+
+  session_offset = next_offset
   if Snacks and Snacks.dashboard and type(Snacks.dashboard.update) == "function" then
     pcall(Snacks.dashboard.update)
   end
@@ -794,18 +869,20 @@ local function get_working_tree(root)
   return entry, (entry and entry.loading == true and entry.fetched_at == 0)
 end
 
---- Compact `Sessions (14d)` section showing all saved sessions with a 14-day
---- per-repo git sparkline (or `no git` for non-git sessions) and one-key restore.
+--- Compact `Sessions (14d)` section showing a fixed-height scrollable window of
+--- saved sessions with a 14-day per-repo git sparkline (or `no git` for non-git
+--- sessions) and single-digit one-key restore.
 ---@param opts? { pane?: integer, indent?: number, padding?: number, limit?: integer, dir?: string, start_key?: integer }
 ---@return snacks.dashboard.Section
 function M.sessions_section(opts)
   opts = opts or {}
   local pane = opts.pane or 2
   local indent = opts.indent or 2
-  local limit = opts.limit or 6
-  local sessions = M.list_sessions(limit)
+  local limit = math.max(1, opts.limit or 5)
+  session_page_size = limit
+  local all_sessions = M.list_sessions()
 
-  if #sessions == 0 then
+  if #all_sessions == 0 then
     return {
       pane = pane,
       icon = " ",
@@ -818,15 +895,39 @@ function M.sessions_section(opts)
   end
 
   M.setup_highlights()
-  local cal = build_calendar()
   local targets, active_idx = resolve_active_target(opts.dir)
   local active_root = active_idx > 0 and targets[active_idx].root or nil
+  local max_offset = clamp_session_offset(all_sessions, limit)
+  local first_shown = session_offset + 1
+  local last_shown = math.min(#all_sessions, session_offset + limit)
+  local sessions = vim.list_slice(all_sessions, first_shown, last_shown)
+  local cal = build_calendar()
+
+  local title
+  if max_offset > 0 then
+    local can_up = session_offset > 0
+    local can_down = last_shown < #all_sessions
+    title = {
+      { ("Sessions (%dd) "):format(SPARKLINE_DAYS), hl = "SnacksDashboardTitle" },
+      { ("(%d-%d/%d) "):format(first_shown, last_shown, #all_sessions), hl = "SnacksDashboardFooter" },
+      { "▲", hl = can_up and "SnacksDashboardSpecial" or "SnacksGitHeat0" },
+      { " ", hl = "SnacksDashboardFooter" },
+      { "▼", hl = can_down and "SnacksDashboardSpecial" or "SnacksGitHeat0" },
+      { "  ·  ", hl = "SnacksDashboardFooter" },
+      { "{", hl = "SnacksDashboardKey" },
+      { " up  ", hl = "SnacksDashboardFooter" },
+      { "}", hl = "SnacksDashboardKey" },
+      { " down", hl = "SnacksDashboardFooter" },
+    }
+  else
+    title = ("Sessions (%dd)"):format(SPARKLINE_DAYS)
+  end
 
   local items = {
     {
       pane = pane,
       icon = "󱌣 ",
-      title = ("Sessions (%dd)"):format(SPARKLINE_DAYS),
+      title = title,
       padding = 0,
     },
   }
