@@ -1,6 +1,6 @@
 ---@type LazyPluginSpec
 local M = {
-  "lervag/vimtex",
+  "NvimTeX/vimtex",
   lazy = false, -- NOTE: Do not lazy load the plugin
 }
 
