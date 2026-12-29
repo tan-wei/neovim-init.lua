@@ -20,7 +20,7 @@ local function build_dependencies()
     -- Core community sources
     "niuiic/blink-cmp-rg.nvim", -- ripgrep
     "Kaiser-Yang/blink-cmp-git", -- git
-    "yus-works/csc.nvim", -- conventional commit scope completion from git history
+    "bahne-dev/csc.nvim", -- conventional commit scope completion from git history
     "marcoSven/blink-cmp-yanky", -- yanky history
 
     -- nvim-cmp sources used via blink.compat
