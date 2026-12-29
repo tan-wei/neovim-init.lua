@@ -300,7 +300,8 @@ Scope notes:
 | `n` | `<C-Up>`, `<C-Down>`, `<C-Left>`, `<C-Right>` | Resize splits | No | Repo-owned resize shortcuts |
 | `n` | `<C-h>`, `<C-j>`, `<C-l>` | Treewalker structural navigation (left / down / right) | Yes | Replaces core `<C-h>` / `<C-j>` / `<C-l>` with syntax-aware movement |
 | `n` | `<C-k>` | Treewalker structural navigation (up) | No | Reviewed normal-mode Ctrl-letter slot |
-| `n`, `i`, `t` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm |
+| `n` | `<C-\>` | Toggle floating terminal | No | Lazy trigger in [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for toggleterm; leaves `<C-\>` prefix free in insert/terminal modes |
+| `i`, `t` | `<C-\><C-\>` | Toggle floating terminal | No | Double-tap in insert/terminal modes so built-in `<C-\><C-n>` stays intact |
 | `t` | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>` | Exit terminal mode / move between windows | Yes | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
 | `n` | `<C-q>` | Switch nvim-recorder macro slot | Yes | Managed by [lua/plugins/register/nvim-recorder.lua](lua/plugins/register/nvim-recorder.lua); mirrored as `<leader>qs` |
 | `n` | `<C-w>z`, `<C-w>_`, `<C-w>\|`, `<C-w>=` | windows.nvim maximize / equalize helpers | Yes | Replaces core window commands with plugin implementations |

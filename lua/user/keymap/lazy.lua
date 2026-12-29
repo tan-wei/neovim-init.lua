@@ -596,8 +596,16 @@ return {
       family = "plain",
       maps = {
         {
-          mode = { "n", "i", "t" },
+          mode = "n",
           lhs = "<C-\\>",
+          rhs = function()
+            require("util.toggleterm").toggle(vim.v.count)
+          end,
+          desc = "Toggle floating terminal",
+        },
+        {
+          mode = { "i", "t" },
+          lhs = "<C-\\><C-\\>",
           rhs = function()
             require("util.toggleterm").toggle(vim.v.count)
           end,
