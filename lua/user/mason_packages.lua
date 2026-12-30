@@ -11,7 +11,13 @@ local windows_arm64 = is_windows_arm64()
 
 local lsp_servers = {
   "basedpyright",
+  "bashls",
   "clangd",
+  "cssls",
+  "dockerls",
+  "eslint",
+  "gopls",
+  "html",
   "jsonls",
   "just",
   "ltex_plus",
@@ -23,6 +29,7 @@ local lsp_servers = {
   "texlab",
   "tinymist",
   "tombi",
+  "ts_ls",
   "yamlls",
 }
 -- solargraph depends on nokogiri, which has no aarch64-mingw-ucrt binary gem
@@ -43,26 +50,41 @@ if not windows_arm64 then
   table.insert(dap_adapters, "delve")
 end
 
+local tools = {
+  "actionlint",
+  "ast_grep",
+  "clang-format",
+  "cmakelang",
+  "cmakelint",
+  "codespell",
+  "commitlint",
+  "cpplint",
+  "dotenv-linter",
+  "gofumpt",
+  "goimports",
+  "golangci-lint",
+  "hadolint",
+  "jq",
+  "jq-lsp",
+  "markdownlint-cli2",
+  "prettier",
+  "prettierd",
+  "shellcheck",
+  "shfmt",
+  "stylua",
+  "taplo",
+  "tex-fmt",
+  "typstyle",
+  "uv",
+  "yamllint",
+}
+if not windows_arm64 then
+  table.insert(tools, "rubocop")
+end
+
 local M = {
   lsp_servers = lsp_servers,
-  tools = {
-    "ast_grep",
-    "cmakelang",
-    "cmakelint",
-    "codespell",
-    "commitlint",
-    "cpplint",
-    "dotenv-linter",
-    "jq",
-    "jq-lsp",
-    "prettier",
-    "prettierd",
-    "shfmt",
-    "taplo",
-    "tex-fmt",
-    "typstyle",
-    "uv",
-  },
+  tools = tools,
   dap_adapters = dap_adapters,
 }
 

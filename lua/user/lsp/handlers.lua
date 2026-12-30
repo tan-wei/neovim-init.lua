@@ -108,13 +108,13 @@ M.on_attach = function(client, bufnr)
     client.server_capabilities.documentFormattingProvider = false
   end
 
-  if client.name == "clangd" then
-    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
-  end
-  if client.name == "rust-analyzer" then
-    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
-  end
-  if client.name == "basedpyright" then
+  if
+    client.name == "clangd"
+    or client.name == "rust-analyzer"
+    or client.name == "basedpyright"
+    or client.name == "gopls"
+    or client.name == "ts_ls"
+  then
     vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
   end
   if client.name == "ccls" then
