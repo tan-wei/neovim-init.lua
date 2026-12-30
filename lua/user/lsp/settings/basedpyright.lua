@@ -1,11 +1,11 @@
 ---@type vim.lsp.Config
 local M = {
   settings = {
-    python = {
+    basedpyright = {
       analysis = {
         autoSearchPaths = true,
         diagnosticMode = "openFilesOnly",
-        useLibraryCodeForTypes = true,
+        typeCheckingMode = "standard",
       },
     },
   },

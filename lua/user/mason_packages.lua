@@ -10,6 +10,7 @@ end
 local windows_arm64 = is_windows_arm64()
 
 local lsp_servers = {
+  "basedpyright",
   "clangd",
   "jsonls",
   "just",
@@ -17,7 +18,7 @@ local lsp_servers = {
   "lua_ls",
   "marksman",
   "neocmake",
-  "pyright",
+  "ruff",
   "rust_analyzer",
   "texlab",
   "tinymist",
@@ -46,7 +47,6 @@ local M = {
   lsp_servers = lsp_servers,
   tools = {
     "ast_grep",
-    "black",
     "cmakelang",
     "cmakelint",
     "codespell",

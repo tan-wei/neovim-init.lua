@@ -114,6 +114,9 @@ M.on_attach = function(client, bufnr)
   if client.name == "rust-analyzer" then
     vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
   end
+  if client.name == "basedpyright" then
+    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+  end
   if client.name == "ccls" then
     compile_commands.enable_ccls_codelens(client, bufnr)
   end

@@ -466,7 +466,8 @@ local DASHBOARD_DEV_TOOLS = {
   { label = "clangd", bin = "clangd" },
   { label = "ccls", bin = "ccls" },
   { label = "rust-ls", bin = "rust-analyzer" },
-  { label = "pyright", bin = "pyright" },
+  { label = "basedpyright", bin = "basedpyright-langserver" },
+  { label = "ruff", bin = "ruff" },
   { label = "lua-ls", bin = "lua-language-server" },
   { label = "just", bin = "just" },
 }
