@@ -15,6 +15,12 @@ local M = {
     -- "rouge8/neotest-rust",
     "nvim-neotest/nvim-nio",
     {
+      "fredrikaverpil/neotest-golang",
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+      },
+    },
+    {
       "nvim-neotest/neotest-python",
       dependencies = {
         "nvim-lua/plenary.nvim",
@@ -405,6 +411,7 @@ M.config = function()
     },
     adapters = {
       require "rustaceanvim.neotest",
+      require "neotest-golang",
       require "neotest-python" {
         dap = { justMyCode = false },
       },
