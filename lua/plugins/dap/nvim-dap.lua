@@ -7,6 +7,7 @@ local M = {
     "theHamsta/nvim-dap-virtual-text",
     "ravsii/nvim-dap-envfile",
     "jbyuki/one-small-step-for-vimkind",
+    "mfussenegger/nvim-dap-python",
     "suketa/nvim-dap-ruby",
     { "tomblind/local-lua-debugger-vscode", build = "npm ci --legacy-peer-deps && npm run build" },
   },
@@ -38,10 +39,6 @@ M.config = function()
     type = "executable",
     command = "gdb",
     args = { "-i", "dap" },
-  }
-  dap.adapters.python = {
-    type = "executable",
-    command = "debugpy-adapter",
   }
   dap.adapters.codelldb = {
     type = "server",
@@ -85,6 +82,17 @@ M.config = function()
     config.pathBashdb = vim.fs.joinpath(bashdb, "bashdb")
     config.pathBashdbLib = bashdb
     callback { type = "executable", command = "bash-debug-adapter" }
+  end
+  local dap_python = require "dap-python"
+  dap_python.setup "debugpy-adapter"
+  if package.loaded["venv-selector"] then
+    local ok, vs = pcall(require, "venv-selector")
+    local py = ok and type(vs.python) == "function" and vs.python() or nil
+    if py and py ~= "" then
+      dap_python.resolve_python = function()
+        return py
+      end
+    end
   end
   require("dap-ruby").setup()
   local function prompt_executable()
