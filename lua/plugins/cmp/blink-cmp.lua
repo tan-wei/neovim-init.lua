@@ -18,6 +18,7 @@ local function build_dependencies()
     },
 
     -- Core community sources
+    "mayromr/blink-cmp-dap", -- dap repl
     "niuiic/blink-cmp-rg.nvim", -- ripgrep
     "Kaiser-Yang/blink-cmp-git", -- git
     "bahne-dev/csc.nvim", -- conventional commit scope completion from git history
@@ -46,6 +47,17 @@ local function build_dependencies()
       "kristijanhusak/vim-dadbod-completion",
       "zbirenbaum/copilot.lua",
       "benborla/at-file.nvim",
+      "alexandre-abrioux/blink-cmp-npm.nvim",
+      {
+        "jdrupal-dev/css-vars.nvim",
+        dependencies = { "saghen/blink.lib" },
+      },
+      "bydlw98/blink-cmp-sshconfig",
+      "bydlw98/blink-cmp-env",
+      "dynamotn/blink-cmp-zellij",
+      "junkblocker/blink-cmp-wezterm",
+      { url = "https://forge.barrettruth.com/barrettruth/blink-cmp-ghostty" },
+      "mgalliou/blink-cmp-tmux",
     })
   end
 
@@ -125,6 +137,15 @@ M.config = function()
     pandoc_references = "PANDOC_REFS",
     copilot = "COPILOT",
     dadbod = "DADBOD",
+    dap = "DAP",
+    npm = "NPM",
+    css_vars = "CSS_VARS",
+    sshconfig = "SSH",
+    env = "ENV",
+    ghostty = "GHOSTTY",
+    zellij = "ZELLIJ",
+    wezterm = "WEZTERM",
+    tmux = "TMUX",
     nvim_lsp_document_symbol = "LSP_SYMBOL",
     cmdline = "CMDLINE",
     at_file = "AT_FILE",
@@ -148,7 +169,9 @@ M.config = function()
       },
     }
   else
+    local client = require "util.client"
     local commit_filetypes = { "gitcommit", "NeogitCommitMessage", "jjdescription" }
+    local dap_sources = { "dap" }
     if profile.is_full() then
       default_sources = {
         "lsp",
@@ -160,14 +183,30 @@ M.config = function()
         "rg",
         "git",
         "yank",
+        "env",
         "copilot",
         "at_file",
       }
+      if client.is_zellij() then
+        table.insert(default_sources, "zellij")
+      end
+      if client.is_tmux() then
+        table.insert(default_sources, "tmux")
+      end
+      if client.is_wezterm() then
+        table.insert(default_sources, "wezterm")
+      end
+
       local commit_sources = { "snippets", "csc", "git", "gitmoji", "emoji", "spell" }
       local prose_doc_sources = { inherit_defaults = true, "pandoc_references", "emoji", "nerdfont", "latex", "spell" }
       local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
       local tex_sources = { inherit_defaults = true, "latex", "spell" }
+      local css_sources = { inherit_defaults = true, "css_vars" }
+      local ghostty_sources = { inherit_defaults = true, "ghostty" }
       per_filetype_sources = {
+        ["dap-repl"] = dap_sources,
+        dapui_watches = dap_sources,
+        dapui_hover = dap_sources,
         gitcommit = commit_sources,
         NeogitCommitMessage = commit_sources,
         jjdescription = commit_sources,
@@ -175,6 +214,16 @@ M.config = function()
         text = prose_text_sources,
         lua = { inherit_defaults = true, "lazydev" },
         sql = { inherit_defaults = true, "dadbod" },
+        json = { inherit_defaults = true, "npm" },
+        css = css_sources,
+        scss = css_sources,
+        less = css_sources,
+        html = css_sources,
+        javascriptreact = css_sources,
+        typescriptreact = css_sources,
+        sshconfig = { inherit_defaults = true, "sshconfig" },
+        ghostty = ghostty_sources,
+        config = ghostty_sources,
         markdown = prose_doc_sources,
         pandoc = prose_doc_sources,
         rmd = prose_doc_sources,
@@ -188,6 +237,9 @@ M.config = function()
       default_sources = { "lsp", "snippets", "buffer", "path", "calc", "rg", "git", "yank" }
       local commit_sources = { "snippets", "csc", "git" }
       per_filetype_sources = {
+        ["dap-repl"] = dap_sources,
+        dapui_watches = dap_sources,
+        dapui_hover = dap_sources,
         gitcommit = commit_sources,
         NeogitCommitMessage = commit_sources,
         jjdescription = commit_sources,
@@ -256,6 +308,11 @@ M.config = function()
         opts = {
           trigger_characters = { '"' },
         },
+      },
+      dap = {
+        name = "DAP",
+        module = "blink-cmp-dap",
+        score_offset = 10,
       },
       calc = {
         name = "calc",
@@ -346,6 +403,62 @@ M.config = function()
           max_entries = 1000,
           cache_ttl_ms = 5000,
         },
+      }
+      providers.npm = {
+        name = "NPM",
+        module = "blink-cmp-npm",
+        async = true,
+        score_offset = 100,
+        opts = {
+          ignore = {},
+          only_semantic_versions = true,
+          only_latest_version = false,
+        },
+      }
+      providers.css_vars = {
+        name = "CSS Vars",
+        module = "css-vars.blink",
+        score_offset = 5,
+      }
+      providers.sshconfig = {
+        name = "SshConfig",
+        module = "blink-cmp-sshconfig",
+        score_offset = 20,
+        opts = {
+          prefer_pre_generated = true,
+        },
+      }
+      providers.env = {
+        name = "Env",
+        module = "blink-cmp-env",
+        score_offset = -2,
+        opts = {
+          show_braces = false,
+          show_documentation_window = true,
+        },
+      }
+      providers.ghostty = {
+        name = "Ghostty",
+        module = "blink-cmp-ghostty",
+        score_offset = 20,
+      }
+      providers.zellij = {
+        name = "Zellij",
+        module = "blink-cmp-zellij",
+        score_offset = -6,
+        async = true,
+      }
+      providers.tmux = {
+        name = "Tmux",
+        module = "blink-cmp-tmux",
+        score_offset = -6,
+        async = true,
+      }
+      providers.wezterm = {
+        name = "WezTerm",
+        module = "blink-cmp-wezterm",
+        score_offset = -6,
+        async = true,
       }
     end
   end
