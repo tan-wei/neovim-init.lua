@@ -32,10 +32,23 @@ end
 M.config = function()
   local project_config = require "util.project_config"
   local has_schemat = require("util.provider").executable_exist "schemat"
+  local prettier = { "prettierd", "prettier", stop_after_first = true }
   local formatters_by_ft = {
     lua = { "stylua" },
     python = { "ruff_organize_imports", "ruff_format" },
-    javascript = { "prettierd", "prettier", stop_after_first = true },
+    go = { "goimports", "gofumpt" },
+    ruby = { "rubocop" },
+    javascript = prettier,
+    javascriptreact = prettier,
+    typescript = prettier,
+    typescriptreact = prettier,
+    html = prettier,
+    css = prettier,
+    scss = prettier,
+    less = prettier,
+    yaml = prettier,
+    markdown = prettier,
+    jsonc = prettier,
     rust = { "rustfmt" },
     c = { "clang_format" },
     cpp = { "clang_format" },
