@@ -56,7 +56,12 @@ local function build_dependencies()
       "bydlw98/blink-cmp-env",
       "dynamotn/blink-cmp-zellij",
       "junkblocker/blink-cmp-wezterm",
-      { url = "https://forge.barrettruth.com/barrettruth/blink-cmp-ghostty" },
+      {
+        url = "https://forge.barrettruth.com/barrettruth/blink-cmp-ghostty",
+        cond = function()
+          return require("util.provider").executable_exist "ghostty"
+        end,
+      },
       "mgalliou/blink-cmp-tmux",
     })
   end
@@ -202,7 +207,7 @@ M.config = function()
       local prose_text_sources = { inherit_defaults = true, "emoji", "nerdfont", "spell" }
       local tex_sources = { inherit_defaults = true, "latex", "spell" }
       local css_sources = { inherit_defaults = true, "css_vars" }
-      local ghostty_sources = { inherit_defaults = true, "ghostty" }
+      local has_ghostty = require("util.provider").executable_exist "ghostty"
       per_filetype_sources = {
         ["dap-repl"] = dap_sources,
         dapui_watches = dap_sources,
@@ -222,8 +227,6 @@ M.config = function()
         javascriptreact = css_sources,
         typescriptreact = css_sources,
         sshconfig = { inherit_defaults = true, "sshconfig" },
-        ghostty = ghostty_sources,
-        config = ghostty_sources,
         markdown = prose_doc_sources,
         pandoc = prose_doc_sources,
         rmd = prose_doc_sources,
@@ -233,6 +236,11 @@ M.config = function()
         plaintex = tex_sources,
         bib = tex_sources,
       }
+      if has_ghostty then
+        local ghostty_sources = { inherit_defaults = true, "ghostty" }
+        per_filetype_sources.ghostty = ghostty_sources
+        per_filetype_sources.config = ghostty_sources
+      end
     else
       default_sources = { "lsp", "snippets", "buffer", "path", "calc", "rg", "git", "yank" }
       local commit_sources = { "snippets", "csc", "git" }
@@ -437,11 +445,13 @@ M.config = function()
           show_documentation_window = true,
         },
       }
-      providers.ghostty = {
-        name = "Ghostty",
-        module = "blink-cmp-ghostty",
-        score_offset = 20,
-      }
+      if require("util.provider").executable_exist "ghostty" then
+        providers.ghostty = {
+          name = "Ghostty",
+          module = "blink-cmp-ghostty",
+          score_offset = 20,
+        }
+      end
       providers.zellij = {
         name = "Zellij",
         module = "blink-cmp-zellij",
