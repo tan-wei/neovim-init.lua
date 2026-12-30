@@ -61,6 +61,7 @@ local M = {
     "taplo",
     "tex-fmt",
     "typstyle",
+    "uv",
   },
   dap_adapters = dap_adapters,
 }
