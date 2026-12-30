@@ -64,6 +64,7 @@ local M = {
   "embedded_template",
   "enforce",
   "erlang",
+  "expl3",
   "facility",
   "faust",
   "fennel",
