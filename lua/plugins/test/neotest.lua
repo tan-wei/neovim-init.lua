@@ -15,6 +15,12 @@ local M = {
     -- "rouge8/neotest-rust",
     "nvim-neotest/nvim-nio",
     {
+      "nvim-neotest/neotest-python",
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+      },
+    },
+    {
       "orjangj/neotest-ctest",
       dependencies = {
         "nvim-lua/plenary.nvim",
@@ -399,6 +405,9 @@ M.config = function()
     },
     adapters = {
       require "rustaceanvim.neotest",
+      require "neotest-python" {
+        dap = { justMyCode = false },
+      },
       -- CTest may launch a wrapper instead of the test binary; neotest-ctest also expects
       -- CTest's JUnit output after DAP runs, so leave C/C++ test debugging disabled.
       wrap_ctest_with_cmake_tools(require("neotest-ctest").setup {
