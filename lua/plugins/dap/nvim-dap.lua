@@ -119,6 +119,83 @@ M.config = function()
     or { gdb_launch, codelldb_launch }
   dap.configurations.c = dap.configurations.cpp
 
+  dap.configurations.go = {
+    {
+      type = "delve",
+      name = "Launch file",
+      request = "launch",
+      program = "${file}",
+    },
+    {
+      type = "delve",
+      name = "Launch package",
+      request = "launch",
+      program = "${fileDirname}",
+    },
+    {
+      type = "delve",
+      name = "Debug test",
+      request = "launch",
+      mode = "test",
+      program = "${file}",
+    },
+    {
+      type = "delve",
+      name = "Debug test (package)",
+      request = "launch",
+      mode = "test",
+      program = "./${relativeFileDirname}",
+    },
+  }
+
+  local js_configs = {
+    {
+      type = "pwa-node",
+      request = "launch",
+      name = "Launch file",
+      program = "${file}",
+      cwd = "${workspaceFolder}",
+    },
+    {
+      type = "pwa-node",
+      request = "attach",
+      name = "Attach to process",
+      processId = require("dap.utils").pick_process,
+      cwd = "${workspaceFolder}",
+    },
+  }
+  for _, ft in ipairs { "javascript", "typescript", "javascriptreact", "typescriptreact" } do
+    dap.configurations[ft] = js_configs
+  end
+
+  local bash_configs = {
+    {
+      type = "bash",
+      request = "launch",
+      name = "Launch file",
+      program = "${file}",
+      cwd = "${fileDirname}",
+      file = "${file}",
+      pathBash = "bash",
+      pathCat = "cat",
+      pathMkfifo = "mkfifo",
+      pathPkill = "pkill",
+      args = {},
+      env = {},
+      terminalKind = "integrated",
+    },
+  }
+  dap.configurations.sh = bash_configs
+  dap.configurations.bash = bash_configs
+
+  dap.configurations.lua = {
+    {
+      type = "nlua",
+      request = "attach",
+      name = "Attach to running Neovim instance",
+    },
+  }
+
   local dapui = require "dapui"
   dap.listeners.after.event_initialized.dapui_config = function()
     dapui.open()
