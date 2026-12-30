@@ -725,6 +725,64 @@ M.config = function()
     end,
   }
 
+  local get_python_venv = memo_per_tick(function()
+    if vim.bo[0].filetype ~= "python" or not package.loaded["venv-selector"] then
+      return nil
+    end
+
+    local ok, vs = pcall(require, "venv-selector")
+    if not ok or type(vs.venv) ~= "function" then
+      return nil
+    end
+
+    local venv_path = vs.venv()
+    if type(venv_path) ~= "string" or venv_path == "" then
+      return nil
+    end
+
+    local name = vim.fs.basename(venv_path)
+    if name == ".venv" or name == "venv" then
+      local parent = vim.fs.basename(vim.fs.dirname(venv_path))
+      if parent and parent ~= "" then
+        return parent .. "/" .. name
+      end
+    end
+
+    return name
+  end)
+
+  local python_venv = badge {
+    function()
+      local venv_name = get_python_venv()
+      if not venv_name then
+        return ""
+      end
+
+      if not wider_than(115) then
+        return ""
+      end
+
+      if wider_than(160) then
+        return " " .. venv_name
+      end
+
+      return " " .. truncate(venv_name, 18)
+    end,
+    cond = function()
+      return get_python_venv() ~= nil
+    end,
+    color = function()
+      return rendered_background "DiffAdd" and "DiffAdd" or "Search"
+    end,
+    on_click = function(_, mouse_button)
+      if mouse_button == "l" then
+        vim.schedule(function()
+          vim.cmd "VenvSelect"
+        end)
+      end
+    end,
+  }
+
   local encoding = {
     function()
       return "󰈙 " .. vim.opt.fileencoding:get()
@@ -1139,10 +1197,17 @@ M.config = function()
       },
       "fancy_diagnostics",
     }
-    sections_c = vim.list_extend(
-      { profile_badge, cwd, project_config, ecolog_env, session, colorscheme, harpoon_status, multicursor_status },
-      macro_components_c
-    )
+    sections_c = vim.list_extend({
+      profile_badge,
+      cwd,
+      project_config,
+      ecolog_env,
+      python_venv,
+      session,
+      colorscheme,
+      harpoon_status,
+      multicursor_status,
+    }, macro_components_c)
     sections_x = vim.list_extend(noice_components_x, {
       csv_status,
       task_spinner,

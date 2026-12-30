@@ -814,6 +814,7 @@ function M.entries()
       mode = "n",
     },
     { "<leader>lS", "<cmd>FzfLua lsp_live_workspace_symbols<cr>", desc = "[l]sp workspace [S]ymbols", mode = "n" },
+    { "<leader>lv", "<cmd>VenvSelect<cr>", desc = "[l]sp [v]env select", mode = "n" },
     { "<leader>lR", group = "[l]sp [R]efactor", mode = { "n", "x" } },
     {
       "<leader>lRs",

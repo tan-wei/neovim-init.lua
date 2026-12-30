@@ -438,7 +438,7 @@ Scope notes:
 | `<leader>Ht` | `Htt`, `Hta`, `Htf`, `Htd`, `Htc`, `Htj`, `Htk` | TunnelVision symbol focus: toggle, add track, flow mode, dynamic mode, clear, next/prev occurrence (`;` / `,` repeatable) | No | TunnelVision submenu (`tunnelvision.nvim`); also toggled via `yov` |
 | `<leader>j` | `jj`, `jk`, `jcj`, `jck`, `jgj`, `jgk`, `jhj`, `jhk`, `jqj`, `jqk`, `jv`, `jl` | Portal jumplist / changelist / grapple / harpoon / quickfix jumps, mini.jump2d visible word / line | No | Jump namespace; `jv` / `jl` from mini.jump2d |
 | `<leader>L` | `Ld`, `Lr` | Linediff and reset | No | Line-diff namespace |
-| `<leader>l` | `la`, `ld`, `lD`, `lf`, `lF`, `lh`, `li`, `lI`, `lj`, `lk`, `ll`, `lo`, `lq`, `lr`, `ls`, `lS`, `lR` | LSP code actions, diagnostics, symbols, format, hover, rename, signature, outline, refactor | No | LSP namespace; `lR` opens the refactoring.nvim group |
+| `<leader>l` | `la`, `ld`, `lD`, `lf`, `lF`, `lh`, `li`, `lI`, `lj`, `lk`, `ll`, `lo`, `lq`, `lr`, `ls`, `lS`, `lv`, `lR` | LSP code actions, diagnostics, symbols, format, hover, rename, signature, outline, Python venv, refactor | No | LSP namespace; `lR` opens the refactoring.nvim group |
 | `<leader>lR` | `lRs`, `lRe`, `lRE`, `lRv`, `lRi`, `lRI` | Refactor select, extract function / to file, extract variable, inline variable / function | No | refactoring.nvim (`n` / `x` operators) |
 | `<leader>M` | `Mg`, `Mj`, `Ms`, `Mt` | Grapple mark / select / scopes / tags | No | Marks namespace |
 | `<leader>m` | `ma`, `mm`, `mn`, `mp`, `m1`, `m2`, `m3`, `m4` | Harpoon toggle, menu, prev/next, select slot | No | Harpoon namespace |
