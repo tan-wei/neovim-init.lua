@@ -76,10 +76,18 @@ local sections = {
       {
         name = "linters",
         default = {
+          actionlint = true,
           clangtidy = false,
+          cmakelint = true,
+          commitlint = true,
           cppcheck = false,
           cpplint = false,
           dotenv_linter = true,
+          golangcilint = true,
+          hadolint = true,
+          markdownlint_cli2 = true,
+          rubocop = true,
+          yamllint = true,
         },
       },
     },
