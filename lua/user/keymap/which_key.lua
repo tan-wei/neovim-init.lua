@@ -28,6 +28,19 @@ local function portal_jump(builtin_name, forward)
   return demicolon_call("portal_jump", builtin_name, forward)
 end
 
+local function live_rename()
+  local ok, lr = pcall(require, "live-rename")
+  if ok then
+    lr.rename { cursorpos = -1 }
+  else
+    vim.lsp.buf.rename()
+  end
+end
+
+local function code_actions_preview()
+  require("actions-preview").code_actions()
+end
+
 local function load_vim_highlighter()
   require("lazy").load { plugins = { "vim-highlighter" } }
 end
@@ -153,9 +166,9 @@ function M.entries()
     { "<leader><leader>", group = "quick", mode = { "n", "x" } },
     {
       "<leader><leader>a",
-      "<cmd>lua require('actions-preview').code_actions()<cr>",
+      code_actions_preview,
       desc = "quick code [a]ction",
-      mode = "n",
+      mode = { "n", "x" },
     },
     {
       "<leader><leader>b",
@@ -180,7 +193,7 @@ function M.entries()
       mode = "x",
     },
     { "<leader><leader>o", "<cmd>Outline<cr>", desc = "quick [o]utline", mode = "n" },
-    { "<leader><leader>r", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "quick [r]ename", mode = "n" },
+    { "<leader><leader>r", live_rename, desc = "quick [r]ename", mode = "n" },
     {
       "<leader><leader>s",
       function()
@@ -722,7 +735,7 @@ function M.entries()
     -- J --
 
     -- j --
-    { "<leader>j", group = "[j]ump", mode = "n" },
+    { "<leader>j", group = "[j]ump", mode = { "n", "x" } },
     { "<leader>jj", portal_jump("jumplist", true), desc = "[j]ump forward ([j])", mode = "n" },
     { "<leader>jk", portal_jump("jumplist", false), desc = "[j]ump backward ([k])", mode = "n" },
     { "<leader>jc", group = "[j]ump [c]hangelist", mode = "n" },
@@ -761,7 +774,7 @@ function M.entries()
     -- k --
 
     -- L --
-    { "<leader>L", group = "[L]ine diff", mode = "n" },
+    { "<leader>L", group = "[L]ine diff", mode = { "n", "x" } },
     { "<leader>Ld", ":Linediff<cr>", desc = "[L]ine [d]iff selection", mode = { "n", "x" } },
     { "<leader>Lr", "<cmd>LinediffReset<cr>", desc = "[L]ine diff [r]eset", mode = "n" },
 
@@ -770,9 +783,9 @@ function M.entries()
     -- Transition: also mapped to <leader><leader>a; can be removed once familiar
     {
       "<leader>la",
-      "<cmd>lua require('actions-preview').code_actions()<cr>",
+      code_actions_preview,
       desc = "[l]sp code [a]ctions",
-      mode = "n",
+      mode = { "n", "x" },
     },
     { "<leader>ld", "<cmd>FzfLua diagnostics_document<cr>", desc = "[l]sp [d]ocument diagnostics", mode = "n" },
     { "<leader>lD", "<cmd>FzfLua lsp_document_symbols<cr>", desc = "[l]sp [D]ocument symbols", mode = "n" },
@@ -798,9 +811,9 @@ function M.entries()
     { "<leader>ll", "<cmd>lua vim.lsp.codelens.run()<cr>", desc = "[l]sp code[l]ens", mode = "n" },
     -- Transition: also mapped to <leader><leader>o; can be removed once familiar
     { "<leader>lo", "<cmd>Outline<cr>", desc = "[l]sp [o]utline", mode = "n" },
-    { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "[l]sp [q]uickfix diagnostics", mode = "n" },
+    { "<leader>lq", "<cmd>lua vim.diagnostic.setloclist()<cr>", desc = "[l]sp loclist diagnostics ([q])", mode = "n" },
     -- Transition: also mapped to <leader><leader>r; can be removed once familiar
-    { "<leader>lr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "[l]sp [r]ename", mode = "n" },
+    { "<leader>lr", live_rename, desc = "[l]sp [r]ename", mode = "n" },
     {
       "<leader>ls",
       function()
@@ -1235,7 +1248,7 @@ function M.entries()
     -- S --
 
     -- s --
-    { "<leader>s", group = "[s]earch", mode = "n" },
+    { "<leader>s", group = "[s]earch", mode = { "n", "x" } },
     -- Transition: also mapped to <leader><leader>s; can be removed once familiar
     {
       "<leader>ss",
