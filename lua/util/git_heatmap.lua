@@ -456,6 +456,40 @@ local function get_current_branch(dir)
   return branch
 end
 
+local SESSION_LIST_TTL_NS = 5 * 1e9
+---@type { sessions: GitHeatmapSession[], fetched_at: integer }?
+local session_list_cache = nil
+local session_cache_augroup_ready = false
+
+local function invalidate_session_list_cache()
+  session_list_cache = nil
+end
+
+local function ensure_session_cache_autocmds()
+  if session_cache_augroup_ready then
+    return
+  end
+  session_cache_augroup_ready = true
+  vim.api.nvim_create_autocmd({ "FocusGained", "SessionLoadPost" }, {
+    group = vim.api.nvim_create_augroup("UserGitHeatmapSessionCache", { clear = true }),
+    callback = invalidate_session_list_cache,
+  })
+end
+
+---@param sessions GitHeatmapSession[]
+---@param limit? integer
+---@return GitHeatmapSession[]
+local function slice_sessions(sessions, limit)
+  if not limit or #sessions <= limit then
+    return sessions
+  end
+  local out = {}
+  for i = 1, limit do
+    out[i] = sessions[i]
+  end
+  return out
+end
+
 --- List saved auto-session entries (most recently used directories first),
 --- filtering out deleted directories and resolving each session's Git repo root.
 --- When a directory has multiple branch-specific sessions, prefer the one
@@ -463,6 +497,13 @@ end
 ---@param limit? integer
 ---@return GitHeatmapSession[]
 function M.list_sessions(limit)
+  ensure_session_cache_autocmds()
+
+  local now = vim.uv.hrtime()
+  if session_list_cache and (now - session_list_cache.fetched_at) < SESSION_LIST_TTL_NS then
+    return slice_sessions(session_list_cache.sessions, limit)
+  end
+
   local ok_lib, lib = pcall(require, "auto-session.lib")
   if not ok_lib or type(lib.get_session_list) ~= "function" then
     return {}
@@ -523,13 +564,14 @@ function M.list_sessions(limit)
       session_name = chosen.session_name,
       repo_root = M.get_repo_root(expanded),
     })
-
-    if limit and #sessions >= limit then
-      break
-    end
   end
 
-  return sessions
+  session_list_cache = {
+    sessions = sessions,
+    fetched_at = now,
+  }
+
+  return slice_sessions(sessions, limit)
 end
 
 --- Build the ordered list of Git repo targets available for the 24w heatmap.
