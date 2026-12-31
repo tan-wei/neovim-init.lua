@@ -2,13 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Python: Current file (debugpy)",
+      "name": "Python: Current file (debugpy, auto venv)",
+      "type": "python",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "stopOnEntry": true
+    },
+    {
+      "name": "Python: Current file (.venv)",
       "type": "python",
       "request": "launch",
       "program": "${file}",
       "cwd": "${workspaceFolder}",
       "stopOnEntry": true,
-      "python": "python3"
+      "pythonPath": "${workspaceFolder}/.venv/bin/python"
     }
   ]
 }

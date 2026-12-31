@@ -85,14 +85,38 @@ M.config = function()
   end
   local dap_python = require "dap-python"
   dap_python.setup "debugpy-adapter"
-  if package.loaded["venv-selector"] then
-    local ok, vs = pcall(require, "venv-selector")
-    local py = ok and type(vs.python) == "function" and vs.python() or nil
-    if py and py ~= "" then
-      dap_python.resolve_python = function()
+  -- Resolve the active interpreter dynamically on each launch so :VenvSelect
+  -- changes take effect even after nvim-dap is loaded, while still falling back
+  -- to local .venv/venv directories (dap-python skips its own fallback whenever
+  -- resolve_python is set).
+  dap_python.resolve_python = function()
+    if package.loaded["venv-selector"] then
+      local ok, vs = pcall(require, "venv-selector")
+      local py = ok and type(vs.python) == "function" and vs.python() or nil
+      if py and py ~= "" then
         return py
       end
     end
+
+    local is_windows = require("util.os").is_windows()
+    local roots = { vim.fn.getcwd() }
+    for _, client in ipairs(vim.lsp.get_clients { bufnr = 0 }) do
+      if client.config.root_dir and not vim.tbl_contains(roots, client.config.root_dir) then
+        table.insert(roots, client.config.root_dir)
+      end
+    end
+
+    for _, root in ipairs(roots) do
+      for _, folder in ipairs { ".venv", "venv", ".env", "env" } do
+        local candidate = is_windows and vim.fs.joinpath(root, folder, "Scripts", "python.exe")
+          or vim.fs.joinpath(root, folder, "bin", "python")
+        if vim.uv.fs_stat(candidate) then
+          return candidate
+        end
+      end
+    end
+
+    return nil
   end
   require("dap-ruby").setup()
   local function prompt_executable()
