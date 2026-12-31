@@ -42,7 +42,7 @@ Recommended dependencies:
 - native build tools for plugins and parsers:
 	- Unix: a C/C++ compiler (`gcc` or `clang`), `make`, and `cmake`
 	- Windows: MSVC Build Tools or `clang-cl`, plus `cmake`
-- `node` 22+ and `npm` for Mason JS/TS/Markdown packages (such as `ts_ls`, `eslint`, `prettierd`, `markdownlint-cli2`, `js-debug-adapter`), building `local-lua-debugger-vscode` via `lazy.nvim`, and `copilot.lua` (currently disabled by default in [lua/plugins/ai/copilot.lua](lua/plugins/ai/copilot.lua))
+- `node` 22+ and `npm` for Mason JS/TS/Markdown packages (such as `ts_ls`, `eslint`, `prettierd`, `markdownlint-cli2`, `js-debug-adapter`), building `local-lua-debugger-vscode` via `lazy.nvim`, and `copilot.lua` (currently disabled by default in [lua/plugins/tool/copilot.lua](lua/plugins/tool/copilot.lua))
 - `ruby` if you keep Mason automatic installation enabled, because the default Mason LSP list includes `solargraph`
 - language runtimes and external tools you actually use (`python`, `clangd`, `latex`, etc.)
 
@@ -112,7 +112,7 @@ prompt instead of Neovide's overlay.
 - [init.lua](init.lua): startup entrypoint
 - [lua/user](lua/user): user config, options, keymaps, autocommands, LSP setup, semantic token customization
 - [lua/plugins](lua/plugins): modular plugin specs grouped by domain
-- [lazy-lock.json](lazy-lock.json): pinned plugin versions, it's intentional ignore in git, to keep everything latest, :-P
+- `lazy-lock.json`: pinned plugin versions (intentionally ignored in git to keep everything latest, :-P)
 - `external/`: related tool configs such as kitty, ghostty, alacritty, wezterm, neovide, and goneovim
 - `templates/`: file templates
 - `spell/`: custom spell additions
@@ -252,7 +252,7 @@ Gitsigns setup is retained, so its Git-based signs/actions are not JJ-aware.
 
 The lowest-friction entry points are:
 
-- [lua/user/config.lua](lua/user/config.lua): top-level user switches such as completion engine
+- [lua/user/config.lua](lua/user/config.lua): top-level user switches such as completion engine, indent scope mode, and `icon_provider` (`"real-icons"` for Kitty-graphics PNG/SVG icons via `real-icons.nvim` when supported, or `"devicons"`)
 - [lua/user/profile.lua](lua/user/profile.lua): centralized `minimum` / `medium` / `full` performance profile manifest
 - [lua/user/local.lua.example](lua/user/local.lua.example): template for gitignored machine-local overrides (`cp lua/user/local.lua.example lua/user/local.lua`)
 - [lua/user/keymap](lua/user/keymap): centralized personal mappings (`plain.lua`, `lazy.lua`, `buffer.lua`, `which_key.lua`, `registry.lua`)
@@ -501,6 +501,8 @@ Scope notes:
 | Typst buffers | `<localleader>pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Toggle live preview, sync/follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/typst/typst-preview.lua](lua/plugins/typst/typst-preview.lua) |
 | Markdown buffers | `<localleader>pe`, `<localleader>og`/`ou`/`or`/`oG`, `<localleader>lf`/`lc`/`lb`/`lF`/`ld`/`ln`/`lp`/`ly`/`lY`/`lm`/`lD` | Export PDF (`:MdToPdf`), generate/update/remove/goto TOC (`vim-markdown-toc`), link navigation & management (`mkdnflow.nvim`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied on `FileType markdown` |
 | Table Mode active buffer | `\|` (`i`), `{\|`, `}\|`, `[\|`, `]\|`, `i\|`, `a\|`, `<localleader>tr`/`tdd`/`tdc`/`tic`/`tiC`/`tfa`/`tfe`/`t?`/`ts` | Auto-align on `\|`, cell motions/textobjs, realign, row/col edit, formulas, sort (`vim-table-mode`) | No | Dynamically attached while Table Mode is active and unmapped on disable via [lua/plugins/markdown/vim-table-mode.lua](lua/plugins/markdown/vim-table-mode.lua) (`table_mode_map_prefix = "<localleader>t"`) |
+| Hurl buffers | `<localleader>hA`, `ha`, `ht`, `hT`, `hr`, `hl`, `hm`, `he`, `hv`, `hV`, `h` (`x`) | Run all/entry/to-entry/from-entry HTTP requests, rerun last, toggle verbose/mode, manage env vars (`hurl.nvim`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied on `FileType hurl` (guarded if `hurl` CLI is absent) |
+| Venn active buffer | `H`, `J`, `K`, `L` (`n`), `f`, `F`, `d`, `o` (`x`) | Draw ASCII lines and boxes (`venn.nvim`) | Yes | Dynamically attached while Venn drawing mode is active (`:VennToggle` / `<leader>V`) and unmapped on disable via [lua/plugins/edit/venn.lua](lua/plugins/edit/venn.lua) |
 | NvimTree buffer | `P`, `<Esc>`, `<C-f>`, `<C-b>`, `<Tab>` | Preview, close preview, preview scroll, smart expand / preview | Mixed | Repo-local additions only; upstream `default_on_attach()` maps are not expanded here |
 
 ### Conflict detection workflow
@@ -522,14 +524,7 @@ Practical limitations:
 - `just keymap-docs` / `just keymap-docs-check` currently cover the centralized plain, lazy, buffer, and which-key registries that back the README inventory tables. Plugin-generated or attach-time families that are still documented only at a coarse summary level remain outside that strict coverage.
 - Upstream `key-analyzer.nvim` reads mappings via `vim.api.nvim_get_keymap()`, so it does not fully cover built-in families such as `<C-w>` and `z`, and it does not show buffer-local mappings.
 - `which-key.nvim` improves discoverability, but it does not validate conflicts or duplicate ownership.
-- There is currently no plugin in this repo that will reliably warn on every repo-internal conflict as soon as a mapping changes, especially across lazy-loaded, plugin-generated, and buffer-local mappings.
-
-If automatic warnings become a requirement, the more reliable next step is a repo-owned audit command or headless script that:
-
-1. collects global and buffer-local mappings,
-2. groups them by mode and lhs,
-3. flags duplicate lhs ownership,
-4. and checks whether builtin overrides or reviewed builtin-like slots are explicitly documented in this section and registry metadata.
+- `just keymap-audit-check` and `just keymap-docs-check` run automatically in CI to catch duplicate repo ownership, missing conflict metadata, and undocumented central mappings.
 
 ## Project-local config
 
@@ -672,6 +667,11 @@ In addition to plugin commands, this config exposes several repo-owned workflow 
 - `:ProfileInfo` / `:ProfileSet <minimum|medium|full>` — inspect or switch the active performance profile tier.
 - `:ConfigLocalCreate` / `:DebugConfigCreate` — scaffold `.nvim/nvim.lua` or `.vscode/{launch,tasks}.json` templates.
 - `:EnvInfo` — inspect runtime versions, detected frontend, tool availability, and backend status.
+- `:CleanLogs[!]` — truncate Neovim state and LSP log files in place (add `!` to delete them).
+- `:ColorschemePicker` — pick a registered colorscheme with live preview.
+- `:BufCloseMenu` / `:BufCloseOutsideCwd` — open batch buffer-close menu or close buffers outside the current working directory.
+- `:FormatDisable[!]` / `:FormatEnable` — toggle `conform.nvim` format-on-save globally or for the current buffer (`!`).
+- `:VennToggle` — toggle buffer-local ASCII diagram drawing mode (`venn.nvim`, also bound to `<leader>V`).
 
 ## Just recipes
 
@@ -684,7 +684,7 @@ Run `just` (or `just --list`) to inspect all available tasks in [justfile](justf
 | Keymap & health checks | `keymap-audit`, `keymap-audit-check`, `keymap-docs`, `keymap-docs-check`, `health-check`, `colorscheme-check`, `session-check`, `link-check` | Audit keymap conflicts & README coverage, run headless `:checkhealth`, test all colorschemes, run session regression suites, verify plugin URLs |
 | Profiles & performance | `profile-smoke`, `profile-smoke-current`, `startuptime` | Smoke-test `minimum`/`medium`/`full` tiers and measure headless `--startuptime` baseline |
 | Plugin lifecycle | `install`, `clean`, `sync`, `update`, `restore` | Headless `lazy.nvim` plugin management (accept optional plugin names) |
-| Bootstrap & maintenance | `bootstrap`, `bootstrap-lazy`, `bootstrap-treesitter`, `bootstrap-mason`, `bootstrap-smoke`, `bootstrap-info`, `treesitter-audit`, `treesitter-clean`, `update-vscode-unicode-data` | Headless setup/smoke verification, parser auditing/cleanup, and regenerating Unicode data |
+| Bootstrap & maintenance | `bootstrap`, `bootstrap-lazy`, `bootstrap-treesitter`, `bootstrap-mason`, `bootstrap-smoke`, `bootstrap-info`, `treesitter-audit`, `treesitter-clean`, `clean-logs`, `update-vscode-unicode-data` | Headless setup/smoke verification, parser auditing/cleanup, log cleanup, and regenerating Unicode data |
 
 ## Notes
 
