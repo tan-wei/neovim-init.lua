@@ -75,6 +75,7 @@ colorscheme-check:
 
 health-check:
 	@nvim --headless \
+		--cmd "{{bootstrap_preinit}}" \
 		"+lua dofile(vim.fn.fnamemodify('./scripts/health_check.lua', ':p')).check()" \
 		+qa!
 
