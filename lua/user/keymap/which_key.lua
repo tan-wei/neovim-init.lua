@@ -227,6 +227,39 @@ function M.entries()
     },
 
     -- a --
+    { "<leader>a", group = "[a]st swap", mode = "n" },
+    {
+      "<leader>an",
+      function()
+        require("nvim-treesitter-textobjects.swap").swap_next "@parameter.inner"
+      end,
+      desc = "[a]st swap [n]ext parameter",
+      mode = "n",
+    },
+    {
+      "<leader>ap",
+      function()
+        require("nvim-treesitter-textobjects.swap").swap_previous "@parameter.inner"
+      end,
+      desc = "[a]st swap [p]rev parameter",
+      mode = "n",
+    },
+    {
+      "<leader>af",
+      function()
+        require("nvim-treesitter-textobjects.swap").swap_next "@function.outer"
+      end,
+      desc = "[a]st swap next [f]unction",
+      mode = "n",
+    },
+    {
+      "<leader>aF",
+      function()
+        require("nvim-treesitter-textobjects.swap").swap_previous "@function.outer"
+      end,
+      desc = "[a]st swap prev [F]unction",
+      mode = "n",
+    },
 
     -- B --
 

@@ -677,192 +677,392 @@ return {
       },
     },
   },
-  -- {
-  --   plugin = "nvim-treesitter-textobjects",
-  --   family = "bracket",
-  --   maps = {
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[F",
-  --       rhs = "",
-  --       desc = "Previous function start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "F",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]F",
-  --       rhs = "",
-  --       desc = "Next function start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "F",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[C",
-  --       rhs = "",
-  --       desc = "Previous class start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "C",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]C",
-  --       rhs = "",
-  --       desc = "Next class start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "C",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[o",
-  --       rhs = "",
-  --       desc = "Previous loop start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "o",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]o",
-  --       rhs = "",
-  --       desc = "Next loop start",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "o",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[S",
-  --       rhs = "",
-  --       desc = "Previous scope",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "S",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]S",
-  --       rhs = "",
-  --       desc = "Next scope",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "S",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[z",
-  --       rhs = "",
-  --       desc = "Previous fold",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "z",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]z",
-  --       rhs = "",
-  --       desc = "Next fold",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "z",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "[D",
-  --       rhs = "",
-  --       desc = "Previous conditional",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "D",
-  --         direction = "prev",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --     {
-  --       mode = { "n", "x", "o" },
-  --       lhs = "]D",
-  --       rhs = "",
-  --       desc = "Next conditional",
-  --       opts = default_opts,
-  --       symbol = {
-  --         family = "bracket",
-  --         role = "motion",
-  --         namespace = "D",
-  --         direction = "next",
-  --         repeatable = true,
-  --         repeat_engine = "demicolon",
-  --       },
-  --     },
-  --   },
-  -- },
+  {
+    plugin = "nvim-treesitter-textobjects",
+    family = "bracket",
+    maps = {
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[F",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@function.outer", "textobjects", "start", false)
+        end,
+        desc = "Previous function start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "F",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]F",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@function.outer", "textobjects", "start", true)
+        end,
+        desc = "Next function start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "F",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[f",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@function.outer", "textobjects", "end", false)
+        end,
+        desc = "Previous function end",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "f",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]f",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@function.outer", "textobjects", "end", true)
+        end,
+        desc = "Next function end",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "f",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[C",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@class.outer", "textobjects", "start", false)
+        end,
+        desc = "Previous class start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "C",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]C",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@class.outer", "textobjects", "start", true)
+        end,
+        desc = "Next class start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "C",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[O",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump(
+            { "@loop.inner", "@loop.outer" },
+            "textobjects",
+            "start",
+            false
+          )
+        end,
+        desc = "Previous loop start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "O",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]O",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump(
+            { "@loop.inner", "@loop.outer" },
+            "textobjects",
+            "start",
+            true
+          )
+        end,
+        desc = "Next loop start",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "O",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[K",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@conditional.outer", "textobjects", "either", false)
+        end,
+        desc = "Previous conditional",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "K",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]K",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@conditional.outer", "textobjects", "either", true)
+        end,
+        desc = "Next conditional",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "K",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[,",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@parameter.inner", "textobjects", "start", false)
+        end,
+        desc = "Previous parameter",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = ",",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "],",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@parameter.inner", "textobjects", "start", true)
+        end,
+        desc = "Next parameter",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = ",",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "[Z",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@fold", "folds", "start", false)
+        end,
+        desc = "Previous treesitter fold",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "Z",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = { "n", "x", "o" },
+        lhs = "]Z",
+        rhs = function()
+          require("plugins.keymap.demicolon").ts_textobject_jump("@fold", "folds", "start", true)
+        end,
+        desc = "Next treesitter fold",
+        opts = default_opts,
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "Z",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+    },
+  },
+  {
+    plugin = "nvim-treesitter-textobjects",
+    family = "plain",
+    maps = {
+      {
+        mode = { "x", "o" },
+        lhs = "af",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@function.outer", "textobjects")
+        end,
+        desc = "outer function",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "if",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@function.inner", "textobjects")
+        end,
+        desc = "inner function",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "ac",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@class.outer", "textobjects")
+        end,
+        desc = "outer class",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "ic",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@class.inner", "textobjects")
+        end,
+        desc = "inner class",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "aa",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@parameter.outer", "textobjects")
+        end,
+        desc = "outer parameter",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "ia",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@parameter.inner", "textobjects")
+        end,
+        desc = "inner parameter",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "al",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@loop.outer", "textobjects")
+        end,
+        desc = "outer loop",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "il",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@loop.inner", "textobjects")
+        end,
+        desc = "inner loop",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "aC",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@conditional.outer", "textobjects")
+        end,
+        desc = "outer conditional",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "iC",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@conditional.inner", "textobjects")
+        end,
+        desc = "inner conditional",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "a/",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@comment.outer", "textobjects")
+        end,
+        desc = "outer comment",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "i/",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@comment.inner", "textobjects")
+        end,
+        desc = "inner comment",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "a=",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@assignment.outer", "textobjects")
+        end,
+        desc = "outer assignment",
+        opts = default_opts,
+      },
+      {
+        mode = { "x", "o" },
+        lhs = "i=",
+        rhs = function()
+          require("nvim-treesitter-textobjects.select").select_textobject("@assignment.inner", "textobjects")
+        end,
+        desc = "inner assignment",
+        opts = default_opts,
+      },
+    },
+  },
   {
     plugin = "yanky.nvim",
     family = "plain",

@@ -381,6 +381,7 @@ Scope notes:
 | `n` | `>p`, `<p`, `>P`, `<P`, `=p`, `=P` | Yanky shift / filter put helpers | Yes | Operator-style action family; intentionally non-repeatable |
 | `n`, `x` | `[m`, `]m`, `[M`, `]M` | Multicursor match add / skip | No | Repo-owned multicursor navigation |
 | `n` | `[t`, `]t`, `[T`, `]T` | Previous / next test, previous / next failed test | No | Repo-owned neotest motions; custom demicolon repeat wrapper |
+| `n`, `x`, `o` | `[F`, `]F`, `[f`, `]f`, `[C`, `]C`, `[O`, `]O`, `[K`, `]K`, `[,`, `],`, `[Z`, `]Z` | Previous / next function start/end, class start, loop start, conditional, parameter, treesitter fold | No | `nvim-treesitter-textobjects` (`main` branch); repeatable with demicolon |
 | `n` | `[o{option}`, `]o{option}` | toggle.nvim previous / next option state | No | Plugin-generated toggle prefix family |
 
 ### Bare keys and text-object families
@@ -410,6 +411,7 @@ Scope notes:
 | `n` | `q` in `qf`, `help`, `man`, `lspinfo` buffers | Close auxiliary window | Yes | Buffer-local override of macro recording key |
 | `n` | `yo{option}`, `[o{option}`, `]o{option}`, `yos` | toggle.nvim toggle / off / on option & status dashboard | No | Built-ins: `b` (bg), `cl` (conceal), `d`/`D` (diff), `l` (list), `n` (number), `r` (relnumber), `w` (wrap), `-` (cursorline); custom: `a` (autosave), `f`/`F` (buffer/global autoformat), `g` (git blame), `h` (inlay hints), `H` (hardtime), `i` (indent-blankline), `p` (pin buffer), `S` (spell), `t` (twilight), `T` (table mode), `v` (tunnel vision), `x` (diagnostics) |
 | `o`, `x` | `ii`, `ai`, `aI`, `iI`, `R`, `ag`, `ig`, `iS`, `aS`, `C`, `io`, `ao`, `iq`, `aq`, `Q`, `r`, `gG`, `i_`, `a_`, `\|`, `a\|`, `iv`, `av`, `ik`, `ak`, `L`, `in`, `an`, `!`, `iz`, `az`, `im`, `am`, `gw`, `gW`, `g;`, `iN`, `aN`, `.`, `i,`, `a,`, `iF`, `aF`, `i#`, `a#`, `iD`, `aD` | Extra text objects (indentation, subword, brackets, quotes, values, keys, numbers, diagnostics, folds, chain members, notebook cells, filepaths, colors, etc.) | Mixed | Managed via [lua/user/keymap/lazy.lua](lua/user/keymap/lazy.lua) for `nvim-various-textobjs` |
+| `x`, `o` | `af`, `if`, `ac`, `ic`, `aa`, `ia`, `al`, `il`, `aC`, `iC`, `a/`, `i/`, `a=`, `i=` | Tree-sitter text objects (function, class, parameter, loop, conditional, comment, assignment) | No | Managed via [lua/user/keymap/plain.lua](lua/user/keymap/plain.lua) for `nvim-treesitter-textobjects` (`main` branch) |
 
 ### `<leader>` families
 
@@ -420,6 +422,7 @@ Scope notes:
 | `<leader><leader>` | `a`, `b`, `g`, `o`, `r`, `s`, `S`, `t` | Quick L2 shortcuts: code actions, buffer menu, grug-far, outline, rename, Flash, Trouble diagnostics | No | High-frequency quick namespace; existing `<leader>` equivalents kept during transition |
 | `<leader>[`, `<leader>]` | `[`, `]` | Swap syntax sibling left / right | No | sibling-swap.nvim; repeatable with `.` |
 | `<leader>A` | `A` | Dashboard (Snacks / Alpha) | No | Standalone action |
+| `<leader>a` | `an`, `ap`, `af`, `aF` | Swap next/previous parameter or function (`nvim-treesitter-textobjects`) | No | AST swap namespace (`medium`+) |
 | `<leader>n` | `na` | `NodeAction` | No | Tree-sitter node actions |
 | `<leader>b` | `ba`, `bb`, `bn`, `bi`, `bI`, `bc`, `bC`, `bo`, `bO`, `bu`, `bxx`, `bxo`, `bxs`, `bxh`, `bxe`, `bxd`, `bxf`, `be`, `br`, `by`, `bY`, `b<Tab>`, `bp`, `bP`, `bf`, `bh`, `bl`, `bH`, `bL`, `bm`, `bM`, `bsd`, `bsl`, `bst`, `bsr` | Buffer navigation, alternate, close (current/force/others/unpinned/all/left/right, batch close menu/outside-cwd/saved/hidden/empty/directory/filetype), move left/right, new/reload/yank path, pick, menu, sort, indent-blankline toggle, and other-file submenu (`bO`) | No | Buffer namespace |
 | `<leader>bO` | `bOo`, `bOt`, `bOv`, `bOs`, `bOc` | Open alternate file, test file, vsplit, split, or clear remembered target (`other.nvim`) | No | Alternate-file submenu for C/C++, Rust, Python, Go, and Lua |

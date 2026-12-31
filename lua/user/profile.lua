@@ -460,6 +460,7 @@ local WHICH_KEY_PREFIX_TIER = {
   ["gz"] = "full",
   ["cr"] = "medium",
   ["gCr"] = "medium",
+  ["<leader>a"] = "medium",
   ["<leader>bO"] = "medium",
   ["<leader>C"] = "medium",
   ["<leader>D"] = "medium",

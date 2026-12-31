@@ -176,6 +176,25 @@ function M.loclist_jump(forward)
   end, { forward = forward })
 end
 
+---@param query string|string[]
+---@param query_group string
+---@param edge "start"|"end"|"either"
+---@param forward boolean
+function M.ts_textobject_jump(query, query_group, edge, forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    local move = require "nvim-treesitter-textobjects.move"
+    local method
+    if edge == "start" then
+      method = repeat_opts.forward and "goto_next_start" or "goto_previous_start"
+    elseif edge == "end" then
+      method = repeat_opts.forward and "goto_next_end" or "goto_previous_end"
+    else
+      method = repeat_opts.forward and "goto_next" or "goto_previous"
+    end
+    move[method](query, query_group)
+  end, { forward = forward })
+end
+
 -- Credit: https://github.com/mawkler/demicolon.nvim/issues/11#issuecomment-2821882735
 function M.flash_jump(options)
   require("demicolon.jump").repeatably_do(function(repeat_opts)
