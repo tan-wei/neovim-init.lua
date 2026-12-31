@@ -3,13 +3,34 @@ local s = luasnip.snippet
 local i = luasnip.insert_node
 local fmt = require("luasnip.extras.fmt").fmt
 
+--- Return true when the cursor is NOT inside a Typst math/formula AST node so
+--- `mk` / `dm` do not nest `$...$` inside an existing equation.
+local function not_in_mathzone()
+  local ok, node = pcall(vim.treesitter.get_node, { bufnr = 0 })
+  while ok and node do
+    local node_type = node:type()
+    if node_type == "math" or node_type == "formula" then
+      return false
+    end
+    node = node:parent()
+  end
+  return true
+end
+
 ---@type any[]
 local M = {
-  s({
-    trig = "mk",
-    name = "Inline Math",
-    dscr = "Typst inline math ($...$)",
-  }, fmt("${}$", { i(1) })),
+  s(
+    {
+      trig = "mk",
+      name = "Inline Math",
+      dscr = "Typst inline math ($...$)",
+    },
+    fmt("${}$", { i(1) }),
+    {
+      condition = not_in_mathzone,
+      show_condition = not_in_mathzone,
+    }
+  ),
 
   s(
     {
@@ -24,7 +45,11 @@ $
 $
       ]],
       { i(1) }
-    )
+    ),
+    {
+      condition = not_in_mathzone,
+      show_condition = not_in_mathzone,
+    }
   ),
 
   s(
