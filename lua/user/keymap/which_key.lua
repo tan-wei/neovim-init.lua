@@ -1243,6 +1243,23 @@ function M.entries()
     },
 
     -- Q --
+    { "<leader>Q", group = "[Q]uickfix / Loclist", mode = "n" },
+    {
+      "<leader>Qq",
+      function()
+        require("quicker").toggle()
+      end,
+      desc = "[Q]uickfix toggle ([q])",
+      mode = "n",
+    },
+    {
+      "<leader>Ql",
+      function()
+        require("quicker").toggle { loclist = true }
+      end,
+      desc = "[Q]uickfix [l]oclist toggle",
+      mode = "n",
+    },
 
     -- q --
     { "<leader>q", group = "[q]uick macro", mode = "n" },

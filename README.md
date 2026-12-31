@@ -450,6 +450,7 @@ Scope notes:
 | `<leader>o` | `o` | Smart open (frecency) | No | Standalone action |
 | `<leader>P` | `Pv`, `PV`, `Pe`, `PE`, `Pi`, `PI`, `Pp`, `PP`, `Pc`, `Pd`, `Ps`, `Pq`, `Pr`, `Pl` | Debug print var / motion / prompt / plain (below/above), comment toggle, delete, search, quickfix, reset counter, select logger | No | debugprint.nvim namespace (`n` / `x`); per-project logger presets via `.nvim/nvim.lua` |
 | `<leader>p` | `pd`, `pc`, `pu`, `pU`, `pf`, `ps`, `pv`, `pt`, `po` | Overlook peek / close / restore / focus / split / vsplit / tab / current window | No | Popup namespace |
+| `<leader>Q` | `Qq`, `Ql` | Toggle quickfix / location list (`quicker.nvim`) | No | Quickfix / Loclist namespace |
 | `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
 | `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |
 | `<leader>r` | `rc`, `rf`, `rs` | RunCode / RunFile / stop runner | No | Run namespace |
@@ -486,6 +487,7 @@ Scope notes:
 | CSV/TSV buffer | `<localleader>ta`, `<localleader>tA` | Align / clear virtual column spacing | No | Buffer-local registry entries applied by decisive.nvim on FileType |
 | Git conflict buffers | `co`, `ct`, `cb`, `c0`, `[x`, `]x` | Resolve conflict (ours / theirs / both / none) or jump conflicts (`diffs.nvim`) | No | Dynamically attached by [lua/plugins/git/diffs.lua](lua/plugins/git/diffs.lua) only when conflict markers are present |
 | `qf`, `help`, `man`, `lspinfo`, transient nofile floats | `q` | Close window | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) |
+| `qf` buffer | `>`, `<` | Expand / collapse quickfix context lines (`quicker.nvim`) | No | Configured via `keys` in [lua/plugins/quickfix/quicker.lua](lua/plugins/quickfix/quicker.lua) |
 | `checkhealth` tab | `q` | Close tab | Yes | Buffer-local helper from [lua/user/autocommands.lua](lua/user/autocommands.lua) with a safe fallback to close the window if it is the last tab |
 | Terminal buffers | `<Esc>`, `jk`, `<C-h>`, `<C-j>`, `<C-k>`, `<C-l>`, `<M-n>`, `<M-p>`, `<M-s>`, `<M-r>` | Leave terminal mode, move between windows, cycle/select/rename toggleterm instances | Yes | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/terminal/toggleterm.lua](lua/plugins/terminal/toggleterm.lua) |
 | Typst buffers | `<localleader>pt`, `ps`, `pf`, `pm`, `pM`, `pe` | Toggle live preview, sync/follow cursor, pin/unpin main file, export PDF (`typst-preview.nvim` + `tinymist`) | No | Buffer-local registry entries from [lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua) applied by [lua/plugins/typst/typst-preview.lua](lua/plugins/typst/typst-preview.lua) |
