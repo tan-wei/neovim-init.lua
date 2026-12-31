@@ -6,7 +6,7 @@ local M = {
 
 -- Shared spinner framework driving:
 -- - `overseer` task progress in lualine (util.overseer_progress)
--- - CMake generate/kits, CTest discovery, `:MdToPdf`, VimTeX, and `nvim-lint` (util.task_progress)
+-- - CMake generate/kits, CTest discovery, `nvim-justice`, `:MdToPdf`, VimTeX, and `nvim-lint` (util.task_progress)
 -- - Cursor `arc` spinner while LSP is busy (`LspProgress` or slow `LspRequest` > 250ms).
 -- `noice.nvim`'s bottom-right `mini` view continues rendering detailed `LspProgress` text alongside it.
 M.opts = {

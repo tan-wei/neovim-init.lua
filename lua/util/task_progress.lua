@@ -137,6 +137,22 @@ function M.is_running()
   return next(active_tasks) ~= nil
 end
 
+---@param key string
+---@return string
+function M.frame(key)
+  local entry = active_tasks[key]
+  if not entry then
+    return ""
+  end
+
+  local spinner = ensure_task_spinner(entry.pattern)
+  if not spinner then
+    return ""
+  end
+
+  return spinner.render(task_spinner_id(entry.pattern)) or ""
+end
+
 ---@param opts? { show_label?: boolean, show_elapsed?: boolean }
 ---@return string
 function M.status(opts)
@@ -151,13 +167,19 @@ function M.status(opts)
   end
 
   local spinner = ensure_task_spinner(primary.pattern)
-  local frame = spinner and spinner.render(task_spinner_id(primary.pattern)) or ""
-  if frame == "" then
-    return ""
+  local frame = ""
+  if spinner then
+    frame = spinner.render(task_spinner_id(primary.pattern)) or ""
+    if frame == "" then
+      return ""
+    end
   end
 
   opts = opts or {}
-  local parts = { frame }
+  local parts = {}
+  if frame ~= "" then
+    table.insert(parts, frame)
+  end
   if primary.icon ~= "" then
     table.insert(parts, primary.icon)
   end
