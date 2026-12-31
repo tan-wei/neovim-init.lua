@@ -1,6 +1,9 @@
 ---@type LazyPluginSpec
 local M = {
   "stevearc/profile.nvim",
+  -- Only load eagerly when startup profiling is requested via NVIM_PROFILE;
+  -- manual `<F1>` toggles still lazy-load on demand via `require("profile")`.
+  lazy = os.getenv "NVIM_PROFILE" == nil,
 }
 
 M.config = function()
