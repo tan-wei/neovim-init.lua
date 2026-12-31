@@ -70,7 +70,7 @@ M.init = function()
         return
       end
       local ft = vim.bo[vim.api.nvim_win_get_buf(target_win)].filetype
-      if ft ~= "snacks_dashboard" and ft ~= "alpha" then
+      if not require("util.filetypes").set({ "dashboard" })[ft] then
         return
       end
 

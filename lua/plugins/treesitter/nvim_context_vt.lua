@@ -29,17 +29,12 @@ M.config = function()
     enabled = true,
     prefix = " ➜",
     highlight = "NonText",
-    disable_ft = {
+    disable_ft = require("util.filetypes").ui_exclude {
       "markdown",
       "csv",
       "tsv",
-      "help",
       "man",
       "text",
-      "lazy",
-      "NvimTree",
-      "qf",
-      "toggleterm",
       "gitcommit",
     },
     disable_virtual_lines = false,

@@ -28,15 +28,7 @@ M.config = function()
         "quickfix",
         "nofile",
       },
-      filetype = {
-        "NvimTree",
-        "Outline",
-        "neo-tree",
-        "atone",
-        "undotree",
-        "gundo",
-        "qf",
-      },
+      filetype = require("util.filetypes").list({ "sidebar" }, { "qf", "neo-tree", "gundo" }),
     },
     animation = {
       enable = true,

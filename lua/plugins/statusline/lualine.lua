@@ -1228,7 +1228,10 @@ M.config = function()
       theme = "auto",
       component_separators = { left = "", right = "" },
       section_separators = { left = "", right = "" },
-      disabled_filetypes = { "alpha", "snacks_dashboard", "dashboard", "NvimTree", "Outline", "grug-far", "oil" },
+      disabled_filetypes = require("util.filetypes").list(
+        { "dashboard" },
+        { "NvimTree", "Outline", "grug-far", "oil" }
+      ),
       always_divide_middle = true,
     },
     sections = {

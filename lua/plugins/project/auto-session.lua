@@ -350,7 +350,7 @@ M.config = function()
       picker = "fzf",
       previewer = true,
     },
-    bypass_save_filetypes = { "alpha", "snacks_dashboard", "dashboard", "oil", "fzf", "Outline", "terminal" },
+    bypass_save_filetypes = require("util.filetypes").list({ "dashboard", "picker" }, { "oil", "Outline", "terminal" }),
     close_unsupported_windows = {
       preserve_filetypes = { "NvimTree" },
     },

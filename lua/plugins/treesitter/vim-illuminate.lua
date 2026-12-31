@@ -33,13 +33,7 @@ M.config = function()
       "regex",
     },
     delay = 100,
-    filetypes_denylist = {
-      "dirvish",
-      "fugitive",
-      "NvimTree",
-      "alpha",
-      "snacks_dashboard",
-    },
+    filetypes_denylist = require("util.filetypes").ui_exclude { "dirvish" },
     disable_keymaps = true,
   }
 end
