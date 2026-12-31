@@ -91,6 +91,7 @@ local DIR_DEFAULT_TIER = {
 local PLUGIN_TIER = {
   -- buffer
   ["buffer/bufferline"] = "minimum",
+  ["buffer/buffer_manager"] = "full",
 
   -- c++
   ["c++/ccls"] = "full",
@@ -108,7 +109,6 @@ local PLUGIN_TIER = {
   ["edit/nvim-surround"] = "minimum",
   ["edit/vim-repeat"] = "minimum",
   ["edit/suda"] = "minimum",
-  ["edit/auto-save"] = "full",
   ["edit/comment-box"] = "full",
   ["edit/esqueleto"] = "full",
   ["edit/hexmode"] = "full",
@@ -129,6 +129,7 @@ local PLUGIN_TIER = {
   -- general
   ["general/Comment"] = "minimum",
   ["general/colorscheme-randomizer"] = "minimum",
+  ["general/auto-save"] = "full",
   ["general/nvim-fundo"] = "full",
   ["general/twilight"] = "full",
   ["general/vim-scriptease"] = "full",
@@ -141,6 +142,7 @@ local PLUGIN_TIER = {
   ["git/advanced-git-search"] = "full",
   ["git/difftastic"] = "full",
   ["git/gv"] = "full",
+  ["git/vgit"] = "full",
   ["git/vim-flog"] = "full",
 
   -- indent
@@ -558,9 +560,11 @@ function M.is_plugin_active(plugin_name)
     if lazy_cfg.plugins[resolved] ~= nil then
       return true
     end
-    local bare = resolved:gsub("%.nvim$", ""):gsub("%.lua$", "")
+    local resolved_lower = resolved:lower()
+    local bare_lower = resolved_lower:gsub("%.nvim$", ""):gsub("%.lua$", "")
     for name, _ in pairs(lazy_cfg.plugins) do
-      if name == resolved or name:gsub("%.nvim$", ""):gsub("%.lua$", "") == bare then
+      local name_lower = name:lower()
+      if name_lower == resolved_lower or name_lower:gsub("%.nvim$", ""):gsub("%.lua$", "") == bare_lower then
         return true
       end
     end
@@ -655,7 +659,11 @@ function M.set_local_profile(tier)
     "return {",
   }
   for _, k in ipairs(keys) do
-    out[#out + 1] = string.format("  %s = %s,", k, vim.inspect(existing[k]))
+    local formatted = vim.inspect(existing[k]):gsub("\n", "\n  ")
+    local entry = string.format("  %s = %s,", k, formatted)
+    for _, line in ipairs(vim.split(entry, "\n", { plain = true })) do
+      out[#out + 1] = line
+    end
   end
   out[#out + 1] = "}"
 

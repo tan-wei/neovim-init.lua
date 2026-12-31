@@ -1273,7 +1273,7 @@ return {
     },
   },
   {
-    plugin = "treewalker.nvim",
+    plugin = "Treewalker.nvim",
     family = "plain",
     maps = {
       {
