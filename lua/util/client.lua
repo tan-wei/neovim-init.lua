@@ -154,11 +154,13 @@ end
 
 M.is_neovim_qt = function()
   local ui_name = get_attached_gui_name()
-  return vim.g.nvim_qt ~= nil
-    or vim.g.GuiLoaded ~= nil
-    or vim.env.NVIM_QT_RUNNING == "1"
-    or ui_name == "nvim-qt"
-    or ui_name == "neovim-qt"
+  if ui_name == "nvim-qt" or ui_name == "neovim-qt" then
+    return true
+  end
+  if M.is_neovide() or M.is_goneovim() or M.is_fvim() then
+    return false
+  end
+  return vim.g.nvim_qt ~= nil or vim.g.GuiLoaded ~= nil or vim.env.NVIM_QT_RUNNING == "1"
 end
 
 M.is_goneovim = function()
