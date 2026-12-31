@@ -257,16 +257,24 @@ local function read_text_file(path, size)
 end
 
 local function relative_to_root(fullpath, root)
-  if not fullpath or not root then
+  local norm_path = path_util.normalize(fullpath)
+  local norm_root = path_util.normalize(root)
+  if not norm_path or not norm_root then
     return nil
   end
 
-  if fullpath == root then
+  local cmp_path = path_util.compare_key(norm_path)
+  local cmp_root = path_util.compare_key(norm_root)
+  if cmp_path == cmp_root then
     return ""
   end
 
-  if fullpath:sub(1, #root + 1) == root .. "/" then
-    return fullpath:sub(#root + 2)
+  if cmp_root == "/" then
+    return norm_path:sub(1, 1) == "/" and norm_path:sub(2) or nil
+  end
+
+  if cmp_path:sub(1, #cmp_root + 1) == cmp_root .. "/" then
+    return norm_path:sub(#norm_root + 2)
   end
 
   return nil

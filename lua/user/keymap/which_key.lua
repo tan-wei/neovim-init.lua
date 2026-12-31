@@ -870,11 +870,14 @@ function M.entries()
     {
       "<leader>ls",
       function()
-        if vim.g.completion_engine == "blink" then
-          vim.lsp.buf.signature_help()
-        else
-          require("lsp_signature").toggle_float_win()
+        if vim.g.completion_engine ~= "blink" then
+          local ok, lsp_signature = pcall(require, "lsp_signature")
+          if ok then
+            lsp_signature.toggle_float_win()
+            return
+          end
         end
+        vim.lsp.buf.signature_help()
       end,
       desc = "[l]sp [s]ignature help",
       mode = "n",

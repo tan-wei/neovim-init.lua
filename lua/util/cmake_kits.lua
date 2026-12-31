@@ -600,6 +600,8 @@ local function make_msvc_candidate(installation, toolchain_root, tool_version, a
     C = compiler_path,
     CXX = compiler_path,
     version = tool_version,
+    host_architecture = arch.host_architecture,
+    target_architecture = arch.target_architecture,
     name_hint = build_msvc_name(installation, tool_version, arch),
     description = installation.displayName or installation.installationPath,
     environmentVariables = environment_variables,
