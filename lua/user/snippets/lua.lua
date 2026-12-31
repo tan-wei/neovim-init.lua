@@ -1,17 +1,11 @@
 local luasnip = require "luasnip"
 local s = luasnip.snippet
 local sn = luasnip.snippet_node
-local isn = luasnip.indent_snippet_node
 local t = luasnip.text_node
 local i = luasnip.insert_node
 local f = luasnip.function_node
 local c = luasnip.choice_node
-local d = luasnip.dynamic_node
-local events = require "luasnip.util.events"
-local ai = require "luasnip.nodes.absolute_indexer"
 local fmt = require("luasnip.extras.fmt").fmt
-local m = require("luasnip.extras").m
-local lambda = require("luasnip.extras").l
 
 local function typed_snippet(type_name, template, nodes)
   return sn(nil, fmt("---@type " .. type_name .. "\n" .. template, nodes))
@@ -973,34 +967,84 @@ local M = {
   s(
     {
       trig = "plu",
-      name = "Plugin",
-      dscr = "Choice-based lazy.nvim plugin spec",
+      name = "Plugin (Basic)",
+      dscr = "Basic lazy.nvim plugin spec (minimal / opts / config)",
     },
     c(1, {
       plugin_minimal(),
-      plugin_config(),
       plugin_opts(),
+      plugin_config(),
+    })
+  ),
+
+  s(
+    {
+      trig = "plue",
+      name = "Plugin (Event)",
+      dscr = "Event-triggered lazy.nvim plugin spec",
+    },
+    c(1, {
       plugin_event(),
       plugin_event_opts(),
       plugin_event_config(),
-      plugin_dependencies(),
-      plugin_dependencies_opts(),
-      plugin_dependencies_config(),
-      plugin_event_dependencies(),
-      plugin_event_dependencies_opts(),
-      plugin_event_dependencies_config(),
+    })
+  ),
+
+  s(
+    {
+      trig = "pluk",
+      name = "Plugin (Cmd)",
+      dscr = "Command-triggered lazy.nvim plugin spec",
+    },
+    c(1, {
       plugin_cmd(),
       plugin_cmd_opts(),
       plugin_cmd_config(),
       plugin_cmd_dependencies(),
       plugin_cmd_dependencies_opts(),
       plugin_cmd_dependencies_config(),
+    })
+  ),
+
+  s(
+    {
+      trig = "pluf",
+      name = "Plugin (FileType)",
+      dscr = "Filetype-triggered lazy.nvim plugin spec",
+    },
+    c(1, {
       plugin_ft(),
       plugin_ft_opts(),
       plugin_ft_config(),
       plugin_ft_dependencies_opts(),
       plugin_ft_dependencies_config(),
       plugin_ft_cmd_dependencies_opts(),
+    })
+  ),
+
+  s(
+    {
+      trig = "plud",
+      name = "Plugin (Dependencies)",
+      dscr = "Dependency-based lazy.nvim plugin spec",
+    },
+    c(1, {
+      plugin_dependencies(),
+      plugin_dependencies_opts(),
+      plugin_dependencies_config(),
+      plugin_event_dependencies(),
+      plugin_event_dependencies_opts(),
+      plugin_event_dependencies_config(),
+    })
+  ),
+
+  s(
+    {
+      trig = "plux",
+      name = "Plugin (Advanced)",
+      dscr = "Advanced lazy.nvim plugin spec (enabled / branch / build / version)",
+    },
+    c(1, {
       plugin_enabled_config(),
       plugin_event_enabled_config(),
       plugin_branch_dependencies_config(),
@@ -1110,30 +1154,27 @@ return M
     {
       trig = "sni",
       name = "Snippet",
+      dscr = "LuaSnip snippet module matching lua/user/snippets/ structure",
     },
     fmt(
       [[
 local luasnip = require "luasnip"
 local s = luasnip.snippet
 local sn = luasnip.snippet_node
-local isn = luasnip.indent_snippet_node
 local t = luasnip.text_node
 local i = luasnip.insert_node
 local f = luasnip.function_node
 local c = luasnip.choice_node
-local d = luasnip.dynamic_node
-local r = luasnip.restore_node
-local events = require "luasnip.util.events"
-local ai = require "luasnip.nodes.absolute_indexer"
 local fmt = require("luasnip.extras.fmt").fmt
-local m = require("luasnip.extras").m
-local lambda = require("luasnip.extras").l
 
-return {{
+---@type any[]
+local M = {{
   {}
 }}
+
+return M
   ]],
-      i(1, "snippet")
+      { i(1, "-- snippets") }
     )
   ),
 }
