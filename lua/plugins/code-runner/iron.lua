@@ -72,10 +72,46 @@ M.config = function()
     }
   end
 
+  -- Cling / ROOT / clang-repl use LLVM line editors rather than ANSI bracketed
+  -- paste, and upstream iron.fts.cpp has a multi-line nil-return bug.
+  local function plain_lines_format(lines)
+    if #lines == 0 then
+      return {}
+    end
+    local formatted = vim.deepcopy(lines)
+    formatted[#formatted] = formatted[#formatted] .. "\13"
+    return formatted
+  end
+
+  local cpp_repl = {
+    command = function()
+      return first_command {
+        { "cling" },
+        { "root", "-l" },
+        { "clang-repl" },
+      }
+    end,
+    format = plain_lines_format,
+  }
+
   require("iron.core").setup {
     config = {
       scratch_repl = true,
       repl_definition = {
+        c = cpp_repl,
+        cpp = cpp_repl,
+        cling = {
+          command = { "cling" },
+          format = plain_lines_format,
+        },
+        root = {
+          command = { "root", "-l" },
+          format = plain_lines_format,
+        },
+        clang_repl = {
+          command = { "clang-repl" },
+          format = plain_lines_format,
+        },
         python = {
           command = python_repl_command,
           format = common.bracketed_paste_python,
