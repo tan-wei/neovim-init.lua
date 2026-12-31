@@ -847,7 +847,7 @@ function M.entries()
     -- Transition: also mapped to yof / [of / ]of (and yoF global); can be removed once familiar
     { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "[l]sp [F]ormat off", mode = "n" },
     { "<leader>lh", "<cmd>lua vim.lsp.buf.hover()<cr>", desc = "[l]sp [h]over", mode = "n" },
-    { "<leader>li", "<cmd>LspInfo<cr>", desc = "[l]sp [i]nfo", mode = "n" },
+    { "<leader>li", "<cmd>checkhealth vim.lsp<cr>", desc = "[l]sp [i]nfo", mode = "n" },
     { "<leader>lI", "<cmd>Mason<cr>", desc = "[l]sp [I]nstall (Mason)", mode = "n" },
     {
       "<leader>lj",
