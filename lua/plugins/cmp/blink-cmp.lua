@@ -62,7 +62,12 @@ local function build_dependencies()
         "jdrupal-dev/css-vars.nvim",
         dependencies = { "saghen/blink.lib" },
       },
-      "bydlw98/blink-cmp-sshconfig",
+      {
+        "bydlw98/blink-cmp-sshconfig",
+        build = function()
+          require("blink-cmp-sshconfig").build(true)
+        end,
+      },
       "bydlw98/blink-cmp-env",
       "dynamotn/blink-cmp-zellij",
       "junkblocker/blink-cmp-wezterm",

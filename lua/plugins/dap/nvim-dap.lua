@@ -35,11 +35,14 @@ M.config = function()
     vim.fn.sign_define(name, sign)
   end
 
-  dap.adapters.gdb = {
-    type = "executable",
-    command = "gdb",
-    args = { "-i", "dap" },
-  }
+  local has_gdb = require("util.provider").executable_exist "gdb"
+  if has_gdb then
+    dap.adapters.gdb = {
+      type = "executable",
+      command = "gdb",
+      args = { "-i", "dap" },
+    }
+  end
   dap.adapters.codelldb = {
     type = "server",
     port = "${port}",
@@ -131,16 +134,20 @@ M.config = function()
     cwd = "${workspaceFolder}",
     stopOnEntry = false,
   }
-  local gdb_launch = {
-    name = "Launch (GDB)",
-    type = "gdb",
-    request = "launch",
-    program = prompt_executable,
-    cwd = "${workspaceFolder}",
-    stopAtBeginningOfMainSubprogram = true,
-  }
-  dap.configurations.cpp = require("util.os").is_macos() and { codelldb_launch, gdb_launch }
-    or { gdb_launch, codelldb_launch }
+  if has_gdb then
+    local gdb_launch = {
+      name = "Launch (GDB)",
+      type = "gdb",
+      request = "launch",
+      program = prompt_executable,
+      cwd = "${workspaceFolder}",
+      stopAtBeginningOfMainSubprogram = true,
+    }
+    dap.configurations.cpp = require("util.os").is_macos() and { codelldb_launch, gdb_launch }
+      or { gdb_launch, codelldb_launch }
+  else
+    dap.configurations.cpp = { codelldb_launch }
+  end
   dap.configurations.c = dap.configurations.cpp
 
   dap.configurations.go = {

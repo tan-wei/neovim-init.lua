@@ -4,6 +4,7 @@ local noopfn = function() end
 
 ---@type vim.lsp.Config
 local M = {
+  enabled = require("util.provider").executable_exist "ccls",
   before_init = function(_, config)
     local ok, cmake = pcall(require, "cmake-tools")
     if ok then

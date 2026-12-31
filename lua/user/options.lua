@@ -87,6 +87,13 @@ elseif client.is_goneovim() then
   require("user.goneovim").setup()
 end
 
+-- Disable unused Neovim remote plugin host providers (no installed plugins
+-- rely on node/perl/python3/ruby rplugins; avoids slow probes and checkhealth warnings).
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_python3_provider = 0
+vim.g.loaded_ruby_provider = 0
+
 -- other options
 vim.g.rust_recommended_style = 0
 
