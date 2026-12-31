@@ -846,7 +846,7 @@ function M.entries()
     { "<leader>lf", "<cmd>FormatEnable<cr>", desc = "[l]sp [f]ormat on", mode = "n" },
     -- Transition: also mapped to yof / [of / ]of (and yoF global); can be removed once familiar
     { "<leader>lF", "<cmd>FormatDisable!<cr>", desc = "[l]sp [F]ormat off", mode = "n" },
-    { "<leader>lh", "<cmd>lua vim.lsp.buf.hover({ border = 'rounded' })<cr>", desc = "[l]sp [h]over", mode = "n" },
+    { "<leader>lh", "<cmd>lua vim.lsp.buf.hover()<cr>", desc = "[l]sp [h]over", mode = "n" },
     { "<leader>li", "<cmd>LspInfo<cr>", desc = "[l]sp [i]nfo", mode = "n" },
     { "<leader>lI", "<cmd>Mason<cr>", desc = "[l]sp [I]nstall (Mason)", mode = "n" },
     {
@@ -871,7 +871,7 @@ function M.entries()
       "<leader>ls",
       function()
         if vim.g.completion_engine == "blink" then
-          vim.lsp.buf.signature_help { border = "rounded" }
+          vim.lsp.buf.signature_help()
         else
           require("lsp_signature").toggle_float_win()
         end

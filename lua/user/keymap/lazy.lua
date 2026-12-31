@@ -4,7 +4,7 @@ local function peek_fold_or_hover()
   local ufo = require "ufo"
   local winid = ufo.peekFoldedLinesUnderCursor()
   if not winid then
-    vim.lsp.buf.hover { border = "rounded" }
+    vim.lsp.buf.hover()
   end
 end
 
