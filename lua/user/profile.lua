@@ -239,6 +239,8 @@ local COLOR_MIN_SET = to_set(COLORSCHEME_MINIMUM)
 local COLOR_MED_SET = to_set(COLORSCHEME_MEDIUM)
 
 local cached_local = nil
+local cached_disabled_set = nil
+local cached_extra_set = nil
 local cached_loaded = false
 local cached_tier = nil
 local cached_source = nil
@@ -250,6 +252,8 @@ function M.local_overrides()
   end
   cached_loaded = true
   cached_local = {}
+  cached_disabled_set = {}
+  cached_extra_set = {}
 
   local local_path = vim.fs.joinpath(vim.fn.stdpath "config", "lua", "user", "local.lua")
   if not vim.uv.fs_stat(local_path) then
@@ -259,6 +263,8 @@ function M.local_overrides()
   local ok, result = pcall(dofile, local_path)
   if ok and type(result) == "table" then
     cached_local = result
+    cached_disabled_set = to_set(result.disabled_plugins)
+    cached_extra_set = to_set(result.extra_plugins)
   elseif not ok then
     vim.schedule(function()
       vim.notify("Failed to load lua/user/local.lua: " .. tostring(result), vim.log.levels.WARN, {
@@ -384,16 +390,14 @@ end
 ---@param stem string
 ---@return boolean
 function M.spec_enabled(dir, stem)
-  local local_cfg = M.local_overrides()
+  M.local_overrides()
   local key = dir .. "/" .. stem
 
-  local disabled = to_set(local_cfg.disabled_plugins)
-  if disabled[key] then
+  if cached_disabled_set[key] then
     return false
   end
 
-  local extra = to_set(local_cfg.extra_plugins)
-  if extra[key] then
+  if cached_extra_set[key] then
     return true
   end
 
@@ -669,6 +673,8 @@ function M.set_local_profile(tier)
 
   vim.fn.writefile(out, local_path)
   cached_loaded = false
+  cached_disabled_set = nil
+  cached_extra_set = nil
   cached_tier = nil
   cached_source = nil
   vim.notify(
