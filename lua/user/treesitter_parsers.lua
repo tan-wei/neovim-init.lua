@@ -288,6 +288,7 @@ local M = {
   "tlaplus",
   "todotxt",
   "toml",
+  "tssexp",
   "tsv",
   "tsx",
   "turtle",
