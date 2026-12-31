@@ -19,7 +19,6 @@ concurrency:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   stylua:
@@ -122,6 +121,7 @@ jobs:
       - name: 🔧 Install system dependencies
         shell: bash
         run: |
+          set -euo pipefail
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
@@ -131,16 +131,6 @@ jobs:
 
       - name: 🔧 Setup Neovim & XDG environment
         uses: ./xdg/nvim/.github/actions/setup-nvim-env
-
-      - name: 💾 Restore lazy.nvim plugin caches (read-only)
-        uses: ./xdg/nvim/.github/actions/restore-lazy-cache
-        with:
-          bypass_cache: ${{ inputs.bypass_cache }}
-
-      - name: 📦 Sync plugins (lazy.nvim)
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-lazy
 
       - name: 🔗 Run link check
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -169,6 +159,7 @@ jobs:
       - name: 🔧 Install system dependencies
         shell: bash
         run: |
+          set -euo pipefail
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
@@ -192,6 +183,7 @@ jobs:
         if: matrix.tier != 'minimum'
         shell: bash
         run: |
+          set -euo pipefail
           echo "::group::Install tree-sitter-cli"
           set -x
           archive="$RUNNER_TEMP/tree-sitter-linux-x64.gz"
@@ -207,7 +199,9 @@ jobs:
 
           echo "::group::Install lazygit"
           set -x
-          LAZYGIT_VERSION=$(curl -sI "https://github.com/jesseduffield/lazygit/releases/latest" | grep -i "location:" | tail -1 | sed 's/.*\/v//' | tr -d '\r')
+          LAZYGIT_VERSION=$(curl -fsSLI "https://github.com/jesseduffield/lazygit/releases/latest" \
+            | awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); sub(/^.*\/v?/, "", $2); ver = $2 } END { print ver }')
+          test -n "$LAZYGIT_VERSION"
           curl -fsSLo "$RUNNER_TEMP/lazygit.tar.gz" \
             "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_x86_64.tar.gz"
           tar -xzf "$RUNNER_TEMP/lazygit.tar.gz" -C "$RUNNER_TEMP" lazygit
@@ -323,6 +317,9 @@ jobs:
   bootstrap-smoke:
     name: ${{ matrix.os_name }} (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -379,6 +376,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          set -euo pipefail
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
@@ -480,6 +478,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
+          set -euo pipefail
           echo "::group::Install tree-sitter-cli"
           set -x
           archive="$RUNNER_TEMP/${{ matrix.tree_sitter_unix_archive }}"
@@ -584,6 +583,7 @@ jobs:
           fingerprint: 'true'
 
       - name: 📦 Sync plugins (lazy.nvim)
+        id: lazy-sync
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-lazy
@@ -625,7 +625,7 @@ jobs:
         run: just startuptime
 
       - name: 📊 Print environment & bootstrap info
-        if: always() && steps.lazy-cache.outcome == 'success'
+        if: always() && steps.lazy-sync.outcome == 'success'
         working-directory: ${{ github.workspace }}/xdg/nvim
         env:
           CI_RUNNER_LABEL: "${{ matrix.os_name }} (${{ matrix.arch }}, ${{ matrix.runner }})"
@@ -703,6 +703,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          set -euo pipefail
           prune_prefix() {
             local prefix="$1"
             local keep_key="$2"

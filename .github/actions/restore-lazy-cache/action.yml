@@ -82,6 +82,7 @@ runs:
 
     - name: Unpack cached lazy.nvim plugins
       id: lazy-unpack
+      if: inputs.bypass_cache != 'true'
       shell: bash
       run: |
         set -euo pipefail

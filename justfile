@@ -62,6 +62,7 @@ keymap-docs-check:
 link-check:
 	@nvim --headless \
 		--cmd "{{bootstrap_preinit}}" \
+		--cmd "lua vim.g.bootstrap_skip_lazy_install = true" \
 		"+lua dofile(vim.fn.fnamemodify('./scripts/link_check.lua', ':p')).check()" \
 		+qa!
 
