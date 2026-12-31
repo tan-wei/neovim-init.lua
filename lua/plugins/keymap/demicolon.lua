@@ -2,10 +2,10 @@
 local M = {
   "mawkler/demicolon.nvim",
   event = "BufReadPost",
-  dependencies = {
+  dependencies = require("user.profile").at_least "medium" and {
     "nvim-treesitter/nvim-treesitter",
     "nvim-treesitter/nvim-treesitter-textobjects",
-  },
+  } or {},
 }
 
 function M.treewalker_jump(axis, forward)

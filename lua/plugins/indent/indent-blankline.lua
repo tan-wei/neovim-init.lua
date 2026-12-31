@@ -2,7 +2,7 @@
 local M = {
   "lukas-reineke/indent-blankline.nvim",
   dependencies = require("user.profile").is_full() and {
-    "https://gitlab.com/HiPhish/rainbow-delimiters.nvim",
+    "HiPhish/rainbow-delimiters.nvim",
   } or {},
   event = { "BufReadPost", "BufNewFile" },
 }

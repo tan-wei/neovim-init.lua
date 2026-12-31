@@ -1,9 +1,11 @@
 ---@type LazyPluginSpec
 local M = {
   "b0o/nvim-tree-preview.lua",
-  dependencies = {
+  dependencies = (require("user.profile").is_full() and require("util.package").enabled_unix_only()) and {
     "nvim-lua/plenary.nvim",
     "3rd/image.nvim",
+  } or {
+    "nvim-lua/plenary.nvim",
   },
   lazy = true,
 }
@@ -11,7 +13,7 @@ local M = {
 M.opts = function()
   return {
     image_preview = {
-      enable = require("util.provider").image_protocol_support(),
+      enable = require("user.profile").is_full() and require("util.provider").image_protocol_support(),
       patterns = {
         ".*%.avif$",
         ".*%.bmp$",

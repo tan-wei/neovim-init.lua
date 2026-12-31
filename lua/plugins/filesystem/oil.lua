@@ -1,9 +1,11 @@
 ---@type LazyPluginSpec
 local M = {
   "stevearc/oil.nvim",
-  dependencies = {
+  dependencies = require("user.profile").at_least "medium" and {
     "nvim-tree/nvim-web-devicons",
     "ingur/fzf-oil.nvim",
+  } or {
+    "nvim-tree/nvim-web-devicons",
   },
   cmd = "Oil",
 }
@@ -15,7 +17,7 @@ M.init = function()
 end
 
 M.opts = function()
-  local fzf_oil = require "fzf-oil"
+  local ok_fzf_oil, fzf_oil = pcall(require, "fzf-oil")
   return {
     default_file_explorer = false,
     show_hidden_files = true,
@@ -25,17 +27,8 @@ M.opts = function()
       "size",
       "mtime",
     },
-    -- float = {
-    --   padding = 4,
-    --   max_width = 180,
-    --   max_height = 0,
-    --   border = "rounded",
-    --   win_options = {
-    --     winblend = 10,
-    --   },
-    -- },
-    float = fzf_oil.float,
-    preview_win = fzf_oil.preview_win,
+    float = ok_fzf_oil and fzf_oil.float or nil,
+    preview_win = ok_fzf_oil and fzf_oil.preview_win or nil,
     constrain_cursor = "editable",
     watch_for_changes = true,
     keymaps = {

@@ -1,10 +1,10 @@
 ---@type LazyPluginSpec
 local M = {
   "folke/zen-mode.nvim",
-  dependencies = {
+  dependencies = require("user.profile").is_full() and {
     "folke/twilight.nvim",
     "TaDaa/vimade",
-  },
+  } or {},
   cmd = "ZenMode",
 }
 
