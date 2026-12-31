@@ -1504,13 +1504,13 @@ function M.entries()
     {
       "<leader>td",
       function()
-        if vim.bo.filetype ~= "rust" then
-          vim.notify("Neotest DAP debugging is only configured for Rust", vim.log.levels.WARN)
+        if vim.bo.filetype == "c" or vim.bo.filetype == "cpp" then
+          vim.notify("Neotest DAP debugging is not supported for C/C++ (neotest-ctest)", vim.log.levels.WARN)
           return
         end
         require("neotest").run.run { strategy = "dap" }
       end,
-      desc = "[t]est [d]ebug nearest Rust test",
+      desc = "[t]est [d]ebug nearest test",
       mode = "n",
     },
     { "<leader>tl", "<cmd>lua require('neotest').run.run_last()<cr>", desc = "[t]est run [l]ast", mode = "n" },

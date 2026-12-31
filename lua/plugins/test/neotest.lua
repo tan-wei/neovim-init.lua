@@ -32,6 +32,12 @@ local M = {
         "nvim-lua/plenary.nvim",
       },
     },
+    {
+      "nvim-neotest/neotest-plenary",
+      dependencies = {
+        "nvim-lua/plenary.nvim",
+      },
+    },
   },
   lazy = true,
   cmd = "Neotest",
@@ -415,6 +421,7 @@ M.config = function()
       require "neotest-python" {
         dap = { justMyCode = false },
       },
+      require "neotest-plenary",
       -- CTest may launch a wrapper instead of the test binary; neotest-ctest also expects
       -- CTest's JUnit output after DAP runs, so leave C/C++ test debugging disabled.
       wrap_ctest_with_cmake_tools(require("neotest-ctest").setup {
