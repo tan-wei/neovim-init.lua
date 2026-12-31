@@ -164,104 +164,108 @@ local function read_file_bytes(path)
   return type(data) == "string" and data or nil
 end
 
-M.opts = {
-  cmake_build_directory = "build/${kit}/${kitGenerator}/${variant:buildType}",
-  cmake_build_options = build_options(),
-  cmake_compile_commands_options = {
-    action = require("util.os").is_windows() and "copy" or "soft_link",
-    target = function()
-      return require("util.cmake_project").get_active_root() or vim.uv.cwd()
-    end,
-  },
-  cmake_kits_path = require("util.cmake_kits").get_path(),
-  cmake_kit_scanner = {
-    additional_search_dirs = {},
-    additional_compiler_search_dirs = {},
-    mingw_search_dirs = {},
-    msvc_search_dirs = {},
-    use_macos_default_search_dirs = true,
-    use_mingw_default_search_dirs = true,
-    use_msvc_default_search_dirs = true,
-    vswhere_path = nil,
-    msvc_command = nil,
-  },
-  cmake_project_discovery = {
-    entry_filters = {
-      enabled = true,
-      exclude_path_patterns = {
-        "/vendor/",
-        "/third_party/",
-        "/third-party/",
-        "/_deps/",
-        "/deps/",
-        "/vcpkg_installed/",
+-- Defer option table construction (util.os CPU count, util.cmake_kits path)
+-- until cmake-tools.nvim actually loads on C/C++/CMake buffers or commands.
+M.opts = function()
+  return {
+    cmake_build_directory = "build/${kit}/${kitGenerator}/${variant:buildType}",
+    cmake_build_options = build_options(),
+    cmake_compile_commands_options = {
+      action = require("util.os").is_windows() and "copy" or "soft_link",
+      target = function()
+        return require("util.cmake_project").get_active_root() or vim.uv.cwd()
+      end,
+    },
+    cmake_kits_path = require("util.cmake_kits").get_path(),
+    cmake_kit_scanner = {
+      additional_search_dirs = {},
+      additional_compiler_search_dirs = {},
+      mingw_search_dirs = {},
+      msvc_search_dirs = {},
+      use_macos_default_search_dirs = true,
+      use_mingw_default_search_dirs = true,
+      use_msvc_default_search_dirs = true,
+      vswhere_path = nil,
+      msvc_command = nil,
+    },
+    cmake_project_discovery = {
+      entry_filters = {
+        enabled = true,
+        exclude_path_patterns = {
+          "/vendor/",
+          "/third_party/",
+          "/third-party/",
+          "/_deps/",
+          "/deps/",
+          "/vcpkg_installed/",
+        },
       },
     },
-  },
-  cmake_executor = {
-    name = "overseer",
-    opts = {},
-    default_opts = {
-      quickfix = {
-        show = "only_on_error",
-        position = "belowright",
-        size = 10,
-        encoding = "utf-8",
-        auto_close_when_success = true,
-      },
-      overseer = {
-        new_task_opts = {
-          components = {
-            "on_exit_set_status",
-            { "on_complete_notify", statuses = { "FAILURE" } },
-            { "on_complete_dispose", require_view = { "SUCCESS", "FAILURE" } },
-            {
-              "on_output_quickfix",
-              open = false,
-              open_on_exit = "failure",
-              open_height = 10,
-              focus = true,
-              items_only = true,
-              set_diagnostics = true,
-              tail = false,
+    cmake_executor = {
+      name = "overseer",
+      opts = {},
+      default_opts = {
+        quickfix = {
+          show = "only_on_error",
+          position = "belowright",
+          size = 10,
+          encoding = "utf-8",
+          auto_close_when_success = true,
+        },
+        overseer = {
+          new_task_opts = {
+            components = {
+              "on_exit_set_status",
+              { "on_complete_notify", statuses = { "FAILURE" } },
+              { "on_complete_dispose", require_view = { "SUCCESS", "FAILURE" } },
+              {
+                "on_output_quickfix",
+                open = false,
+                open_on_exit = "failure",
+                open_height = 10,
+                focus = true,
+                items_only = true,
+                set_diagnostics = true,
+                tail = false,
+              },
             },
           },
+          on_new_task = function(task)
+            shorten_cmake_overseer_task_name(task)
+            attach_cmake_quickfix_lifecycle(task)
+          end,
         },
-        on_new_task = function(task)
-          shorten_cmake_overseer_task_name(task)
-          attach_cmake_quickfix_lifecycle(task)
-        end,
+        terminal = {},
       },
-      terminal = {},
     },
-  },
-  cmake_runner = {
-    name = "overseer",
-    opts = {},
-    default_opts = {
-      quickfix = {
-        show = "only_on_error",
-        position = "belowright",
-        size = 10,
-        encoding = "utf-8",
-        auto_close_when_success = true,
+    cmake_runner = {
+      name = "overseer",
+      opts = {},
+      default_opts = {
+        quickfix = {
+          show = "only_on_error",
+          position = "belowright",
+          size = 10,
+          encoding = "utf-8",
+          auto_close_when_success = true,
+        },
+        toggleterm = {
+          direction = "float",
+          close_on_exit = false,
+          auto_scroll = true,
+          singleton = true,
+        },
+        overseer = {
+          new_task_opts = {},
+          on_new_task = function(task)
+            open_overseer_task_list()
+          end,
+        },
+        terminal = {},
       },
-      toggleterm = {
-        direction = "float",
-        close_on_exit = false,
-        auto_scroll = true,
-        singleton = true,
-      },
-      overseer = {
-        new_task_opts = {},
-        on_new_task = function(task)
-          open_overseer_task_list()
-        end,
-      },
-      terminal = {},
     },
-  },
-}
+  }
+end
 
 M.config = function(_, opts)
   local cmake_tools = require "cmake-tools"
