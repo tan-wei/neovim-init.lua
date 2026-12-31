@@ -1,5 +1,10 @@
 local profile = require "user.profile"
 
+local function is_copilot_enabled()
+  local ok, spec = pcall(require, "plugins.tool.copilot")
+  return ok and type(spec) == "table" and spec.enabled ~= false
+end
+
 local function build_dependencies()
   if profile.is_minimum() then
     return {}
@@ -33,8 +38,14 @@ local function build_dependencies()
   }
 
   if profile.is_full() then
+    if is_copilot_enabled() then
+      vim.list_extend(deps, {
+        "giuxtaposition/blink-cmp-copilot", -- copilot
+        "zbirenbaum/copilot.lua",
+      })
+    end
+
     vim.list_extend(deps, {
-      "giuxtaposition/blink-cmp-copilot", -- copilot
       "moyiz/blink-emoji.nvim", -- emoji
       "MahanRahmati/blink-nerdfont.nvim", -- nerdfont
       "ribru17/blink-cmp-spell", -- spell
@@ -45,7 +56,6 @@ local function build_dependencies()
       -- STATUS: [DISABLED] ray-x/cmp-treesitter crashes via blink.compat (params nil).
       -- "ray-x/cmp-treesitter",
       "kristijanhusak/vim-dadbod-completion",
-      "zbirenbaum/copilot.lua",
       "benborla/at-file.nvim",
       "alexandre-abrioux/blink-cmp-npm.nvim",
       {
@@ -182,9 +192,11 @@ M.config = function()
         "git",
         "yank",
         "env",
-        "copilot",
         "at_file",
       }
+      if is_copilot_enabled() then
+        table.insert(default_sources, "copilot")
+      end
       if client.is_zellij() then
         table.insert(default_sources, "zellij")
       end
@@ -322,18 +334,20 @@ M.config = function()
     }
 
     if profile.is_full() then
-      providers.copilot = {
-        name = "Copilot",
-        module = "blink-cmp-copilot",
-        score_offset = 100,
-        async = true,
-        transform_items = function(_, items)
-          for _, item in ipairs(items) do
-            item.kind = copilot_kind_idx
-          end
-          return items
-        end,
-      }
+      if is_copilot_enabled() then
+        providers.copilot = {
+          name = "Copilot",
+          module = "blink-cmp-copilot",
+          score_offset = 100,
+          async = true,
+          transform_items = function(_, items)
+            for _, item in ipairs(items) do
+              item.kind = copilot_kind_idx
+            end
+            return items
+          end,
+        }
+      end
       providers.emoji = {
         name = "Emoji",
         module = "blink-emoji",

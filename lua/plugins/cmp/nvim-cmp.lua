@@ -1,3 +1,8 @@
+local function is_copilot_enabled()
+  local ok, spec = pcall(require, "plugins.tool.copilot")
+  return ok and type(spec) == "table" and spec.enabled ~= false
+end
+
 ---@type LazyPluginSpec
 local M = {
   "hrsh7th/nvim-cmp",
@@ -50,6 +55,7 @@ local M = {
     "davidsierradz/cmp-conventionalcommits",
     {
       "zbirenbaum/copilot-cmp",
+      enabled = is_copilot_enabled,
       dependencies = {
         "zbirenbaum/copilot.lua",
       },
@@ -127,8 +133,11 @@ M.config = function()
       },
       dup = 0,
     },
-    { name = "copilot", group_index = 2 },
   }
+
+  if is_copilot_enabled() then
+    table.insert(default_cmp_sources, { name = "copilot", group_index = 2 })
+  end
 
   local quoted_name = function(name)
     return "»" .. name .. "«"
@@ -170,6 +179,24 @@ M.config = function()
       }
     end,
   })
+
+  local comparators = {
+    cmp.config.compare.recently_used,
+    cmp.config.compare.offset,
+    cmp.config.compare.exact,
+    cmp.config.compare.score,
+    cmp.config.compare.scopes,
+    require "clangd_extensions.cmp_scores",
+    require("cmp-under-comparator").under,
+    cmp.config.compare.sort_text,
+    cmp.config.compare.locality,
+    cmp.config.compare.kind,
+    cmp.config.compare.length,
+    cmp.config.compare.order,
+  }
+  if is_copilot_enabled() then
+    table.insert(comparators, 1, require("copilot_cmp.comparators").prioritize)
+  end
 
   cmp.setup {
     snippet = {
@@ -221,21 +248,7 @@ M.config = function()
     },
 
     sorting = {
-      comparators = {
-        require("copilot_cmp.comparators").prioritize,
-        cmp.config.compare.recently_used,
-        cmp.config.compare.offset,
-        cmp.config.compare.exact,
-        cmp.config.compare.score,
-        cmp.config.compare.scopes,
-        require "clangd_extensions.cmp_scores",
-        require("cmp-under-comparator").under,
-        cmp.config.compare.sort_text,
-        cmp.config.compare.locality,
-        cmp.config.compare.kind,
-        cmp.config.compare.length,
-        cmp.config.compare.order,
-      },
+      comparators = comparators,
     },
     formatting = {
       fields = { "abbr", "kind", "menu" },
