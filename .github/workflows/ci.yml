@@ -51,6 +51,61 @@ jobs:
       - name: Run stylua check
         run: just stylua-check
 
+  static-checks:
+    name: Static checks (ShellCheck, keymap docs, LuaLS)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout config
+        uses: actions/checkout@v7
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: 🔧 Install Neovim nightly
+        uses: ./.github/actions/setup-nvim-env
+        with:
+          setup_xdg: 'false'
+
+      - name: 🔧 Install shellcheck and lua-language-server
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "::group::Ensure shellcheck"
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck --version | head -n 2
+          echo "::endgroup::"
+
+          echo "::group::Install lua-language-server"
+          set -x
+          luals_tag=$(curl -fsSLI "https://github.com/LuaLS/lua-language-server/releases/latest" \
+            | awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); sub(/^.*\//, "", $2); tag = $2 } END { print tag }')
+          test -n "$luals_tag"
+          archive="$RUNNER_TEMP/lua-language-server.tar.gz"
+          install_dir="$RUNNER_TEMP/lua-language-server"
+          mkdir -p "$install_dir"
+          curl -fsSLo "$archive" \
+            "https://github.com/LuaLS/lua-language-server/releases/download/${luals_tag}/lua-language-server-${luals_tag}-linux-x64.tar.gz"
+          tar -xzf "$archive" -C "$install_dir"
+          echo "$install_dir/bin" >> "$GITHUB_PATH"
+          set +x
+          echo "::endgroup::"
+
+      - name: 🐚 Run shellcheck
+        run: just shellcheck
+
+      - name: 📋 Run keymap docs check
+        run: just keymap-docs-check
+
+      - name: 🔍 Run LuaLS static analysis
+        run: just lua-check
+
   link-check:
     name: Plugin link check
     runs-on: ubuntu-latest
@@ -64,22 +119,9 @@ jobs:
         with:
           path: xdg/nvim
 
-      - name: 🔧 Setup environment
+      - name: 🔧 Install system dependencies
         shell: bash
         run: |
-          echo "::group::Export XDG paths"
-          set -x
-          export XDG_CONFIG_HOME="$GITHUB_WORKSPACE/xdg"
-          export XDG_DATA_HOME="$RUNNER_TEMP/xdg-data"
-          export XDG_STATE_HOME="$RUNNER_TEMP/xdg-state"
-          export XDG_CACHE_HOME="$RUNNER_TEMP/xdg-cache"
-          echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" >> "$GITHUB_ENV"
-          echo "XDG_DATA_HOME=$XDG_DATA_HOME" >> "$GITHUB_ENV"
-          echo "XDG_STATE_HOME=$XDG_STATE_HOME" >> "$GITHUB_ENV"
-          echo "XDG_CACHE_HOME=$XDG_CACHE_HOME" >> "$GITHUB_ENV"
-          set +x
-          echo "::endgroup::"
-
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
@@ -87,58 +129,18 @@ jobs:
           set +x
           echo "::endgroup::"
 
-          echo "::group::Prepare XDG directories"
-          set -x
-          mkdir -p "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-          set +x
-          echo "::endgroup::"
+      - name: 🔧 Setup Neovim & XDG environment
+        uses: ./xdg/nvim/.github/actions/setup-nvim-env
 
-          echo "::group::Install Neovim nightly"
-          set -x
-          archive="$RUNNER_TEMP/nvim-linux-x86_64.tar.gz"
-          curl -fsSLo "$archive" \
-            "https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz"
-          tar -xzf "$archive" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
-          set +x
-          echo "::endgroup::"
-
-      - name: Install Jujutsu
-        uses: taiki-e/install-action@v2
+      - name: 💾 Restore lazy.nvim plugin caches (read-only)
+        uses: ./xdg/nvim/.github/actions/restore-lazy-cache
         with:
-          tool: jj-cli
+          bypass_cache: ${{ inputs.bypass_cache }}
 
-      - name: 💾 Restore shared lazy.nvim plugins (read-only)
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v4-restore
-          restore-keys: |
-            lazy-shared-unix-v4-
-          enableCrossOsArchive: true
-
-      - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: .ci-cache/lazy-native
-          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
-          restore-keys: |
-            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: 📦 Bootstrap plugins
+      - name: 📦 Sync plugins (lazy.nvim)
+        working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
-        run: |
-          lazy_dir="$XDG_DATA_HOME/nvim/lazy"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
-          cd "${{ github.workspace }}/xdg/nvim"
-          echo "::group::Sync plugins (lazy.nvim)"
-          set -x
-          just bootstrap-lazy
-          set +x
-          echo "::endgroup::"
+        run: just bootstrap-lazy
 
       - name: 🔗 Run link check
         working-directory: ${{ github.workspace }}/xdg/nvim
@@ -164,22 +166,9 @@ jobs:
         with:
           path: xdg/nvim
 
-      - name: 🔧 Setup environment
+      - name: 🔧 Install system dependencies
         shell: bash
         run: |
-          echo "::group::Export XDG paths"
-          set -x
-          export XDG_CONFIG_HOME="$GITHUB_WORKSPACE/xdg"
-          export XDG_DATA_HOME="$RUNNER_TEMP/xdg-data"
-          export XDG_STATE_HOME="$RUNNER_TEMP/xdg-state"
-          export XDG_CACHE_HOME="$RUNNER_TEMP/xdg-cache"
-          echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" >> "$GITHUB_ENV"
-          echo "XDG_DATA_HOME=$XDG_DATA_HOME" >> "$GITHUB_ENV"
-          echo "XDG_STATE_HOME=$XDG_STATE_HOME" >> "$GITHUB_ENV"
-          echo "XDG_CACHE_HOME=$XDG_CACHE_HOME" >> "$GITHUB_ENV"
-          set +x
-          echo "::endgroup::"
-
           echo "::group::Install system dependencies"
           set -x
           sudo apt-get update
@@ -192,52 +181,12 @@ jobs:
           set +x
           echo "::endgroup::"
 
-          echo "::group::Prepare XDG directories"
-          set -x
-          mkdir -p "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-          set +x
-          echo "::endgroup::"
+      - name: 🔧 Setup Neovim & XDG environment
+        uses: ./xdg/nvim/.github/actions/setup-nvim-env
 
-          echo "::group::Install Neovim nightly"
-          set -x
-          archive="$RUNNER_TEMP/nvim-linux-x86_64.tar.gz"
-          curl -fsSLo "$archive" \
-            "https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz"
-          tar -xzf "$archive" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
-          set +x
-          echo "::endgroup::"
-
-      - name: Set up Python
+      - name: 🔧 Setup language toolchains
         if: matrix.tier != 'minimum'
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
-          check-latest: true
-
-      - name: Set up Node.js
-        if: matrix.tier != 'minimum'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'latest'
-
-      - name: Set up Go
-        if: matrix.tier != 'minimum'
-        uses: actions/setup-go@v7
-        with:
-          go-version: 'stable'
-          check-latest: true
-          cache: false
-
-      - name: Set up Ruby
-        if: matrix.tier != 'minimum'
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: 'ruby'
-
-      - name: Set up Rust toolchain
-        if: matrix.tier != 'minimum'
-        uses: dtolnay/rust-toolchain@stable
+        uses: ./xdg/nvim/.github/actions/setup-toolchains
 
       - name: 🔧 Install extra CLI tools
         if: matrix.tier != 'minimum'
@@ -285,45 +234,11 @@ jobs:
         with:
           tool: jj-cli
 
-      - name: 🔑 Compute plugin cache paths
-        id: lazy-cache-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          lazy_dir=$(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          echo "lazy_dir=$lazy_dir" >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Restore shared lazy.nvim plugins (read-only)
-        id: lazy-shared-restore
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
+      - name: 💾 Restore lazy.nvim plugin caches (read-only)
+        id: lazy-cache
+        uses: ./xdg/nvim/.github/actions/restore-lazy-cache
         with:
-          path: .ci-cache/lazy-shared
-          key: lazy-shared-unix-v4-restore
-          restore-keys: |
-            lazy-shared-unix-v4-
-          enableCrossOsArchive: true
-
-      - name: 💾 Restore platform-native lazy.nvim plugins (read-only)
-        id: lazy-native-restore
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: .ci-cache/lazy-native
-          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
-          restore-keys: |
-            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: 📦 Unpack cached lazy.nvim plugins
-        shell: bash
-        run: |
-          lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
+          bypass_cache: ${{ inputs.bypass_cache }}
 
       - name: 📦 Sync plugins for tier (lazy.nvim, disk-isolated)
         id: lazy-sync
@@ -331,89 +246,20 @@ jobs:
         shell: bash
         run: just bootstrap-lazy
 
-      - name: 🔑 Compute Tree-sitter cache key
-        id: ts-cache-key
-        if: matrix.tier != 'minimum'
-        shell: bash
-        run: |
-          set -euo pipefail
-          IFS=$'\t' read -r site_dir ts_dir abi < <(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua local data = vim.fs.normalize(vim.fn.stdpath('data')); io.stdout:write(vim.fs.joinpath(data, 'site') .. '\t' .. vim.fs.joinpath(data, 'lazy', 'nvim-treesitter') .. '\t' .. tostring(vim.treesitter.language_version) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          ts_sha=$(git -C "$ts_dir" rev-parse HEAD)
-          {
-            echo "site_dir=$site_dir"
-            echo "abi=$abi"
-            echo "ts_sha=$ts_sha"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Restore Tree-sitter parsers (read-only)
+      - name: 🌳 Setup Tree-sitter parsers (read-only)
         id: ts-cache
-        if: matrix.tier != 'minimum' && inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.ts-cache-key.outputs.site_dir }}
-          key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
-          restore-keys: |
-            treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
-
-      - name: 🌳 Install tree-sitter parsers
-        if: matrix.tier != 'minimum' && steps.ts-cache.outputs.cache-hit != 'true'
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-treesitter
-
-      - name: 🌳 Audit cached tree-sitter parsers
-        if: matrix.tier != 'minimum' && steps.ts-cache.outputs.cache-hit == 'true'
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just treesitter-audit
-
-      - name: 🔑 Compute Mason cache paths
-        id: mason-cache-key
         if: matrix.tier != 'minimum'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mason_dir=$(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'mason')) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          hash_cmd="sha256sum"
-          if ! command -v sha256sum >/dev/null 2>&1; then
-            hash_cmd="shasum -a 256"
-          fi
-          runtime_hash=$(
-            {
-              python --version 2>&1
-              python -c "import sys; print(sys.executable)" 2>/dev/null || true
-              node --version 2>&1
-              ruby --version 2>&1
-            } | tr -d '\r' | $hash_cmd | awk '{print $1}'
-          )
-          {
-            echo "mason_dir=$mason_dir"
-            echo "runtime_hash=$runtime_hash"
-          } >> "$GITHUB_OUTPUT"
+        uses: ./xdg/nvim/.github/actions/setup-treesitter
+        with:
+          bypass_cache: ${{ inputs.bypass_cache }}
+          parsers_hash: ${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
 
-      - name: 💾 Restore Mason packages (read-only)
+      - name: 🔧 Setup Mason packages (read-only)
         id: mason-cache
-        if: matrix.tier != 'minimum' && inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.mason-cache-key.outputs.mason_dir }}
-          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-restore
-          restore-keys: |
-            mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
-
-      - name: 🔧 Install and update Mason packages
         if: matrix.tier != 'minimum'
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-mason
+        uses: ./xdg/nvim/.github/actions/setup-mason
+        with:
+          bypass_cache: ${{ inputs.bypass_cache }}
 
       - name: 🧪 Run profile smoke check
         id: check-profile-smoke
@@ -446,20 +292,26 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just session-check
 
+      - name: ⏱️ Measure startup baseline
+        working-directory: ${{ github.workspace }}/xdg/nvim
+        env:
+          CI_RUNNER_LABEL: "Tier: ${{ matrix.tier }} (Linux x86_64, ubuntu-24.04)"
+        run: just startuptime
+
       - name: 📊 Print tier & EnvInfo summary
         if: always() && steps.lazy-sync.outcome == 'success'
         working-directory: ${{ github.workspace }}/xdg/nvim
         env:
           CI_RUNNER_LABEL: "Tier: ${{ matrix.tier }} (Linux x86_64, ubuntu-24.04)"
           CI_CACHE_BYPASS: "${{ inputs.bypass_cache }}"
-          CI_CACHE_LAZY_SHARED_HIT: "${{ steps.lazy-shared-restore.outputs.cache-hit }}"
-          CI_CACHE_LAZY_SHARED_KEY: "${{ steps.lazy-shared-restore.outputs.cache-matched-key }}"
-          CI_CACHE_LAZY_NATIVE_HIT: "${{ steps.lazy-native-restore.outputs.cache-hit }}"
-          CI_CACHE_LAZY_NATIVE_KEY: "${{ steps.lazy-native-restore.outputs.cache-matched-key }}"
-          CI_CACHE_TS_HIT: "${{ steps.ts-cache.outputs.cache-hit }}"
-          CI_CACHE_TS_KEY: "${{ steps.ts-cache.outputs.cache-matched-key }}"
-          CI_CACHE_MASON_HIT: "${{ steps.mason-cache.outputs.cache-hit }}"
-          CI_CACHE_MASON_KEY: "${{ steps.mason-cache.outputs.cache-matched-key }}"
+          CI_CACHE_LAZY_SHARED_HIT: "${{ steps.lazy-cache.outputs.shared_hit }}"
+          CI_CACHE_LAZY_SHARED_KEY: "${{ steps.lazy-cache.outputs.shared_key }}"
+          CI_CACHE_LAZY_NATIVE_HIT: "${{ steps.lazy-cache.outputs.native_hit }}"
+          CI_CACHE_LAZY_NATIVE_KEY: "${{ steps.lazy-cache.outputs.native_key }}"
+          CI_CACHE_TS_HIT: "${{ steps.ts-cache.outputs.cache_hit }}"
+          CI_CACHE_TS_KEY: "${{ steps.ts-cache.outputs.matched_key }}"
+          CI_CACHE_MASON_HIT: "${{ steps.mason-cache.outputs.cache_hit }}"
+          CI_CACHE_MASON_KEY: "${{ steps.mason-cache.outputs.matched_key }}"
           CI_CHECK_PROFILE_SMOKE: "${{ steps.check-profile-smoke.outcome }}"
           CI_CHECK_BOOTSTRAP_SMOKE: "${{ steps.check-bootstrap-smoke.outcome }}"
           CI_CHECK_KEYMAP_AUDIT: "${{ steps.check-keymap-audit.outcome }}"
@@ -522,34 +374,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: xdg/nvim
-
-      - name: 🔧 Setup environment (Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          echo "::group::Export XDG paths"
-          set -x
-          echo "XDG_CONFIG_HOME=$GITHUB_WORKSPACE/xdg" >> "$GITHUB_ENV"
-          echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg-data" >> "$GITHUB_ENV"
-          echo "XDG_STATE_HOME=$RUNNER_TEMP/xdg-state" >> "$GITHUB_ENV"
-          echo "XDG_CACHE_HOME=$RUNNER_TEMP/xdg-cache" >> "$GITHUB_ENV"
-          set +x
-          echo "::endgroup::"
-
-      - name: 🔧 Setup environment (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Write-Output "::group::Export XDG paths"
-          $configHome = Join-Path $env:GITHUB_WORKSPACE 'xdg'
-          $dataHome = Join-Path $env:RUNNER_TEMP 'xdg-data'
-          $stateHome = Join-Path $env:RUNNER_TEMP 'xdg-state'
-          $cacheHome = Join-Path $env:RUNNER_TEMP 'xdg-cache'
-          Add-Content -Path $env:GITHUB_ENV -Value "XDG_CONFIG_HOME=$configHome"
-          Add-Content -Path $env:GITHUB_ENV -Value "XDG_DATA_HOME=$dataHome"
-          Add-Content -Path $env:GITHUB_ENV -Value "XDG_STATE_HOME=$stateHome"
-          Add-Content -Path $env:GITHUB_ENV -Value "XDG_CACHE_HOME=$cacheHome"
-          Write-Output "::endgroup::"
 
       - name: 🔧 Install system dependencies (Linux)
         if: runner.os == 'Linux'
@@ -643,46 +467,19 @@ jobs:
           choco install -y cmake fd just ripgrep
           Write-Output "::endgroup::"
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: 🔧 Setup Neovim & XDG environment
+        uses: ./xdg/nvim/.github/actions/setup-nvim-env
         with:
-          python-version: '3.x'
-          check-latest: true
+          nvim_archive: ${{ matrix.nvim_archive }}
+          nvim_dir: ${{ matrix.nvim_dir }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'latest'
+      - name: 🔧 Setup language toolchains
+        uses: ./xdg/nvim/.github/actions/setup-toolchains
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: 'stable'
-          check-latest: true
-          cache: false
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: 'ruby'
-
-      - name: Set up Rust toolchain on Unix
-        if: runner.os != 'Windows'
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: 🔧 Prepare directories & tools (Unix)
+      - name: 🔧 Install tree-sitter-cli (Unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          echo "::group::Prepare XDG directories"
-          set -x
-          export XDG_DATA_HOME="$XDG_DATA_HOME"
-          export XDG_STATE_HOME="$XDG_STATE_HOME"
-          export XDG_CACHE_HOME="$XDG_CACHE_HOME"
-          mkdir -p "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-          set +x
-          echo "::endgroup::"
-
           echo "::group::Install tree-sitter-cli"
           set -x
           archive="$RUNNER_TEMP/${{ matrix.tree_sitter_unix_archive }}"
@@ -696,25 +493,10 @@ jobs:
           set +x
           echo "::endgroup::"
 
-          echo "::group::Install Neovim nightly"
-          set -x
-          curl -fsSLo "$RUNNER_TEMP/${{ matrix.nvim_archive }}" \
-            "https://github.com/neovim/neovim/releases/download/nightly/${{ matrix.nvim_archive }}"
-          tar -xzf "$RUNNER_TEMP/${{ matrix.nvim_archive }}" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/${{ matrix.nvim_dir }}/bin" >> "$GITHUB_PATH"
-          set +x
-          echo "::endgroup::"
-
-      - name: 🔧 Prepare directories & tools (Windows)
+      - name: 🔧 Install tree-sitter-cli & SQLite DLL (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Write-Output "::group::Prepare XDG directories"
-          New-Item -ItemType Directory -Force -Path $env:XDG_DATA_HOME | Out-Null
-          New-Item -ItemType Directory -Force -Path $env:XDG_STATE_HOME | Out-Null
-          New-Item -ItemType Directory -Force -Path $env:XDG_CACHE_HOME | Out-Null
-          Write-Output "::endgroup::"
-
           Write-Output "::group::Install tree-sitter-cli"
           $archive = '${{ matrix.tree_sitter_windows_archive }}'
           $downloadUrl = "https://github.com/tree-sitter/tree-sitter/releases/latest/download/$archive"
@@ -744,16 +526,6 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_ENV -Value "LIBSQLITE=$($sqliteDll.FullName)"
           Write-Output "Installed SQLite DLL: $($sqliteDll.FullName) ($relUrl)"
-          Write-Output "::endgroup::"
-
-          Write-Output "::group::Install Neovim nightly"
-          $archive = '${{ matrix.nvim_archive }}'
-          $downloadUrl = "https://github.com/neovim/neovim/releases/download/nightly/$archive"
-          $destination = Join-Path $env:RUNNER_TEMP $archive
-          $installDir = Join-Path $env:RUNNER_TEMP 'nvim'
-          Invoke-WebRequest -Uri $downloadUrl -OutFile $destination
-          Expand-Archive -Path $destination -DestinationPath $installDir -Force
-          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $installDir '${{ matrix.nvim_dir }}\bin')
           Write-Output "::endgroup::"
 
       - name: Install Jujutsu
@@ -804,187 +576,32 @@ jobs:
           Write-Output "LIBSQLITE=$env:LIBSQLITE"
           Write-Output "::endgroup::"
 
-      - name: 📋 Run keymap docs check
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        run: just keymap-docs-check
-
-      - name: 🔑 Compute plugin cache paths
-        id: lazy-cache-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          lazy_dir=$(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          os_family="unix"
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
-            os_family="windows"
-          fi
-          {
-            echo "lazy_dir=$lazy_dir"
-            echo "os_family=$os_family"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Restore shared lazy.nvim plugins
-        id: lazy-shared-restore
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
+      - name: 💾 Restore and fingerprint lazy.nvim plugin caches
+        id: lazy-cache
+        uses: ./xdg/nvim/.github/actions/restore-lazy-cache
         with:
-          path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-restore
-          restore-keys: |
-            lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-
-          enableCrossOsArchive: ${{ runner.os != 'Windows' }}
-
-      - name: 💾 Restore platform-native lazy.nvim plugins
-        id: lazy-native-restore
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: .ci-cache/lazy-native
-          key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
-          restore-keys: |
-            lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: 📦 Unpack and fingerprint cached lazy.nvim plugins
-        id: lazy-before
-        shell: bash
-        run: |
-          set -euo pipefail
-          lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua fingerprint "$lazy_dir" before | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
+          bypass_cache: ${{ inputs.bypass_cache }}
+          fingerprint: 'true'
 
       - name: 📦 Sync plugins (lazy.nvim)
         working-directory: ${{ github.workspace }}/xdg/nvim
         shell: bash
         run: just bootstrap-lazy
 
-      - name: 🔑 Compute Tree-sitter cache key
-        id: ts-cache-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          IFS=$'\t' read -r site_dir ts_dir abi < <(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua local data = vim.fs.normalize(vim.fn.stdpath('data')); io.stdout:write(vim.fs.joinpath(data, 'site') .. '\t' .. vim.fs.joinpath(data, 'lazy', 'nvim-treesitter') .. '\t' .. tostring(vim.treesitter.language_version) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          ts_sha=$(git -C "$ts_dir" rev-parse HEAD)
-          {
-            echo "site_dir=$site_dir"
-            echo "abi=$abi"
-            echo "ts_sha=$ts_sha"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Restore Tree-sitter parsers
+      - name: 🌳 Setup Tree-sitter parsers
         id: ts-cache
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
+        uses: ./xdg/nvim/.github/actions/setup-treesitter
         with:
-          path: ${{ steps.ts-cache-key.outputs.site_dir }}
-          key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
-          restore-keys: |
-            treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
+          bypass_cache: ${{ inputs.bypass_cache }}
+          save_cache: 'true'
+          parsers_hash: ${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
 
-      - name: 🌳 Install tree-sitter parsers
-        if: steps.ts-cache.outputs.cache-hit != 'true'
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-treesitter
-
-      - name: 💾 Save Tree-sitter parsers
-        id: ts-save
-        if: inputs.bypass_cache != true && steps.ts-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+      - name: 🔧 Setup Mason packages
+        id: mason-cache
+        uses: ./xdg/nvim/.github/actions/setup-mason
         with:
-          path: ${{ steps.ts-cache-key.outputs.site_dir }}
-          key: treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}
-
-      - name: 🌳 Audit cached tree-sitter parsers
-        if: steps.ts-cache.outputs.cache-hit == 'true'
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just treesitter-audit
-
-      - name: 🔑 Compute Mason cache paths
-        id: mason-cache-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          mason_dir=$(
-            nvim --headless -u NONE -i NONE --noplugin \
-              "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'mason')) .. '\n')" \
-              +qa! | tr -d '\r'
-          )
-          hash_cmd="sha256sum"
-          if ! command -v sha256sum >/dev/null 2>&1; then
-            hash_cmd="shasum -a 256"
-          fi
-          runtime_hash=$(
-            {
-              python --version 2>&1
-              python -c "import sys; print(sys.executable)" 2>/dev/null || true
-              node --version 2>&1
-              ruby --version 2>&1
-            } | tr -d '\r' | $hash_cmd | awk '{print $1}'
-          )
-          {
-            echo "mason_dir=$mason_dir"
-            echo "runtime_hash=$runtime_hash"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: 💾 Restore Mason packages
-        id: mason-restore
-        if: inputs.bypass_cache != true
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.mason-cache-key.outputs.mason_dir }}
-          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-restore
-          restore-keys: |
-            mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
-
-      - name: 📦 Fingerprint cached Mason packages
-        id: mason-before
-        if: inputs.bypass_cache != true
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint "${{ steps.mason-cache-key.outputs.mason_dir }}" before | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
-
-      - name: 🔧 Install and update Mason packages
-        working-directory: ${{ github.workspace }}/xdg/nvim
-        shell: bash
-        run: just bootstrap-mason
-
-      - name: 📦 Detect Mason package updates
-        id: mason-after
-        if: inputs.bypass_cache != true
-        shell: bash
-        run: |
-          set -euo pipefail
-          fp=$(nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint "${{ steps.mason-cache-key.outputs.mason_dir }}" after | tr -d '\r')
-          echo "$fp" | tee -a "$GITHUB_OUTPUT"
-          after_hash=$(echo "$fp" | awk -F= '$1=="after_hash"{print $2}')
-          before_hash="${{ steps.mason-before.outputs.before_hash }}"
-          changed="false"
-          if [[ "$after_hash" != "empty" && "$after_hash" != "$before_hash" ]]; then
-            changed="true"
-          else
-            echo "Mason packages unchanged after update check; skipping cache upload."
-          fi
-          echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
-
-      - name: 💾 Save Mason packages
-        id: mason-save
-        if: inputs.bypass_cache != true && steps.mason-after.outputs.changed == 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ steps.mason-cache-key.outputs.mason_dir }}
-          key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}
+          bypass_cache: ${{ inputs.bypass_cache }}
+          save_cache: 'true'
 
       - name: 📋 Run keymap audit
         id: check-keymap-audit
@@ -1001,20 +618,26 @@ jobs:
         working-directory: ${{ github.workspace }}/xdg/nvim
         run: just profile-smoke
 
+      - name: ⏱️ Measure startup baseline
+        working-directory: ${{ github.workspace }}/xdg/nvim
+        env:
+          CI_RUNNER_LABEL: "${{ matrix.os_name }} (${{ matrix.arch }}, ${{ matrix.runner }})"
+        run: just startuptime
+
       - name: 📊 Print environment & bootstrap info
-        if: always() && steps.lazy-cache-key.outcome == 'success'
+        if: always() && steps.lazy-cache.outcome == 'success'
         working-directory: ${{ github.workspace }}/xdg/nvim
         env:
           CI_RUNNER_LABEL: "${{ matrix.os_name }} (${{ matrix.arch }}, ${{ matrix.runner }})"
           CI_CACHE_BYPASS: "${{ inputs.bypass_cache }}"
-          CI_CACHE_LAZY_SHARED_HIT: "${{ steps.lazy-shared-restore.outputs.cache-hit }}"
-          CI_CACHE_LAZY_SHARED_KEY: "${{ steps.lazy-shared-restore.outputs.cache-matched-key }}"
-          CI_CACHE_LAZY_NATIVE_HIT: "${{ steps.lazy-native-restore.outputs.cache-hit }}"
-          CI_CACHE_LAZY_NATIVE_KEY: "${{ steps.lazy-native-restore.outputs.cache-matched-key }}"
-          CI_CACHE_TS_HIT: "${{ steps.ts-cache.outputs.cache-hit }}"
-          CI_CACHE_TS_KEY: "${{ steps.ts-cache.outputs.cache-matched-key }}"
-          CI_CACHE_MASON_HIT: "${{ steps.mason-restore.outputs.cache-hit }}"
-          CI_CACHE_MASON_KEY: "${{ steps.mason-restore.outputs.cache-matched-key }}"
+          CI_CACHE_LAZY_SHARED_HIT: "${{ steps.lazy-cache.outputs.shared_hit }}"
+          CI_CACHE_LAZY_SHARED_KEY: "${{ steps.lazy-cache.outputs.shared_key }}"
+          CI_CACHE_LAZY_NATIVE_HIT: "${{ steps.lazy-cache.outputs.native_hit }}"
+          CI_CACHE_LAZY_NATIVE_KEY: "${{ steps.lazy-cache.outputs.native_key }}"
+          CI_CACHE_TS_HIT: "${{ steps.ts-cache.outputs.cache_hit }}"
+          CI_CACHE_TS_KEY: "${{ steps.ts-cache.outputs.matched_key }}"
+          CI_CACHE_MASON_HIT: "${{ steps.mason-cache.outputs.cache_hit }}"
+          CI_CACHE_MASON_KEY: "${{ steps.mason-cache.outputs.matched_key }}"
           CI_CHECK_KEYMAP_AUDIT: "${{ steps.check-keymap-audit.outcome }}"
           CI_CHECK_BOOTSTRAP_SMOKE: "${{ steps.check-bootstrap-smoke.outcome }}"
           CI_CHECK_PROFILE_SMOKE: "${{ steps.check-profile-smoke.outcome }}"
@@ -1026,13 +649,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
+          lazy_dir="${{ steps.lazy-cache.outputs.lazy_dir }}"
           fp=$(nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua fingerprint "$lazy_dir" after | tr -d '\r')
           echo "$fp" | tee -a "$GITHUB_OUTPUT"
           after_native=$(echo "$fp" | awk -F= '$1=="after_native_hash"{print $2}')
           after_shared=$(echo "$fp" | awk -F= '$1=="after_shared_hash"{print $2}')
-          before_native="${{ steps.lazy-before.outputs.before_native_hash }}"
-          before_shared="${{ steps.lazy-before.outputs.before_shared_hash }}"
+          before_native="${{ steps.lazy-cache.outputs.before_native_hash }}"
+          before_shared="${{ steps.lazy-cache.outputs.before_shared_hash }}"
 
           native_changed="false"
           shared_changed="false"
@@ -1071,11 +694,11 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: .ci-cache/lazy-shared
-          key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}
+          key: lazy-shared-${{ steps.lazy-cache.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}
           enableCrossOsArchive: ${{ runner.os != 'Windows' }}
 
       - name: 🧹 Prune superseded caches
-        if: github.event_name != 'pull_request' && inputs.bypass_cache != true && (steps.ts-save.outcome == 'success' || steps.mason-save.outcome == 'success' || steps.lazy-native-save.outcome == 'success' || steps.lazy-shared-save.outcome == 'success')
+        if: github.event_name != 'pull_request' && inputs.bypass_cache != true && (steps.ts-cache.outputs.saved == 'success' || steps.mason-cache.outputs.saved == 'success' || steps.lazy-native-save.outcome == 'success' || steps.lazy-shared-save.outcome == 'success')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -1093,15 +716,15 @@ jobs:
             done
           }
 
-          if [[ "${{ steps.ts-save.outcome }}" == "success" ]]; then
+          if [[ "${{ steps.ts-cache.outputs.saved }}" == "success" ]]; then
             prune_prefix \
               "treesitter-v1-${{ runner.os }}-${{ runner.arch }}-" \
-              "treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-${{ steps.ts-cache-key.outputs.ts_sha }}-${{ hashFiles('xdg/nvim/lua/user/treesitter_parsers.lua') }}"
+              "${{ steps.ts-cache.outputs.save_key }}"
           fi
-          if [[ "${{ steps.mason-save.outcome }}" == "success" ]]; then
+          if [[ "${{ steps.mason-cache.outputs.saved }}" == "success" ]]; then
             prune_prefix \
               "mason-v2-${{ runner.os }}-${{ runner.arch }}-" \
-              "mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}"
+              "${{ steps.mason-cache.outputs.save_key }}"
           fi
           if [[ "${{ steps.lazy-native-save.outcome }}" == "success" ]]; then
             prune_prefix \
@@ -1110,6 +733,6 @@ jobs:
           fi
           if [[ "${{ steps.lazy-shared-save.outcome }}" == "success" ]]; then
             prune_prefix \
-              "lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-" \
-              "lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}"
+              "lazy-shared-${{ steps.lazy-cache.outputs.os_family }}-v4-" \
+              "lazy-shared-${{ steps.lazy-cache.outputs.os_family }}-v4-${{ steps.lazy-after.outputs.after_shared_hash }}"
           fi
