@@ -6,7 +6,20 @@ end
 
 local general_group = augroup "general"
 
+local function detect_template_suffix_filetype(path, bufnr)
+  local real_path = path:gsub("%.sample$", ""):gsub("%.example$", "")
+  -- Skip bare `.sample`/`.example` files whose stripped path ends at a directory separator.
+  if real_path == "" or real_path == path or real_path:sub(-1) == "/" or real_path:sub(-1) == "\\" then
+    return nil
+  end
+  return vim.filetype.match { filename = real_path, buf = bufnr }
+end
+
 vim.filetype.add {
+  extension = {
+    sample = detect_template_suffix_filetype,
+    example = detect_template_suffix_filetype,
+  },
   pattern = {
     [".*/%.vscode/launch%.json"] = "jsonc",
     [".*/%.vscode/tasks%.json"] = "jsonc",
@@ -197,20 +210,3 @@ vim.api.nvim_create_autocmd("User", {
 --     end
 --   end,
 -- })
-
-vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
-  group = augroup "sample_filetype",
-  pattern = { "*.sample", "*.example" },
-  desc = "Detect filetype from sample/example file basename",
-  callback = function(args)
-    local fname = vim.fn.fnamemodify(args.match, ":t")
-    local real_name = fname:gsub("%.sample$", ""):gsub("%.example$", "")
-    if real_name == "" then
-      return
-    end
-    local ft = vim.filetype.match { filename = real_name, buf = args.buf }
-    if ft then
-      vim.bo[args.buf].filetype = ft
-    end
-  end,
-})
