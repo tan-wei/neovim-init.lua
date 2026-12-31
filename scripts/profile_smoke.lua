@@ -29,6 +29,10 @@ function M.check()
       vim.fs.joinpath(repo_root, "README.md"),
     }
 
+    if vim.v.errmsg ~= "" then
+      error(string.format("[%s] startup error: %s", tier, vim.v.errmsg))
+    end
+
     local started = vim.uv.hrtime()
     for _, path in ipairs(sample_files) do
       vim.v.errmsg = ""

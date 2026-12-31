@@ -41,25 +41,23 @@ session-check:
 
 keymap-audit:
 	@nvim --headless \
+		--cmd "{{bootstrap_preinit}}" \
 		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_audit.lua', ':p'))" \
 		"+lua _G.__keymap_audit_finalize()" \
 		+qa!
 
 keymap-audit-check:
 	@KEYMAP_AUDIT_FAIL_ON_CONFLICT=1 nvim --headless \
+		--cmd "{{bootstrap_preinit}}" \
 		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_audit.lua', ':p'))" \
 		"+lua _G.__keymap_audit_finalize()" \
 		+qa!
 
 keymap-docs:
-	@nvim --headless -u NONE -i NONE \
-		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_docs.lua', ':p'))" \
-		+qa!
+	@nvim --headless -u NONE -i NONE -l scripts/keymap_docs.lua
 
 keymap-docs-check:
-	@KEYMAP_DOCS_FAIL_ON_MISSING=1 nvim --headless -u NONE -i NONE \
-		--cmd "lua dofile(vim.fn.fnamemodify('./scripts/keymap_docs.lua', ':p'))" \
-		+qa!
+	@KEYMAP_DOCS_FAIL_ON_MISSING=1 nvim --headless -u NONE -i NONE -l scripts/keymap_docs.lua
 
 link-check:
 	@nvim --headless \
@@ -92,8 +90,7 @@ treesitter-clean:
 		+qa!
 
 update-vscode-unicode-data:
-	@nvim --headless \
-		--cmd "{{bootstrap_preinit}}" \
+	@nvim --headless -u NONE -i NONE \
 		"+lua dofile(vim.fn.fnamemodify('./scripts/update_vscode_unicode_data.lua', ':p')).update()" \
 		+qa!
 

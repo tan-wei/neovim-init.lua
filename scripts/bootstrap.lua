@@ -294,9 +294,9 @@ function M.treesitter_sync(timeout_ms)
       if not ok_update then
         error "nvim-treesitter update timed out or failed"
       end
-
-      repair_treesitter_query_links()
     end
+
+    repair_treesitter_query_links()
 
     -- nvim-treesitter's update() finishes before all parsers are actually
     -- compiled. Poll get_installed() until every configured parser shows up.
@@ -313,8 +313,12 @@ function M.treesitter_sync(timeout_ms)
 
         -- Run the audit inline within the same nvim process
         print ""
-        local audit_ok, audit_mod = pcall(dofile, vim.fs.joinpath(repo_root, "scripts", "treesitter_audit.lua"))
-        if audit_ok and audit_mod.check then
+        local audit_path = vim.fs.joinpath(repo_root, "scripts", "treesitter_audit.lua")
+        local audit_ok, audit_mod = pcall(dofile, audit_path)
+        if not audit_ok then
+          error("Failed to load treesitter_audit.lua: " .. tostring(audit_mod))
+        end
+        if type(audit_mod) == "table" and type(audit_mod.check) == "function" then
           audit_mod.check()
         end
         return
@@ -380,6 +384,10 @@ end
 
 function M.startup_smoke()
   run_step(function()
+    if vim.v.errmsg ~= "" then
+      error("Startup error before smoke fixtures: " .. vim.v.errmsg)
+    end
+
     for _, case in ipairs(smoke_cases()) do
       -- Fail loudly if a fixture path goes stale instead of silently editing a
       -- brand-new empty buffer.

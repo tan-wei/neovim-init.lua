@@ -20,8 +20,6 @@ local function fail_check(message)
   vim.cmd "cquit 1"
 end
 
-local repo_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
-
 function M.check()
   ---@type table<string, string[]>
   local errors = {
@@ -33,7 +31,7 @@ function M.check()
   local available = (ok_registry and #registry.all() > 0) and vim.deepcopy(registry.all())
     or vim.g.available_colorschemes
   if not available or type(available) ~= "table" or #available == 0 then
-    print "OK: no colorschemes registered in util.colorschemes or vim.g.available_colorschemes"
+    fail_check "colorscheme-check: no colorschemes registered in util.colorschemes or vim.g.available_colorschemes"
     return
   end
 

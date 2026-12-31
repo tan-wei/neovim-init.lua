@@ -111,29 +111,37 @@ local function find_unicode_tables(values)
 end
 
 function M.update()
-  local source = system { "curl", "--fail", "--silent", "--show-error", "--location", SOURCE_URL }
-  local values = {}
-  for _, literal in ipairs(extract_json_parse_strings(source)) do
-    local ok, decoded = pcall(vim.json.decode, decode_js_string_literal(literal))
-    if ok then
-      table.insert(values, decoded)
+  local ok, err = xpcall(function()
+    local source = system { "curl", "--fail", "--silent", "--show-error", "--location", SOURCE_URL }
+    local values = {}
+    for _, literal in ipairs(extract_json_parse_strings(source)) do
+      local decoded_ok, decoded = pcall(vim.json.decode, decode_js_string_literal(literal))
+      if decoded_ok then
+        table.insert(values, decoded)
+      end
     end
+
+    local ambiguous, invisible = find_unicode_tables(values)
+    local output = table.concat({
+      "-- Generated from microsoft/vscode src/vs/base/common/strings.ts.",
+      "-- Source data is produced by https://github.com/hediet/vscode-unicode-data.",
+      "-- Regenerate with: just update-vscode-unicode-data",
+      "return {",
+      "  ambiguous = " .. lua_value(ambiguous, "  ") .. ",",
+      "  invisible = " .. lua_value(invisible, "  "),
+      "}",
+      "",
+    }, "\n")
+
+    vim.fn.writefile(vim.split(output, "\n", { plain = true }), OUTPUT_PATH)
+    print(string.format("updated %s", OUTPUT_PATH))
+  end, debug.traceback)
+
+  if not ok then
+    io.stderr:write(tostring(err) .. "\n")
+    io.stderr:flush()
+    vim.cmd "cquit 1"
   end
-
-  local ambiguous, invisible = find_unicode_tables(values)
-  local output = table.concat({
-    "-- Generated from microsoft/vscode src/vs/base/common/strings.ts.",
-    "-- Source data is produced by https://github.com/hediet/vscode-unicode-data.",
-    "-- Regenerate with: just update-vscode-unicode-data",
-    "return {",
-    "  ambiguous = " .. lua_value(ambiguous, "  ") .. ",",
-    "  invisible = " .. lua_value(invisible, "  "),
-    "}",
-    "",
-  }, "\n")
-
-  vim.fn.writefile(vim.split(output, "\n", { plain = true }), OUTPUT_PATH)
-  print(string.format("updated %s", OUTPUT_PATH))
 end
 
 return M

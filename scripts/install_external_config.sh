@@ -41,10 +41,14 @@ if [[ ! -d "$source_dir" ]]; then
 fi
 
 if [[ -L "$destination_dir" ]]; then
-	source_real_dir="$(cd "$source_dir" && pwd -P)"
-	destination_real_dir="$(cd "$destination_dir" && pwd -P)"
-	if [[ "$destination_real_dir" == "$source_real_dir" ]]; then
+	if [[ ! -d "$destination_dir" ]]; then
 		rm "$destination_dir"
+	else
+		source_real_dir="$(cd "$source_dir" && pwd -P)"
+		destination_real_dir="$(cd "$destination_dir" && pwd -P)"
+		if [[ "$destination_real_dir" == "$source_real_dir" ]]; then
+			rm "$destination_dir"
+		fi
 	fi
 fi
 
