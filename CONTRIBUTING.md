@@ -42,17 +42,36 @@ git checkout -b fix/<short-description>
 
 ## Validation expectations
 
-There is no heavy CI pipeline here, so manual verification matters.
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs automated checks on pushes, pull requests, and a daily schedule:
 
-For most changes, check the following:
+- **`stylua`**: Lua formatting (`just stylua-check`)
+- **`static-checks`**: ShellCheck (`just shellcheck`), keymap documentation coverage (`just keymap-docs-check`), and LuaLS static analysis (`just lua-check`)
+- **`link-check`**: plugin repository reachability (`just link-check`)
+- **`tier-check`**: isolated `minimum`, `medium`, and `full` profile verification (`profile-smoke-current`, `bootstrap-smoke`, `keymap-audit-check`, `colorscheme-check`, `health-check`, `session-check`, and `startuptime` baseline)
+- **`bootstrap-smoke`**: 6-platform matrix (Linux, macOS, Windows on `x86_64` and `arm64`) running `keymap-audit-check`, `bootstrap-smoke`, `profile-smoke`, and `startuptime`
 
-- Start Neovim successfully
-- Run `:checkhealth`
-- Exercise the feature you changed
-- Confirm there are no new warnings or obvious regressions
+Before opening a PR, run the relevant local checks via `just`:
 
-If your change touches a specific area, validate that area directly:
+```sh
+just stylua-check
+just shellcheck
+just keymap-docs-check
+just lua-check
+just keymap-audit-check
+just profile-smoke
+```
 
+For deeper changes, also run:
+
+- `just session-check` when touching sessions, `nvim-tree`, buffer deletion, or `tiny-glimmer`
+- `just health-check` and `just colorscheme-check` when touching plugins, LSP/DAP, or highlights
+- `just startuptime` to check for startup regressions
+
+And manually verify the affected workflow directly:
+
+- Start Neovim cleanly and exercise the feature you changed
+- Profile-tier impact: if adding or modifying plugins, verify `minimum`, `medium`, and `full` tiers in [lua/user/profile.lua](lua/user/profile.lua)
+- Keymap changes: keep the Keymap inventory in [README.md](README.md) in sync so `just keymap-docs-check` and `just keymap-audit-check` pass
 - LSP changes: verify against at least one real language server setup
 - UI or highlight changes: test with the relevant colorscheme or frontend
 - Terminal/frontend-specific code: say which client you tested, for example Neovide, Kitty, WezTerm, or Ghostty
