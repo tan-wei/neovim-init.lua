@@ -19,8 +19,9 @@ M.config = function()
     return
   end
 
+  local mti = require "mason-tool-installer"
   local mason_packages = require "user.mason_packages"
-  require("mason-tool-installer").setup {
+  mti.setup {
     ensure_installed = mason_packages.filter_supported(mason_packages.tools),
     auto_update = true,
     start_delay = 3000,
@@ -30,6 +31,12 @@ M.config = function()
       ["mason-nvim-dap"] = false,
     },
   }
+
+  -- Upstream only hooks `VimEnter`; since this spec lazy-loads on BufReadPost/BufNewFile
+  -- (after VimEnter on dashboard startups), invoke `run_on_start()` explicitly here.
+  if vim.v.vim_did_enter == 1 then
+    mti.run_on_start()
+  end
 end
 
 return M
