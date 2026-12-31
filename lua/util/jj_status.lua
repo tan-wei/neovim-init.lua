@@ -394,7 +394,8 @@ local function hunks_from_vim_diff(base_text, cur_text)
   if base_text == cur_text then
     return {}
   end
-  local indices = vim.diff(base_text, cur_text, { result_type = "indices" })
+  local diff_fn = (vim.text and vim.text.diff) or vim.diff
+  local indices = diff_fn(base_text, cur_text, { result_type = "indices" })
   if type(indices) ~= "table" then
     return {}
   end

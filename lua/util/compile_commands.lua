@@ -462,7 +462,7 @@ local function ensure_cleanup_autocmds()
         return
       end
 
-      local buffers = vim.lsp.get_buffers_by_client_id(client_id)
+      local buffers = vim.tbl_keys(client.attached_buffers)
       if #buffers == 0 or (#buffers == 1 and buffers[1] == args.buf) then
         detach_client(client_id)
       end

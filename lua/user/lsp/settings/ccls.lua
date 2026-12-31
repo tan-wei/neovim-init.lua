@@ -54,14 +54,14 @@ local M = {
     sc.typeDefinitionProvider = false
     sc.referencesProvider = false
   end,
-  -- Suppress diagnostics, signature help, and -32600 ("not indexed") errors from ccls.
+  -- Suppress diagnostics and -32600 ("not indexed") errors from ccls.
+  -- (signatureHelp is already disabled via `sc.signatureHelpProvider = false` above.)
   -- Only wrap methods still present in `vim.lsp.handlers`: Neovim 0.11+ removed
   -- definition/references/implementation/typeDefinition/codeAction/codeLens from
   -- `vim.lsp.handlers`, so wrapping those with a nil fallback would drop responses.
   handlers = (function()
     local handlers = {
       ["textDocument/publishDiagnostics"] = noopfn,
-      ["textDocument/signatureHelp"] = noopfn,
     }
 
     local wrapped_methods = {

@@ -145,7 +145,7 @@ vim.api.nvim_create_autocmd("LspDetach", {
       return
     end
 
-    local buffers = vim.lsp.get_buffers_by_client_id(client_id)
+    local buffers = vim.tbl_keys(client.attached_buffers)
     if #buffers == 0 or (#buffers == 1 and buffers[1] == args.buf) then
       stop_client_scan(client_id)
       loaded_clients[client_id] = nil
@@ -225,7 +225,9 @@ local function get_attached_paths(client_id, current_path)
     attached[current_path] = true
   end
 
-  for _, open_buf in ipairs(vim.lsp.get_buffers_by_client_id(client_id)) do
+  local client = vim.lsp.get_client_by_id(client_id)
+  local open_bufs = client and vim.tbl_keys(client.attached_buffers) or {}
+  for _, open_buf in ipairs(open_bufs) do
     if vim.api.nvim_buf_is_valid(open_buf) then
       local name = normalize_path(vim.api.nvim_buf_get_name(open_buf))
       if name then
