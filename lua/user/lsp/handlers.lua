@@ -64,8 +64,30 @@ M.goto_definition = function()
   }
 end
 
+local setup_done = false
+
+local inlay_hint_servers = {
+  basedpyright = true,
+  clangd = true,
+  gopls = true,
+  lua_ls = true,
+  ["rust-analyzer"] = true,
+  ts_ls = true,
+}
+
 M.setup = function()
+  if setup_done then
+    return
+  end
+  setup_done = true
+
   require("user.lsp.semantic_tokens").setup()
+
+  -- Apply shared LSP client capabilities globally via Neovim 0.11+ wildcard
+  -- config so all servers (including rustaceanvim) inherit them automatically.
+  vim.lsp.config("*", {
+    capabilities = M.capabilities,
+  })
 
   local config = {
     virtual_text = false, -- disable virtual text
@@ -90,6 +112,20 @@ M.setup = function()
   }
 
   vim.diagnostic.config(config)
+
+  -- Single unified LspAttach hook for all servers (nvim-lspconfig and
+  -- standalone starters like rustaceanvim), avoiding per-server on_attach
+  -- chaining boilerplate.
+  vim.api.nvim_create_autocmd("LspAttach", {
+    group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true }),
+    desc = "Attach shared LSP keymaps, inlay hints, codelens, and linked editing range",
+    callback = function(args)
+      local client = vim.lsp.get_client_by_id(args.data.client_id)
+      if client then
+        M.on_attach(client, args.buf)
+      end
+    end,
+  })
 end
 
 M.on_attach = function(client, bufnr)
@@ -99,29 +135,28 @@ M.on_attach = function(client, bufnr)
     compile_commands.attach(client)
   end
 
-  if client.name == "ts_ls" then
+  if client.name == "ts_ls" or client.name == "lua_ls" then
     client.server_capabilities.documentFormattingProvider = false
   end
 
-  if client.name == "lua_ls" then
-    client.server_capabilities.documentFormattingProvider = false
+  if inlay_hint_servers[client.name] and client:supports_method("textDocument/inlayHint", bufnr) then
+    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+  end
+
+  if client.name == "ccls" then
+    compile_commands.enable_ccls_codelens(client, bufnr)
+  elseif client:supports_method("textDocument/codeLens", bufnr) then
+    -- Enable at buffer scope only (avoid `{ client_id, bufnr }` which trips
+    -- Neovim 0.14's `_capability.enable` detach assertion).
+    vim.lsp.codelens.enable(true, { bufnr = bufnr })
   end
 
   if
-    client.name == "clangd"
-    or client.name == "rust-analyzer"
-    or client.name == "basedpyright"
-    or client.name == "gopls"
-    or client.name == "ts_ls"
+    vim.lsp.linked_editing_range
+    and type(vim.lsp.linked_editing_range.enable) == "function"
+    and client:supports_method("textDocument/linkedEditingRange", bufnr)
   then
-    vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
-  end
-  if client.name == "ccls" then
-    compile_commands.enable_ccls_codelens(client, bufnr)
-  end
-
-  if client.server_capabilities.inlayHintProvider then
-    -- vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
+    vim.lsp.linked_editing_range.enable(true, { bufnr = bufnr })
   end
 
   require("user.keymap.registry").apply_buffer("lsp", bufnr)

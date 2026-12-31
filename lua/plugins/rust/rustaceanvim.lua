@@ -7,9 +7,9 @@ local M = {
 M.init = function()
   vim.g.rustaceanvim = {
     server = {
-      on_attach = function(client, bufnr)
-        require("user.lsp.handlers").on_attach(client, bufnr)
-      end,
+      -- Shared LSP attach behavior (keymaps, inlay hints, codelens, navbuddy,
+      -- workspace diagnostics) runs via the unified `LspAttach` autocmd in
+      -- `lua/user/lsp/handlers.lua`.
       settings = {
         ["rust-analyzer"] = {
           diagnostics = {
