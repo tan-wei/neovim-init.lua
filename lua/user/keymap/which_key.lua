@@ -457,6 +457,20 @@ function M.entries()
     { "<leader>Ct", "<cmd>ClangdTypeHierarchy<cr>", desc = "[C]pp view [t]ype hierarchy", mode = "n" },
     { "<leader>Cm", "<cmd>ClangdMemoryUsage<cr>", desc = "[C]pp view [m]emory usage", mode = "n" },
     { "<leader>CD", "<cmd>DogeGenerate<cr>", desc = "[C]pp [D]oge docblock", mode = "n" },
+    { "<leader>Ch", group = "[C]pp [h]ierarchy (ccls)", mode = "n" },
+    { "<leader>Chi", "<cmd>CclsIncomingCallsHierarchy<cr>", desc = "[C]pp [h]ierarchy [i]ncoming calls", mode = "n" },
+    { "<leader>Cho", "<cmd>CclsOutgoingCallsHierarchy<cr>", desc = "[C]pp [h]ierarchy [o]utgoing calls", mode = "n" },
+    { "<leader>Chb", "<cmd>CclsBaseHierarchy<cr>", desc = "[C]pp [h]ierarchy [b]ase classes", mode = "n" },
+    { "<leader>Chd", "<cmd>CclsDerivedHierarchy<cr>", desc = "[C]pp [h]ierarchy [d]erived classes", mode = "n" },
+    { "<leader>Chm", "<cmd>CclsMemberHierarchy<cr>", desc = "[C]pp [h]ierarchy [m]ember vars", mode = "n" },
+    {
+      "<leader>Chf",
+      "<cmd>CclsMemberFunctionHierarchy<cr>",
+      desc = "[C]pp [h]ierarchy member [f]unctions",
+      mode = "n",
+    },
+    { "<leader>Cht", "<cmd>CclsMemberTypeHierarchy<cr>", desc = "[C]pp [h]ierarchy member [t]ypes", mode = "n" },
+    { "<leader>Chv", "<cmd>CclsVars<cr>", desc = "[C]pp [h]ierarchy [v]ariables", mode = "n" },
 
     -- c --
     { "<leader>c", "<cmd>BdeleteOrClose<cr>", desc = "[c]lose current buffer", mode = "n" },
