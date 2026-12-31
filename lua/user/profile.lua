@@ -455,9 +455,6 @@ local PLUGIN_ALIASES = {
   hlslens = "nvim-hlslens",
   ["mini.operators"] = "mini.nvim",
   ["mini.splitjoin"] = "mini.nvim",
-  ["mini.jump2d"] = "mini.nvim",
-  ["mini.visits"] = "mini.nvim",
-  ["mini.cmdline"] = "mini.nvim",
 }
 
 -- Which-key prefix -> minimum tier required (matches lhs == prefix or subkeys).
@@ -497,10 +494,6 @@ local WHICH_KEY_PREFIX_TIER = {
   ["<leader>w"] = "medium",
   ["<leader>x"] = "full",
   ["<leader>y"] = "medium",
-  ["<leader><Up>"] = "medium",
-  ["<leader><Down>"] = "medium",
-  ["<leader>["] = "medium",
-  ["<leader>]"] = "medium",
   ["<localleader>h"] = "full",
   ["<localleader>l"] = "full",
   ["<localleader>o"] = "medium",

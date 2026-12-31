@@ -229,17 +229,8 @@ M.is_wsl_conpty = function()
     return false
   end
 
-  if
-    is_non_empty(vim.env.WT_SESSION)
-    or is_non_empty(vim.env.WSL_HOST_TERM)
-    or is_windows_path(vim.env.WEZTERM_EXECUTABLE)
-    or is_windows_path(vim.env.WEZTERM_UNIX_SOCKET)
-  then
-    return true
-  end
-
-  -- Fallback: WSL session without SSH, GUI, or any WSLg native terminal marker
-  -- is typically attached through wsl.exe / ConPTY.
+  -- WSL session without SSH, GUI, or any WSLg native terminal marker is
+  -- attached through wsl.exe / ConPTY (Windows Terminal, WezTerm, etc.).
   return true
 end
 
