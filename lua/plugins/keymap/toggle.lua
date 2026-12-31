@@ -114,6 +114,21 @@ M.config = function()
     end
   end)
 
+  -- Render Markdown (render-markdown.nvim, global)
+  if profile.is_plugin_active "render-markdown.nvim" then
+    register_on_off("m", "render-markdown", function()
+      if not package.loaded["render-markdown.state"] then
+        return false
+      end
+      return require("render-markdown.api").get() == true
+    end, function(new_value)
+      if not new_value and not package.loaded["render-markdown"] then
+        return
+      end
+      require("render-markdown.api").set(new_value)
+    end)
+  end
+
   -- Pin buffer (syncs nvim-early-retirement + bufferline pin)
   register_on_off("p", "pin buffer", function()
     local ok, val = pcall(vim.api.nvim_buf_get_var, 0, "ignore_early_retirement")

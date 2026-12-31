@@ -494,7 +494,9 @@ local WHICH_KEY_PREFIX_TIER = {
   ["<leader>["] = "medium",
   ["<leader>]"] = "medium",
   ["<localleader>h"] = "full",
-  ["<localleader>p"] = "full",
+  ["<localleader>l"] = "full",
+  ["<localleader>o"] = "medium",
+  ["<localleader>p"] = "minimum",
   ["<localleader>T"] = "medium",
   ["<localleader>t"] = "medium",
 }

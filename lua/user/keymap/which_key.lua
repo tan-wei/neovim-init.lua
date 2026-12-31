@@ -1433,6 +1433,7 @@ function M.entries()
     { "<leader>t", group = "[t]able / toc / test", mode = "n" },
     -- Transition: also mapped to yoT / [oT / ]oT; can be removed once familiar
     { "<leader>tm", "<cmd>TableModeToggle<cr>", desc = "[t]able [m]ode toggle", mode = "n" },
+    -- Transition: also mapped to <localleader>og / or / ou; can be removed once familiar
     { "<leader>tg", "<cmd>GenTocGFM<cr>", desc = "[t]oc [g]enerate", mode = "n" },
     { "<leader>tr", "<cmd>RemoveToc<cr>", desc = "[t]oc [r]emove", mode = "n" },
     { "<leader>tu", "<cmd>UpdateToc<cr>", desc = "[t]oc [u]pdate", mode = "n" },
@@ -1599,6 +1600,7 @@ function M.entries()
     -- L --
 
     -- l --
+    { "<localleader>l", group = "[l]ink (mkdnflow)", mode = { "n", "x" } },
 
     -- M --
 
@@ -1611,11 +1613,12 @@ function M.entries()
     -- O --
 
     -- o --
+    { "<localleader>o", group = "[o]utline / toc", mode = "n" },
 
     -- P --
 
     -- p --
-    { "<localleader>p", group = "[p]review (typst)", mode = "n" },
+    { "<localleader>p", group = "[p]review / export", mode = "n" },
 
     -- Q --
 

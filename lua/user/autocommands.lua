@@ -50,6 +50,8 @@ end, {
   desc = "Export Markdown to PDF via typst or headless Chromium (bang skips opening)",
 })
 
+require("user.keymap.registry").attach_on_filetype("markdown", "markdown")
+
 local auxiliary_close_filetypes = {
   help = true,
   lspinfo = true,

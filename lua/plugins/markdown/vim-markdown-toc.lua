@@ -25,4 +25,8 @@ M.init = function()
   vim.g.vmt_list_item_chars = project_config.get "vmt_list_item_chars"
 end
 
+M.config = function()
+  require("user.keymap.registry").attach_on_filetype("vim-markdown-toc", "markdown")
+end
+
 return M
