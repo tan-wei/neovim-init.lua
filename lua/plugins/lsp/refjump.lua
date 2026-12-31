@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "mawkler/refjump.nvim",
-  event = "LspAttach",
+  lazy = true,
 }
 
 M.opts = {

@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "MunifTanjim/nui.nvim",
   },
-  event = "LspAttach",
+  lazy = true,
 }
 
 M.config = function()

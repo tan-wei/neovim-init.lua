@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "bassamsdata/namu.nvim",
-  event = "LspAttach",
+  cmd = "Namu",
 }
 
 M.config = true

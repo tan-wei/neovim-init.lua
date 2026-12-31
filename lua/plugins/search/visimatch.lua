@@ -1,7 +1,7 @@
 ---@type LazyPluginSpec
 local M = {
   "wurli/visimatch.nvim",
-  event = { "BufReadPost", "BufNewFile" },
+  event = "ModeChanged *:[vV\22]",
 }
 
 M.opts = {

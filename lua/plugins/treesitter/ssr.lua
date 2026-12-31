@@ -4,7 +4,7 @@ local M = {
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
   },
-  event = { "BufReadPost", "BufNewFile" },
+  lazy = true,
 }
 
 M.config = true
