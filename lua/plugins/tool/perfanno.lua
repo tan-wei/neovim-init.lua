@@ -6,7 +6,26 @@ local M = {
     "ibhagwan/fzf-lua",
   },
   enabled = require("util.package").enabled_unix_only(),
-  cmd = { "PerfAnnotateFunction", "PerfHottestCallersFunction" },
+  cmd = {
+    "PerfLoadFlat",
+    "PerfLoadCallGraph",
+    "PerfLoadFlameGraph",
+    "PerfLuaProfileStart",
+    "PerfLuaProfileStop",
+    "PerfCacheSave",
+    "PerfCacheLoad",
+    "PerfCacheDelete",
+    "PerfPickEvent",
+    "PerfCycleFormat",
+    "PerfAnnotate",
+    "PerfToggleAnnotations",
+    "PerfAnnotateFunction",
+    "PerfAnnotateSelection",
+    "PerfHottestSymbols",
+    "PerfHottestLines",
+    "PerfHottestCallersFunction",
+    "PerfHottestCallersSelection",
+  },
 }
 
 M.config = true
