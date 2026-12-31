@@ -23,12 +23,12 @@ Highlights of the current setup:
 - Theme-first workflow: [lua/plugins/general/colorscheme-randomizer.lua](lua/plugins/general/colorscheme-randomizer.lua) is wired into a large colorscheme collection, and several custom highlight paths derive their colors from the active scheme instead of pinning a fixed palette.
 - Semantic token styling is unusually opinionated: [lua/user/lsp/semantic_tokens.lua](lua/user/lsp/semantic_tokens.lua) generates ccls-style `id0..id19` rainbow semantic token groups from existing theme colors, so semantic highlighting stays aligned with the current colorscheme.
 - UI rendering changes based on the current frontend or terminal. [lua/util/client.lua](lua/util/client.lua) detects Neovide, Neovim-Qt, Goneovim, Kitty, WezTerm, Ghostty, Alacritty, and others; [lua/plugins/lsp/symbol-usage.lua](lua/plugins/lsp/symbol-usage.lua) switches between bubble, label, and plain-text renderers accordingly.
-- The repo tracks surrounding tooling as part of the setup, not as an afterthought: `external/config/` keeps related GUI and terminal configs, and [templates/esqueleto](templates/esqueleto) stores file templates for common C and C++ entry points.
-- Personal workflow keymaps are part of the repo identity, especially quick theme rotation and lightweight selection highlighting in [lua/user/keymaps.lua](lua/user/keymaps.lua).
+- The repo tracks surrounding tooling as part of the setup, not as an afterthought: `external/config/` keeps related GUI and terminal configs, and [templates/esqueleto](templates/esqueleto) stores file templates for C, C++, Python, Rust, Lua, CMake, and Shell.
+- Personal workflow keymaps are part of the repo identity, especially quick theme rotation and lightweight selection highlighting under [lua/user/keymap](lua/user/keymap).
 
 ## Requirements
 
-Use a recent Neovim version. This config uses newer APIs such as `vim.lsp.config`, `vim.lsp.enable`, and modern semantic token handling, and it currently tracks `nvim-treesitter`'s `main` branch, so `0.12+` / nightly is the practical baseline.
+Use a recent Neovim version. This config uses modern APIs such as `vim.lsp.config`, `vim.lsp.enable`, `vim.o.winborder`, `vim.lsp.linked_editing_range`, and modern semantic token handling, and it tracks `nvim-treesitter`'s `main` branch, so Neovim `0.12+` / nightly (tested on nightly in CI) is the practical baseline.
 
 Recommended dependencies:
 
@@ -42,7 +42,7 @@ Recommended dependencies:
 - native build tools for plugins and parsers:
 	- Unix: a C/C++ compiler (`gcc` or `clang`), `make`, and `cmake`
 	- Windows: MSVC Build Tools or `clang-cl`, plus `cmake`
-- `node` 22+ if you keep `copilot.lua` enabled. The plugin requires Node.js and `curl`; this repo does not call `npm` directly.
+- `node` 22+ and `npm` for Mason JS/TS/Markdown packages (such as `ts_ls`, `eslint`, `prettierd`, `markdownlint-cli2`, `js-debug-adapter`), building `local-lua-debugger-vscode` via `lazy.nvim`, and `copilot.lua` (currently disabled by default in [lua/plugins/ai/copilot.lua](lua/plugins/ai/copilot.lua))
 - `ruby` if you keep Mason automatic installation enabled, because the default Mason LSP list includes `solargraph`
 - language runtimes and external tools you actually use (`python`, `clangd`, `latex`, etc.)
 
@@ -156,6 +156,9 @@ or project repositories. Failures identify the group and return a nonzero status
 | `commands` | `AutoSession save`, `restore`, `delete` and `toggle` |
 | `terminal` | Terminal split preservation and job recreation |
 | `tree` | Per-tab visibility, repeated and fresh-process restores, focus preservation and no blank placeholders |
+| `tree-cwd` | `cwd_change_handling` across tree-focused, editor-focused, and closed-tree directory switches |
+| `glimmer` | Real `tiny-glimmer` + `yanky` paste animations after restoring sessions from dashboard or `nvim-tree` |
+| `cross-tier` | Safe restoration of sessions saved in higher tiers (`full`) when reopened in lower tiers (`medium`/`minimum`) |
 | `shutdown` | `q`, `qa`, `wq`, tree focus, multiple tabs/splits, exit autosave, and last-buffer deletion through real Snacks bufdelete |
 
 The session engine, nvim-tree, Scope, terminal handling and buffer deletion run
@@ -174,9 +177,10 @@ initialized or migrated.
 - [NicolasGB/jj.nvim](https://github.com/NicolasGB/jj.nvim) is the main JJ
 	interface, loaded by `:J` and its companion commands. Use `:J log`, `:J status`,
 	`:J describe`, `:J new`, `:J bookmark create`, `:J split`, or `:J resolve`.
-	`:Jdiff` compares the current file with its parent using native Neovim diff.
-	Destructive-action confirmations remain enabled. No global keymaps are added;
-	the existing `<leader>j` jump namespace is unchanged.
+	`:Jdiff` compares the current file with its parent using `codediff.nvim`.
+	Destructive-action confirmations remain enabled. JJ shortcuts live under `<leader>G*`
+	(and `[G` / `]G` for repeatable JJ hunk jumps); the existing `<leader>j` jump
+	namespace is unchanged.
 - [MrDwarf7/lazyjui.nvim](https://github.com/MrDwarf7/lazyjui.nvim) opens
 	[jjui](https://github.com/idursun/jjui), a lazygit-like terminal interface, with
 	`:LazyJui`. It uses a 90% width/height floating window with no transparency.
@@ -232,9 +236,10 @@ directory points elsewhere.
 Git blame is hidden there because Git HEAD is not JJ's working-copy change.
 
 JJ status queries are asynchronous, cached per workspace, and throttled to at most
-once per second on buffer entry, save, focus return, terminal leave, directory
-change, or cursor idle. Like `jj status`, the query snapshots saved working-copy
-changes; unsaved buffer edits are not included. Redrawing Lualine never runs JJ.
+once per second on buffer entry (`BufEnter`), save (`BufWritePost`), focus return
+(`FocusGained`), terminal leave (`TermLeave`), or directory change (`DirChanged`).
+Like `jj status`, the query snapshots saved working-copy changes; unsaved buffer
+edits are not included. Redrawing Lualine never runs JJ.
 
 Other community options include
 [jiejie.nvim](https://github.com/jceb/jiejie.nvim) (Fugitive-style) and
@@ -250,7 +255,7 @@ The lowest-friction entry points are:
 - [lua/user/config.lua](lua/user/config.lua): top-level user switches such as completion engine
 - [lua/user/profile.lua](lua/user/profile.lua): centralized `minimum` / `medium` / `full` performance profile manifest
 - [lua/user/local.lua.example](lua/user/local.lua.example): template for gitignored machine-local overrides (`cp lua/user/local.lua.example lua/user/local.lua`)
-- [lua/user/keymaps.lua](lua/user/keymaps.lua): personal mappings
+- [lua/user/keymap](lua/user/keymap): centralized personal mappings (`plain.lua`, `lazy.lua`, `buffer.lua`, `which_key.lua`, `registry.lua`)
 - [lua/user/options.lua](lua/user/options.lua): editor defaults
 - [lua/user/lsp](lua/user/lsp): LSP handlers, per-server settings, semantic token styling
 
@@ -506,9 +511,9 @@ Manual tools currently available in this repo:
 2. `just keymap-audit-check` runs the same audit but exits non-zero when duplicate repo registrations or required conflict annotations are missing.
 3. `just keymap-docs` reports central mappings that do not appear in the README inventory tables.
 4. `just keymap-docs-check` exits non-zero when a central registry or which-key mapping is missing from the README inventory tables.
-1. `:KeyAnalyzer <leader>`, `:KeyAnalyzer <C->`, and `:KeyAnalyzer <M->` visualize occupied vs free keys by prefix.
-2. `:FzfLua keymaps` shows the runtime keymap list after lazy loading.
-3. `:verbose nmap {lhs}`, `:verbose xmap {lhs}`, `:verbose imap {lhs}`, and friends show which mapping currently wins and where it was defined.
+5. `:KeyAnalyzer <leader>`, `:KeyAnalyzer <C->`, and `:KeyAnalyzer <M->` visualize occupied vs free keys by prefix.
+6. `:FzfLua keymaps` shows the runtime keymap list after lazy loading.
+7. `:verbose nmap {lhs}`, `:verbose xmap {lhs}`, `:verbose imap {lhs}`, and friends show which mapping currently wins and where it was defined.
 
 Practical limitations:
 
@@ -625,8 +630,7 @@ Ruby, and Bash. Check each template's defaults before saving:
 - C/C++ offer GDB or CodeLLDB with a CMake build task; set the actual
 	executable and build directory. Rust uses CodeLLDB and `cargo build`; set the binary name in
 	`target/debug`. Go uses Delve and expects a Go package at the project root.
-- Python uses debugpy and `python3`; change `python` to the project's
-	interpreter if needed. JavaScript runs the current file with Node.js;
+- Python uses `debugpy` with two templates: an auto-venv config (omits `python`/`pythonPath` so `nvim-dap-python` dynamically resolves `VIRTUAL_ENV`, `CONDA_PREFIX`, `:VenvSelect`, or local `.venv`/`venv`) and an explicit `${workspaceFolder}/.venv/bin/python` entry. JavaScript runs the current file with Node.js;
 	TypeScript additionally needs `tsx` installed in the project
 	(`npm install --save-dev tsx`). These are Node scripts, not browser configs.
 - Lua has separate templates: `Lua (standalone / Lua 5.3)` launches the
@@ -655,6 +659,32 @@ to edit it before `:write` on each file. Canceling the selection creates
 nothing; existing files and unsaved drafts are not overwritten. nvim-dap reads
 launch configurations and Overseer reads tasks from this fixed directory;
 `.nvim/nvim.lua` remains for trusted project-local Lua settings.
+
+## Custom commands
+
+In addition to plugin commands, this config exposes several repo-owned workflow commands:
+
+- `:MdToPdf[!] [auto|typst|chromium]` — export the current Markdown buffer to PDF via Typst or headless Chromium (bang `!` skips opening the generated PDF; also bound to `<localleader>pe` in Markdown buffers).
+- `:CMakeKits scan|list|edit|select [--verbose] [--rescan] [--build-type [name]]` — scan `PATH` for C/C++ compilers, manage local `CMakeKits.json`, and select active kits for `cmake-tools.nvim`.
+- `:Template` (alias for `:EsqueletoInsert`, alongside `:EsqueletoNew`) — manually insert a file skeleton from [templates/esqueleto](templates/esqueleto) (C, C++, Python, Rust, Lua, CMake, Shell) and link with `:AddHeader` where applicable.
+- `:PasteImg` (alias for `:PasteImage`) — paste a clipboard image into the document via `img-clip.nvim`, respecting project-local paths/settings.
+- `:AddHeader` — insert or update a file license/author header via `vim-header`, reading per-project metadata from [lua/util/project_config.lua](lua/util/project_config.lua).
+- `:ProfileInfo` / `:ProfileSet <minimum|medium|full>` — inspect or switch the active performance profile tier.
+- `:ConfigLocalCreate` / `:DebugConfigCreate` — scaffold `.nvim/nvim.lua` or `.vscode/{launch,tasks}.json` templates.
+- `:EnvInfo` — inspect runtime versions, detected frontend, tool availability, and backend status.
+
+## Just recipes
+
+Run `just` (or `just --list`) to inspect all available tasks in [justfile](justfile):
+
+| Category | Recipes | Purpose |
+| --- | --- | --- |
+| External configs | `install-kitty`, `install-ghostty`, `install-alacritty`, `install-wezterm`, `install-neovide` | Install platform-specific terminal/GUI configs from `external/` |
+| Format & static checks | `stylua`, `stylua-check`, `shellcheck`, `lua-check` | Format/verify Lua (`stylua`), lint `scripts/*.sh` (`shellcheck`), run LuaLS static check (`lua-language-server --check`) |
+| Keymap & health checks | `keymap-audit`, `keymap-audit-check`, `keymap-docs`, `keymap-docs-check`, `health-check`, `colorscheme-check`, `session-check`, `link-check` | Audit keymap conflicts & README coverage, run headless `:checkhealth`, test all colorschemes, run session regression suites, verify plugin URLs |
+| Profiles & performance | `profile-smoke`, `profile-smoke-current`, `startuptime` | Smoke-test `minimum`/`medium`/`full` tiers and measure headless `--startuptime` baseline |
+| Plugin lifecycle | `install`, `clean`, `sync`, `update`, `restore` | Headless `lazy.nvim` plugin management (accept optional plugin names) |
+| Bootstrap & maintenance | `bootstrap`, `bootstrap-lazy`, `bootstrap-treesitter`, `bootstrap-mason`, `bootstrap-smoke`, `bootstrap-info`, `treesitter-audit`, `treesitter-clean`, `update-vscode-unicode-data` | Headless setup/smoke verification, parser auditing/cleanup, and regenerating Unicode data |
 
 ## Notes
 
