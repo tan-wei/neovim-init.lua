@@ -157,7 +157,7 @@ profile-smoke-current:
 		+qa!
 
 profile-smoke:
-	@for prof in minimum medium full; do \
+	@set -e; for prof in minimum medium full; do \
 		NVIM_TIER=$prof nvim --headless \
 			--cmd "{{bootstrap_preinit}}" \
 			"+lua dofile(vim.fn.fnamemodify('./scripts/profile_smoke.lua', ':p')).check()" \

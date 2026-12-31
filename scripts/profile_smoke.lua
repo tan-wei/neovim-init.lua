@@ -85,7 +85,9 @@ function M.check()
         "<leader>sd",
         "<leader>so",
         "<leader>st",
-        "<localleader>p",
+        "<localleader>h",
+        "<localleader>l",
+        "<localleader>o",
         "<localleader>T",
         "<localleader>t",
       } do
@@ -109,7 +111,8 @@ function M.check()
         "<leader>lR",
         "<leader>lRs",
         "<leader>st",
-        "<localleader>p",
+        "<localleader>h",
+        "<localleader>l",
       } do
         assert(not wk_lhs[forbidden], string.format("[medium] leaking keymap: %s", forbidden))
       end
