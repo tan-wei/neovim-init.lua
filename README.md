@@ -331,6 +331,7 @@ Scope notes:
 | `n` | `<F6>` | DAP continue | No | Repo-owned debug helper |
 | `n` | `<F7>` | `OverseerShell` | No | Repo-owned one-off shell task shortcut |
 | `n` | `<F8>` | Randomize colorscheme | No | Repo-owned theme rotation shortcut |
+| `n` | `<S-F8>`, `<F20>` | Pick registered colorscheme | No | Both `<S-F8>` and `<F20>` bound for terminal keycode compatibility |
 | `n` | `<F9>`, `<F10>`, `<F11>` | DAP breakpoint / step over / step into | No | Repo-owned debug helpers |
 | `n`, `t` | `<M-n>`, `<M-p>`, `<M-s>`, `<M-r>` | Cycle next/previous terminal, select terminal by tag, rename tag | No | Buffer-local in toggleterm buffers ([lua/user/keymap/buffer.lua](lua/user/keymap/buffer.lua)) |
 | `n`, `i`, `t` | `<F12>` | Toggle / restore active toggleterm | No | Shares view memory with `<C-\>` and `<leader>T*` |

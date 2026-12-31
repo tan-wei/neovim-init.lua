@@ -569,21 +569,23 @@ M.config = function()
       return " " .. truncate(scheme, 14)
     end,
     on_click = function(_, mouse_button)
-      if mouse_button ~= "l" then
-        return
-      end
+      if mouse_button == "l" then
+        vim.schedule(function()
+          local ok, randomizer = pcall(require, "colorscheme-randomizer")
+          if not ok then
+            return
+          end
 
-      vim.schedule(function()
-        local ok, randomizer = pcall(require, "colorscheme-randomizer")
-        if not ok then
-          return
-        end
-
-        randomizer.randomize()
-        pcall(function()
-          require("lualine").refresh { place = { "statusline" } }
+          randomizer.randomize()
+          pcall(function()
+            require("lualine").refresh { place = { "statusline" } }
+          end)
         end)
-      end)
+      elseif mouse_button == "r" then
+        vim.schedule(function()
+          require("util.colorschemes").pick()
+        end)
+      end
     end,
   }, "PmenuSel")
 
