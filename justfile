@@ -130,6 +130,12 @@ update *plugins:
 restore *plugins:
 	@just _lazy restore {{plugins}}
 
+# Delete accumulated Neovim state and LSP log files
+clean-logs:
+	@nvim --headless -u NONE -i NONE \
+		"+lua local r = dofile(vim.fn.fnamemodify('./lua/util/logs.lua', ':p')).clean({ delete = true, notify = false }); io.stdout:write(r.message .. '\n')" \
+		+qa!
+
 bootstrap-lazy:
 	@just sync
 

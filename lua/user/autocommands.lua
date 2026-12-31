@@ -34,6 +34,13 @@ vim.api.nvim_create_user_command("EnvInfo", function()
   require("util.env_info").open()
 end, { desc = "Inspect OS, client, and provider probe results" })
 
+vim.api.nvim_create_user_command("CleanLogs", function(cmd_opts)
+  require("util.logs").clean { delete = cmd_opts.bang }
+end, {
+  bang = true,
+  desc = "Truncate Neovim state/LSP log files (use :CleanLogs! to delete them)",
+})
+
 require("user.profile").setup_commands()
 
 vim.api.nvim_create_user_command("ColorschemePicker", function()
