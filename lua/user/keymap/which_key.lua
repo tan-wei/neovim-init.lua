@@ -1272,7 +1272,7 @@ function M.entries()
     { "<leader>qb", feed_normal "##", desc = "[q]uick macro add [b]reakpoint", mode = "n" },
 
     -- R --
-    { "<leader>R", group = "[R]epl", mode = "n" },
+    { "<leader>R", group = "[R]epl", mode = { "n", "x" } },
     { "<leader>Rr", "<cmd>IronRepl<cr>", desc = "[R]epl [r]un", mode = "n" },
     { "<leader>Rs", "<cmd>IronRestart<cr>", desc = "[R]epl re[s]tart", mode = "n" },
     { "<leader>RS", "<cmd>SnipRun<cr>", desc = "[R]epl [S]nipRun", mode = "n" },
@@ -1294,6 +1294,30 @@ function M.entries()
       desc = "[R]epl send until [l]ine",
       mode = "n",
     },
+    {
+      "<leader>RL",
+      function()
+        require("iron.core").send_line()
+      end,
+      desc = "[R]epl send current [L]ine",
+      mode = "n",
+    },
+    {
+      "<leader>Rv",
+      function()
+        require("iron.core").visual_send()
+      end,
+      desc = "[R]epl send [v]isual selection",
+      mode = "x",
+    },
+    {
+      "<leader>Rm",
+      function()
+        require("iron.core").run_motion "send_motion"
+      end,
+      desc = "[R]epl send [m]otion",
+      mode = "n",
+    },
 
     -- r --
     { "<leader>r", group = "[r]un", mode = "n" },
@@ -1302,6 +1326,14 @@ function M.entries()
     { "<leader>rs", "<cmd>RunClose<cr>", desc = "[r]un [s]top runner", mode = "n" },
 
     -- S --
+    {
+      "<leader>S",
+      function()
+        require("rip-substitute").sub()
+      end,
+      desc = "[S]ubstitute in buffer (rip-substitute)",
+      mode = { "n", "x" },
+    },
 
     -- s --
     { "<leader>s", group = "[s]earch", mode = { "n", "x" } },
@@ -1536,6 +1568,10 @@ function M.entries()
     },
 
     -- W --
+    { "<leader>W", group = "[W]indow", mode = "n" },
+    { "<leader>Wp", "<cmd>WindowPick<cr>", desc = "[W]indow [p]ick", mode = "n" },
+    { "<leader>Ws", "<cmd>WinShift<cr>", desc = "[W]indow [s]hift mode", mode = "n" },
+    { "<leader>Wx", "<cmd>WinShift swap<cr>", desc = "[W]indow swap ([x])", mode = "n" },
 
     -- w --
     { "<leader>w", group = "[w]orkspace", mode = "n" },

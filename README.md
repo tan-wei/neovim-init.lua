@@ -452,12 +452,14 @@ Scope notes:
 | `<leader>p` | `pd`, `pc`, `pu`, `pU`, `pf`, `ps`, `pv`, `pt`, `po` | Overlook peek / close / restore / focus / split / vsplit / tab / current window | No | Popup namespace |
 | `<leader>Q` | `Qq`, `Ql` | Toggle quickfix / location list (`quicker.nvim`) | No | Quickfix / Loclist namespace |
 | `<leader>q` | `qq`, `qp`, `qs`, `qe`, `qy`, `qd`, `qb` | Macro start/stop, play, switch slot, edit, yank, delete, add breakpoint | No | Macro namespace |
-| `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl` | REPL run / restart / sniprun / focus / hide / send file / send until cursor | No | REPL namespace |
+| `<leader>R` | `Rr`, `Rs`, `RS`, `Rf`, `Rh`, `Rc`, `Rl`, `RL`, `Rv`, `Rm` | REPL run / restart / sniprun / focus / hide / send file / send until cursor / send line / visual selection (`x`) / motion | No | REPL namespace |
 | `<leader>r` | `rc`, `rf`, `rs` | RunCode / RunFile / stop runner | No | Run namespace |
+| `<leader>S` | `S` | Fast local regex substitute in current buffer (`nvim-rip-substitute`, `n` / `x`) | No | Standalone action (`medium`+) |
 | `<leader>s` | `ss`, `sS`, `sy`, `sg`, `sf`, `si`, `s.`, `s:`, `s/`, `sa`, `sb`, `sc`, `sC`, `sd`, `sh`, `sk`, `sm`, `sM`, `so`, `sp`, `sr`, `sR`, `st`, `sw` | Flash, grug-far, yank history, resume last search, command/search history, AST grep, buffer search, colorschemes, commands, workspace diagnostics, help, keymaps, marks, man, frecent files, pickers, recent files, registers, todos, word/selection grep | No | Search namespace |
 | `<leader>T` | `Ta`, `Tf`, `Th`, `Tn`, `Tr`, `Ts`, `Tv` | Toggle all, float/horizontal/vertical terminal, new tagged terminal (`Tn`), rename tag (`Tr`), select/summon terminal (`Ts`) | No | Terminal namespace (`toggleterm.nvim`) |
 | `<leader>t` | `tm`, `tg`, `tr`, `tu`, `tn`, `td`, `tl`, `tc`, `ts`, `to`, `tp`, `tw`, `tj`, `tk` | Table mode, TOC, neotest run / Rust-only debug / output / panel / watch / failed-test jumps | No | Table / TOC / test namespace |
 | `<leader>u` | `ut`, `uu`, `uU`, `uc` | Undo tree (`Atone`, `n`), selective line undo / sweep / char undo (`select-undo.nvim`, `x`) | No | Undo namespace (preserves built-in Visual `gu` / `gU` case operators) |
+| `<leader>W` | `Wp`, `Ws`, `Wx` | Pick window (`WindowPick`), enter `WinShift` move mode, or swap windows (`WinShift swap`) | No | Window namespace (`full` tier) |
 | `<leader>w` | `wl`, `ws`, `wd`, `wt` | Session management (load / save / delete / toggle) | No | Workspace namespace |
 | `<leader>x` | `xg`, `xr` | CellularAutomaton effects | No | Repo-owned extras/effects namespace |
 | `<leader>V` | `V` | Toggle Venn ASCII/Unicode diagram drawing mode (`H/J/K/L` lines, Visual `f/F/d/o` boxes) | No | Standalone toggle (`venn.nvim`, `full` tier) |
