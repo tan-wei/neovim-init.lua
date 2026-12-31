@@ -18,6 +18,17 @@ local extension_pattern_map = {
   cc = "cpp_source",
   cxx = "cpp_source",
   ["c++"] = "cpp_source",
+  py = "python",
+  rs = "rust",
+  lua = "lua",
+  cmake = "cmake",
+  sh = "sh",
+  bash = "sh",
+}
+
+local filetype_pattern_map = {
+  bash = "sh",
+  zsh = "sh",
 }
 
 local function list_pattern_dirs(directories)
@@ -64,8 +75,9 @@ local function resolve_pattern(patterns)
   end
 
   local filetype = vim.bo.filetype
-  if filetype ~= "" and vim.tbl_contains(patterns, filetype) then
-    return filetype
+  local mapped_ft = filetype_pattern_map[filetype] or filetype
+  if mapped_ft ~= "" and vim.tbl_contains(patterns, mapped_ft) then
+    return mapped_ft
   end
 
   return nil
@@ -95,6 +107,9 @@ M.opts = {
       project = function()
         return require("util.project_config").get "header_field_project" or ""
       end,
+      date = function()
+        return os.date "%Y-%m-%d"
+      end,
     },
   },
   advanced = {
@@ -112,6 +127,21 @@ M.config = function(_, opts)
   esqueleto.setup(opts)
   local resolved_opts = config.update_config(opts)
 
+  local function maybe_add_vim_header()
+    -- Mirror vim-header's project-local `header_auto_add_header` setting when
+    -- inserting a C/C++ skeleton so esqueleto and vim-header stay in sync.
+    if require("util.project_config").get "header_auto_add_header" ~= 1 then
+      return
+    end
+    local ft = vim.bo.filetype
+    if ft ~= "c" and ft ~= "cpp" then
+      return
+    end
+    vim.schedule(function()
+      pcall(vim.cmd, "silent! AddHeader")
+    end)
+  end
+
   local function insert_template(force_choose)
     local patterns = list_pattern_dirs(resolved_opts.directories)
     local matched_pattern = not force_choose and resolve_pattern(patterns) or nil
@@ -120,6 +150,7 @@ M.config = function(_, opts)
       local templates = core.gettemplates(matched_pattern, resolved_opts)
       if not vim.tbl_isempty(templates) then
         core.selecttemplate(templates, resolved_opts)
+        maybe_add_vim_header()
         return
       end
     end
@@ -132,6 +163,7 @@ M.config = function(_, opts)
 
     local picker_opts = vim.tbl_extend("force", resolved_opts, { autouse = false })
     core.selecttemplate(all_templates, picker_opts)
+    maybe_add_vim_header()
   end
 
   vim.api.nvim_create_user_command("EsqueletoInsert", function(cmd_opts)

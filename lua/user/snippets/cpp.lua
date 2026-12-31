@@ -23,35 +23,34 @@ local function is_source_extension(extension)
   return extension == "cpp" or extension == "cc" or extension == "cxx" or extension == "c++"
 end
 
-local function relative_to_current_dir(path)
-  local current_dir = vim.fn.expand "%:p:h"
-  local relative = path:gsub("^" .. vim.pesc(current_dir) .. "/?", "")
-  return relative:gsub("\\", "/")
-end
+local cpp_header_extensions = {
+  hpp = true,
+  h = true,
+  hh = true,
+  hxx = true,
+}
 
-local function collect_local_headers()
+--- Collect immediate sibling C/C++ headers in the current buffer's directory
+--- without a recursive `globpath("**/*")` scan (which stalls large repos).
+local function collect_sibling_headers()
   local current_dir = vim.fn.expand "%:p:h"
-  local patterns = {
-    "**/*.hpp",
-    "**/*.h",
-    "**/*.hh",
-    "**/*.hxx",
-  }
+  if current_dir == "" or vim.fn.isdirectory(current_dir) ~= 1 then
+    return {}
+  end
+
+  local current_file = vim.fn.expand "%:t"
   local headers = {}
-  local seen = {}
 
-  for _, pattern in ipairs(patterns) do
-    for _, path in ipairs(vim.fn.globpath(current_dir, pattern, false, true)) do
-      local relative = relative_to_current_dir(path)
-      if relative ~= "" and not seen[relative] then
-        seen[relative] = true
-        table.insert(headers, relative)
+  for name, entry_type in vim.fs.dir(current_dir) do
+    if entry_type == "file" and name ~= current_file then
+      local ext = vim.fn.fnamemodify(name, ":e"):lower()
+      if cpp_header_extensions[ext] then
+        table.insert(headers, name)
       end
     end
   end
 
   table.sort(headers)
-
   return headers
 end
 
@@ -66,19 +65,20 @@ local function include_choice_node()
     end
   end
 
-  local extension = vim.fn.expand "%:e"
+  local extension = vim.fn.expand("%:e"):lower()
   local stem = vim.fn.expand "%:t:r"
+  local matched = matching_header_name()
 
   if is_source_extension(extension) and stem ~= "" and stem ~= "main" then
-    add_text_choice(string.format('#include "%s.hpp"', stem))
-    add_text_choice(string.format('#include "%s.h"', stem))
+    -- Put the resolved matching header (same dir or sibling `include/` tree) first.
+    add_text_choice(string.format('#include "%s"', matched))
   end
 
-  for _, header in ipairs(collect_local_headers()) do
+  for _, header in ipairs(collect_sibling_headers()) do
     add_text_choice(string.format('#include "%s"', header))
   end
 
-  table.insert(choices, sn(nil, fmt('#include "{}"', { i(1, matching_header_name()) })))
+  table.insert(choices, sn(nil, fmt('#include "{}"', { i(1, matched) })))
   table.insert(choices, sn(nil, fmt("#include <{}>", { i(1, "vector") })))
 
   for _, system_header in ipairs {
@@ -368,7 +368,7 @@ class {} {{
     {
       trig = "cppf",
       name = "C++ Source File",
-      dscr = "Source file with matching hpp include",
+      dscr = "Source file with AddHeader and matching header include",
     },
     fmt(
       [[
@@ -380,7 +380,8 @@ class {} {{
         f(matching_header_name),
         i(1),
       }
-    )
+    ),
+    add_header_callback()
   ),
 }
 
