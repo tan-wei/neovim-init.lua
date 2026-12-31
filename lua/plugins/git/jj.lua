@@ -17,7 +17,8 @@ local M = {
 
 M.opts = {
   editor = { auto_insert = true },
-  diff = { backend = "native" },
+  -- Use codediff.nvim so multi-file and revision-history diffs work cleanly.
+  diff = { backend = "codediff" },
   cmd = { confirm_destructive_actions = true },
 }
 

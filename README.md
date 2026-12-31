@@ -435,8 +435,8 @@ Scope notes:
 | `<leader>e` | `e` | Toggle NvimTree | No | Standalone action |
 | `<leader>F` | `F` | Live grep with args | No | Standalone action |
 | `<leader>f` | `f` | Find files | No | Standalone action |
-| `<leader>G` | `Gb`, `Gc`, `Gd`, `GD`, `Gj`, `Gl`, `Gm`, `Gn`, `Gq`, `Gr`, `Gs`, `Gu` | JJ bookmarks, `JJDiffConflicts`, `Jdiff`, `Difft`, `LazyJui`, log, describe, new, squash, resolve, status, undo | No | Jujutsu (JJ) namespace |
-| `<leader>g` | `gB`, `gb`, `gc`, `gd`, `gl`, `gm`, `gj`, `gk`, `gp`, `gr`, `gR`, `gs`, `gu`, `go`, `gv` | Git blame, branches, commits, diff, LazyGit, GitMessenger, hunk operations, status, VGit previews | No | Git namespace; `gv` opens the VGit group |
+| `<leader>G` | `Gb`, `Gc`, `Gd`, `GD`, `GP`, `Gj`, `Gl`, `Gm`, `Gn`, `Gq`, `Gr`, `Gs`, `Gu` | JJ bookmarks, `JJDiffConflicts`, `Jdiff`, `Difft`, `DifftPick`, `LazyJui`, log, describe, new, squash, resolve, status, undo | No | Jujutsu (JJ) namespace |
+| `<leader>g` | `gB`, `gb`, `gc`, `gC`, `gd`, `gD`, `gh`, `gH`, `gl`, `gm`, `gn`, `gj`, `gk`, `gp`, `gr`, `gR`, `gs`, `gu`, `go`, `gv` | Git blame, branches, commits, CodeDiff, diff, Diffview open/history, LazyGit, GitMessenger, Neogit, hunk operations, status, VGit previews | No | Git namespace; `gv` opens the VGit group |
 | `<leader>gv` | `gvd`, `gvf`, `gvb`, `gvh`, `gvl`, `gvc`, `gvs` | VGit project/file diff, blame, file history, commit log/overview, stashes | No | Read-only view entry points; staging/resetting stays with Gitsigns |
 | `<leader>h` | `h` | Clear search highlight | No | Standalone action |
 | `<leader>H` | `Hs`, `He`, `Hc`, `Hl`, `Hf`, `Hn`, `Hp`, `H]`, `H[`, `H}`, `H{`, `Hq`, `Ht` | vim-highlighter word/selection/position highlights, pattern/color/nearest jumps, search-to-quickfix export (`Hq`), and TunnelVision symbol focus (`Ht`) | No | Highlight namespace; prefix `Hs` with a count to pick a specific color slot |
