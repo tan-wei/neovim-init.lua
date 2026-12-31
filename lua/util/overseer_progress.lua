@@ -76,6 +76,14 @@ local function clean_task_name(name)
   return compact ~= "" and compact or "Task"
 end
 
+local function task_icon(name)
+  if type(name) == "string" and name:lower():match "^just%s" then
+    return "󰖷"
+  end
+
+  return ""
+end
+
 local function truncate(text, max_len)
   if vim.fn.strchars(text) > max_len then
     return vim.fn.strcharpart(text, 0, max_len - 1) .. "…"
@@ -175,13 +183,14 @@ function M.status(opts)
   end
 
   opts = opts or {}
+  local primary = running_tasks[1]
+  local icon = task_icon(primary.name)
   if opts.show_name == false then
-    return frame .. " "
+    return frame .. " " .. icon
   end
 
-  local primary = running_tasks[1]
   local name = truncate(clean_task_name(primary.name), opts.max_name_len or 24)
-  local parts = { frame, "", name }
+  local parts = { frame, icon, name }
 
   if opts.show_detail ~= false then
     local meta = task_meta[primary.id]

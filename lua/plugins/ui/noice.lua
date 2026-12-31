@@ -97,17 +97,6 @@ M.config = function()
         },
         opts = { skip = true },
       },
-      {
-        filter = {
-          event = "notify",
-          min_height = 18,
-          cond = function(message)
-            local title = message.opts and message.opts.title
-            return type(title) == "string" and vim.startswith(title, "Just:")
-          end,
-        },
-        view = "split",
-      },
     },
     presets = {
       bottom_search = true,
