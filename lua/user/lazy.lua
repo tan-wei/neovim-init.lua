@@ -66,6 +66,9 @@ local spec = require("user.profile").build_lazy_specs(plugin_dirs)
 local opts = {
   spec = spec,
   concurrency = 16,
+  rocks = {
+    enabled = not require("user.profile").is_minimum(),
+  },
   change_detection = {
     enabled = false,
   },

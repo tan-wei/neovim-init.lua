@@ -3,19 +3,18 @@ local M = {}
 local CHECKHEALTH_TIMEOUT_MS = 90000
 
 -- Core lazy-loaded plugins with healthchecks that should be verified whenever
--- active under the current profile tier (in addition to startup/VeryLazy plugins).
+-- enabled as a spec under the current profile tier (in addition to startup/VeryLazy plugins).
 local CORE_HEALTH_PLUGINS = {
-  "blink.cmp",
-  "LuaSnip",
-  "nvim-lspconfig",
-  "nvim-treesitter",
-  "mason.nvim",
-  "mason-lspconfig.nvim",
-  "conform.nvim",
-  "overseer.nvim",
-  "nvim-dap",
-  "noice.nvim",
-  "grug-far.nvim",
+  { name = "blink.cmp", dir = "cmp", stem = "blink-cmp" },
+  { name = "LuaSnip", dir = "snippet", stem = "LuaSnip" },
+  { name = "nvim-lspconfig", dir = "lsp", stem = "nvim-lspconfig" },
+  { name = "nvim-treesitter", dir = "treesitter", stem = "nvim-treesitter" },
+  { name = "mason.nvim", dir = "lsp", stem = "mason" },
+  { name = "conform.nvim", dir = "formatter", stem = "conform" },
+  { name = "overseer.nvim", dir = "code-runner", stem = "overseer" },
+  { name = "nvim-dap", dir = "dap", stem = "nvim-dap" },
+  { name = "noice.nvim", dir = "ui", stem = "noice" },
+  { name = "grug-far.nvim", dir = "search", stem = "grug-far" },
 }
 
 ---@param pattern string
@@ -72,9 +71,9 @@ local ignored_rules_by_section = {
     literal [[None of the tools found: 'kitty', 'wezterm', 'ghostty']],
     literal [[None of the tools found: 'tectonic', 'pdflatex']],
     literal [[`tectonic` or `pdflatex` is required to render LaTeX math expressions]],
-    literal [[Tool not found: 'gs']],
-    literal [[`gs` is required to render PDF files]],
-    -- Minimum tier skips installing imagemagick and lazygit in CI.
+    -- Minimum tier skips installing imagemagick (which pulls in gs) and lazygit in CI.
+    literal([[Tool not found: 'gs']], { tiers = { "minimum" } }),
+    literal([[`gs` is required to render PDF files]], { tiers = { "minimum" } }),
     literal([[None of the tools found: 'magick', 'convert']], { tiers = { "minimum" } }),
     literal([[`magick` is required to convert images.]], { tiers = { "minimum" } }),
     literal([[{lazygit} not installed]], { tiers = { "minimum" } }),
@@ -190,13 +189,11 @@ local function prepare_plugins_for_health()
     return
   end
 
+  local profile = require "user.profile"
   local to_load = {}
-  for _, name in ipairs(CORE_HEALTH_PLUGINS) do
-    local plugin = lazy_cfg.plugins[name]
-    -- Only load plugins explicitly enabled as top-level specs in the active tier
-    -- (skip transitive `dep`-only entries such as nvim-treesitter in `minimum`).
-    if plugin and (not plugin._ or plugin._.top ~= false) then
-      to_load[#to_load + 1] = name
+  for _, entry in ipairs(CORE_HEALTH_PLUGINS) do
+    if profile.spec_enabled(entry.dir, entry.stem) and lazy_cfg.plugins[entry.name] then
+      to_load[#to_load + 1] = entry.name
     end
   end
 
