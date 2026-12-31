@@ -67,6 +67,11 @@ local function build_dependencies()
         build = function()
           require("blink-cmp-sshconfig").build(true)
         end,
+        config = function()
+          if not pcall(require, "blink-cmp-sshconfig.completion_items") then
+            require("blink-cmp-sshconfig").build(true)
+          end
+        end,
       },
       "bydlw98/blink-cmp-env",
       "dynamotn/blink-cmp-zellij",

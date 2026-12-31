@@ -50,8 +50,8 @@ local ignored_rules_by_section = {
     regex([[^found existing packages at]], { local_only = true }),
   },
   mason = {
-    -- Optional ecosystems intentionally not provisioned on CI runners.
-    regex [[^\(\(Composer\|PHP\|java\|javac\|julia\): not available\)$]],
+    -- Optional ecosystems pre-installed on GitHub Ubuntu runners, but often absent locally.
+    regex([[^\(\(Composer\|PHP\|java\|javac\|julia\): not available\)$]], { local_only = true }),
   },
   overseer = {
     -- Built-in template providers report warnings when the cwd lacks their project files/CLIs.
