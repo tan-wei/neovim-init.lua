@@ -25,14 +25,24 @@ else
     dynamicRegistration = false,
     lineFoldingOnly = true,
   }
-  M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
 end
 
-local ok, nvim_file_operations_config = pcall(require, "nvim-file-operations.config")
-
-if ok then
-  local nvim_file_operations_config_capabilities = nvim_file_operations_config.default_capabilities()
-  M.capabilities = vim.tbl_deep_extend("force", M.capabilities, nvim_file_operations_config_capabilities)
+if require("user.profile").is_plugin_active "nvim-file-operations" then
+  -- Declare standard LSP workspace.fileOperations capabilities statically so
+  -- loading nvim-lspconfig on BufReadPre does not eagerly pull in
+  -- nvim-file-operations (and nvim-tree) ahead of LspAttach.
+  M.capabilities = vim.tbl_deep_extend("force", M.capabilities, {
+    workspace = {
+      fileOperations = {
+        willRename = true,
+        didRename = true,
+        willCreate = true,
+        didCreate = true,
+        willDelete = true,
+        didDelete = true,
+      },
+    },
+  })
 end
 
 M.goto_definition = function()
