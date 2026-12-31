@@ -168,7 +168,7 @@ end
 
 ---@param plugin string
 ---@param filetypes string|string[]
----@param opts? { group?: string, events?: string|string[], pattern?: string|string[], predicate?: fun(bufnr: integer): boolean, on_attach?: fun(bufnr: integer) }
+---@param opts? { group?: string, events?: string|string[], pattern?: string|string[], predicate?: (fun(bufnr: integer): boolean), on_attach?: fun(bufnr: integer) }
 function M.attach_on_filetype(plugin, filetypes, opts)
   opts = opts or {}
   local ft_list = type(filetypes) == "table" and filetypes or { filetypes }

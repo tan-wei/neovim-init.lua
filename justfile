@@ -27,6 +27,15 @@ stylua:
 stylua-check:
 	@stylua --check .
 
+shellcheck:
+	@shellcheck scripts/*.sh
+
+lua-check:
+	@nvim --headless -u NONE -i NONE -l scripts/lua_check.lua
+
+startuptime:
+	@nvim --headless -u NONE -i NONE -l scripts/startuptime.lua
+
 session-check:
 	@nvim --headless -u NONE -i NONE -l scripts/session_check.lua
 
