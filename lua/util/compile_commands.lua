@@ -54,6 +54,7 @@ local project_root_markers = {
   "compile_commands.json",
   "compile_flags.txt",
   "CMakeLists.txt",
+  ".jj",
   ".git",
 }
 

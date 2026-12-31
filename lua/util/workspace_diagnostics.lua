@@ -46,6 +46,7 @@ local cpp_header_extensions = {
 
 local skip_path_fragments = {
   "/.git/",
+  "/.jj/",
   "/.cache/",
   "/build/",
   "/cmake-build/",
@@ -687,13 +688,61 @@ function M.populate_workspace_diagnostics(client, bufnr)
 
   local skip_headers = client.name == "clangd"
 
+  local function schedule_candidates(repo_root, rel_paths)
+    vim.schedule(function()
+      if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
+        loaded_clients[client.id] = nil
+        return
+      end
+
+      local attached_paths = get_attached_paths(client.id, current)
+      local max_size = resolve_max_size()
+      local candidates =
+        collect_target_files(root, repo_root, rel_paths, target_filetypes, attached_paths, max_size, skip_headers)
+      notify_candidates_batched(client, candidates)
+    end)
+  end
+
+  local function scan_jj_files()
+    if vim.fn.executable "jj" ~= 1 then
+      return
+    end
+
+    -- Fall back to Jujutsu for non-colocated (.jj without .git) workspaces.
+    vim.system({ "jj", "--ignore-working-copy", "root" }, { cwd = root, text = true }, function(jj_res)
+      if jj_res.code ~= 0 then
+        return
+      end
+
+      local jj_root = normalize_path(vim.trim(jj_res.stdout or ""))
+      if not jj_root then
+        return
+      end
+
+      vim.system(
+        { "jj", "--ignore-working-copy", "file", "list", "-T", 'path ++ "\\0"', "--", "." },
+        { cwd = root, text = false },
+        function(ls_res)
+          if ls_res.code ~= 0 then
+            return
+          end
+
+          local rel_paths = vim.split(ls_res.stdout or "", "\0", { plain = true, trimempty = true })
+          schedule_candidates(jj_root, rel_paths)
+        end
+      )
+    end)
+  end
+
   vim.system({ "git", "-C", root, "rev-parse", "--show-toplevel" }, { text = true }, function(rev_res)
     if rev_res.code ~= 0 then
+      scan_jj_files()
       return
     end
 
     local git_root = normalize_path(vim.trim(rev_res.stdout or ""))
     if not git_root then
+      scan_jj_files()
       return
     end
 
@@ -703,18 +752,7 @@ function M.populate_workspace_diagnostics(client, bufnr)
       end
 
       local rel_paths = vim.split(ls_res.stdout or "", "\0", { plain = true, trimempty = true })
-      vim.schedule(function()
-        if vim.lsp.get_client_by_id(client.id) ~= client or client:is_stopped() then
-          loaded_clients[client.id] = nil
-          return
-        end
-
-        local attached_paths = get_attached_paths(client.id, current)
-        local max_size = resolve_max_size()
-        local candidates =
-          collect_target_files(root, git_root, rel_paths, target_filetypes, attached_paths, max_size, skip_headers)
-        notify_candidates_batched(client, candidates)
-      end)
+      schedule_candidates(git_root, rel_paths)
     end)
   end)
 end

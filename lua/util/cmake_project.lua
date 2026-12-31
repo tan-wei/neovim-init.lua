@@ -14,6 +14,7 @@ local scanned_roots_cache = {}
 local config = {
   ignored_path_patterns = {
     "/.git/",
+    "/.jj/",
     "/.cache/",
     "/build/",
     "/out/",
@@ -219,7 +220,7 @@ local function find_scan_base(start_path)
     return normalize_path(vim.uv.cwd())
   end
 
-  local repo_root = vim.fs.root(start_dir, { ".git", ".hg", ".svn" })
+  local repo_root = vim.fs.root(start_dir, { ".jj", ".git", ".hg", ".svn" })
   if repo_root then
     return normalize_path(repo_root)
   end
