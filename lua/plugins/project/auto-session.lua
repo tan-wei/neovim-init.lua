@@ -317,6 +317,31 @@ local function set_treesitter_context(enabled)
   end
 end
 
+--- Tear down any active NvimTree Explorer before sourcing a session file.
+--- Otherwise, while `:source` runs `cd <target>` and opens a saved `NvimTree_*`
+--- buffer, the stale Explorer (e.g. rooted at `~`) handles `BufEnter NvimTree_*`
+--- with `getcwd() ~= self.absolute_path`, triggering a synchronous
+--- `reload_explorer()` across every subdirectory of the old root (spawning git
+--- probes and hundreds/thousands of fs_event watchers) right before
+--- `SessionLoadPost` destroys it.
+local function teardown_nvim_tree_before_restore()
+  if not package.loaded["nvim-tree.core"] then
+    return
+  end
+
+  local ok_api, api = pcall(require, "nvim-tree.api")
+  if ok_api then
+    pcall(api.tree.close_in_all_tabs)
+  end
+
+  local core = require "nvim-tree.core"
+  local explorer = core.get_explorer()
+  if explorer then
+    pcall(explorer.destroy, explorer)
+    core.reset_explorer()
+  end
+end
+
 local function refresh_lualine()
   if not package.loaded["lualine"] then
     return
@@ -398,6 +423,7 @@ M.config = function()
       function()
         restore_attempted = true
       end,
+      teardown_nvim_tree_before_restore,
       source_project_local_config,
       clear_overseer_tasks,
       function()
