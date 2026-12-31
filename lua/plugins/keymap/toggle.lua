@@ -116,6 +116,31 @@ M.config = function()
 
   -- Render Markdown (render-markdown.nvim, global)
   if profile.is_plugin_active "render-markdown.nvim" then
+    local saved_headlines_markdown = nil
+    local function sync_headlines_for_markdown(render_enabled)
+      local headlines = package.loaded["headlines"]
+      if not headlines or type(headlines.config) ~= "table" then
+        return
+      end
+      if render_enabled then
+        if headlines.config.markdown then
+          saved_headlines_markdown = headlines.config.markdown
+          headlines.config.markdown = false
+        end
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype == "markdown" then
+            vim.api.nvim_buf_clear_namespace(buf, headlines.namespace, 0, -1)
+          end
+        end
+      elseif saved_headlines_markdown ~= nil then
+        headlines.config.markdown = saved_headlines_markdown
+        saved_headlines_markdown = nil
+        if vim.bo.filetype == "markdown" then
+          pcall(headlines.refresh)
+        end
+      end
+    end
+
     register_on_off("m", "render-markdown", function()
       if not package.loaded["render-markdown.state"] then
         return false
@@ -125,6 +150,7 @@ M.config = function()
       if not new_value and not package.loaded["render-markdown"] then
         return
       end
+      sync_headlines_for_markdown(new_value)
       require("render-markdown.api").set(new_value)
     end)
   end
