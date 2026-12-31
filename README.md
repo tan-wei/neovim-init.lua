@@ -318,7 +318,7 @@ Scope notes:
 | `i` | `<M-e>` | nvim-autopairs fast-wrap | No | Repo-owned insert helper |
 | `n`, `x` | `<Up>`, `<Down>` | Add cursor above / below | Yes | Replaces plain cursor movement with multicursor actions |
 | `n` | `<C-LeftMouse>`, `<C-LeftDrag>`, `<C-LeftRelease>` | Multicursor mouse interactions | Yes | Replaces core mouse selection behavior |
-| `n` | `<S-h>`, `<S-l>` | Previous / next buffer | Yes | Replaces `H` / `L` screen-line motions |
+| `n` | `<S-h>`, `<S-l>` | Previous / next visible buffer | Yes | Cycles in bufferline visual order (`BufferLineCyclePrev` / `BufferLineCycleNext`, with `:bprevious` / `:bnext` fallback); replaces `H` / `L` screen-line motions |
 | `n` | `<F1>` | Toggle profiling | No | Repo-owned profile.nvim helper |
 | `n` | `<F2>` | Live rename | No | Repo-owned rename helper |
 | `v` | `<F3>`, `<F4>` | Add / remove highlight | No | Repo-owned highlighting helpers |

@@ -207,14 +207,20 @@ return {
       {
         mode = "n",
         lhs = "<S-l>",
-        rhs = ":bnext<CR>",
+        rhs = function()
+          vim.cmd(vim.fn.exists ":BufferLineCycleNext" == 2 and "BufferLineCycleNext" or "bnext")
+        end,
+        desc = "Next visible buffer",
         opts = default_opts,
         conflict = { builtin = builtin.get("n", "<S-l>") },
       },
       {
         mode = "n",
         lhs = "<S-h>",
-        rhs = ":bprevious<CR>",
+        rhs = function()
+          vim.cmd(vim.fn.exists ":BufferLineCyclePrev" == 2 and "BufferLineCyclePrev" or "bprevious")
+        end,
+        desc = "Previous visible buffer",
         opts = default_opts,
         conflict = { builtin = builtin.get("n", "<S-h>") },
       },
