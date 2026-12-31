@@ -121,6 +121,61 @@ function M.genghis_file_jump(forward)
   end, { forward = forward })
 end
 
+function M.cybu_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("cybu").cycle(repeat_opts.forward and "next" or "prev")
+  end, { forward = forward })
+end
+
+function M.scrollview_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    require("scrollview")[repeat_opts.forward and "next" or "prev"](nil, vim.v.count1)
+  end, { forward = forward })
+end
+
+function M.sort_delimiter_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    local motions = require "sort.motions"
+    local step = repeat_opts.forward and motions.next_delimiter or motions.prev_delimiter
+    for _ = 1, vim.v.count1 do
+      local move = step()
+      if type(move) ~= "string" or move == "" then
+        break
+      end
+      -- sort.motions returns `<row>G<byte_col>|`. Move the cursor directly so
+      -- both Normal and Visual modes work (extending selections cleanly and
+      -- matching byte columns accurately on multi-byte lines).
+      local row, col = move:match "^(%d+)G(%d+)|$"
+      if row and col then
+        vim.api.nvim_win_set_cursor(0, { tonumber(row), math.max(0, tonumber(col) - 1) })
+      else
+        vim.cmd("normal! " .. move)
+      end
+    end
+  end, { forward = forward })
+end
+
+local function run_list_jump(cmd_name)
+  local ok, err = pcall(vim.cmd, string.format("%d%s", vim.v.count1, cmd_name))
+  if not ok then
+    -- Echo only the Vim error (e.g. E42 / E553) instead of a full Lua traceback.
+    local message = tostring(err):match "E%d+:.*" or tostring(err)
+    vim.api.nvim_echo({ { message, "ErrorMsg" } }, true, {})
+  end
+end
+
+function M.quickfix_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    run_list_jump(repeat_opts.forward and "cnext" or "cprevious")
+  end, { forward = forward })
+end
+
+function M.loclist_jump(forward)
+  require("demicolon.jump").repeatably_do(function(repeat_opts)
+    run_list_jump(repeat_opts.forward and "lnext" or "lprevious")
+  end, { forward = forward })
+end
+
 -- Credit: https://github.com/mawkler/demicolon.nvim/issues/11#issuecomment-2821882735
 function M.flash_jump(options)
   require("demicolon.jump").repeatably_do(function(repeat_opts)

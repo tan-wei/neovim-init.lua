@@ -373,6 +373,8 @@ Scope notes:
 | `n` | `[S`, `]S` | Previous / next scrollview mark | No | Bracket motion family; repeatable with demicolon |
 | `n` | `[g`, `]g` | Previous / next git hunk | No | Bracket motion family; repeatable with demicolon |
 | `n` | `[G`, `]G` | Previous / next JJ hunk | No | Bracket motion family; diffs buffer against `@-` (with merge fallback), repeatable with demicolon |
+| `n` | `[q`, `]q` | Previous / next quickfix item | Yes | Replaces builtin `:cprevious` / `:cnext` with demicolon-repeatable wrapper |
+| `n` | `[l`, `]l` | Previous / next location-list item | Yes | Replaces builtin `:lprevious` / `:lnext` with demicolon-repeatable wrapper |
 | `n` | `[x`, `]x` | Previous / next merge conflict | No | diffs.nvim buffer-local maps in conflicted files |
 | `n` | `[r`, `]r` | Previous / next reference | No | Refjump motion family; repeatable with demicolon |
 | `n` | `[p`, `]p`, `[P`, `]P` | Yanky indent-aware put | Yes | Bracket action family; intentionally non-repeatable |

@@ -300,7 +300,10 @@ return {
       {
         mode = "n",
         lhs = "[b",
-        rhs = "<Plug>(CybuPrev)",
+        rhs = function()
+          require("plugins.keymap.demicolon").cybu_jump(false)
+        end,
+        desc = "Previous buffer (cybu)",
         opts = default_opts,
         symbol = {
           family = "bracket",
@@ -314,7 +317,11 @@ return {
       {
         mode = "n",
         lhs = "]b",
-        rhs = "<Plug>(CybuNext)",
+        rhs = function()
+          require("plugins.keymap.demicolon").cybu_jump(true)
+        end,
+        desc = "Next buffer (cybu)",
+        opts = default_opts,
         symbol = {
           family = "bracket",
           role = "motion",
@@ -333,7 +340,10 @@ return {
       {
         mode = "n",
         lhs = "[S",
-        rhs = "<Plug>(ScrollViewPrev)",
+        rhs = function()
+          require("plugins.keymap.demicolon").scrollview_jump(false)
+        end,
+        desc = "Previous scrollview sign",
         opts = default_opts,
         symbol = {
           family = "bracket",
@@ -347,7 +357,10 @@ return {
       {
         mode = "n",
         lhs = "]S",
-        rhs = "<Plug>(ScrollViewNext)",
+        rhs = function()
+          require("plugins.keymap.demicolon").scrollview_jump(true)
+        end,
+        desc = "Next scrollview sign",
         opts = default_opts,
         symbol = {
           family = "bracket",
@@ -367,7 +380,10 @@ return {
       {
         mode = "n",
         lhs = "[g",
-        rhs = "<cmd>lua require('gitsigns').nav_hunk('prev')<cr>",
+        rhs = function()
+          require("plugins.keymap.demicolon").gitsigns_hunk_jump(false)
+        end,
+        desc = "Previous git hunk",
         opts = default_opts,
         symbol = {
           family = "bracket",
@@ -381,12 +397,93 @@ return {
       {
         mode = "n",
         lhs = "]g",
-        rhs = "<cmd>lua require('gitsigns').nav_hunk('next')<cr>",
+        rhs = function()
+          require("plugins.keymap.demicolon").gitsigns_hunk_jump(true)
+        end,
+        desc = "Next git hunk",
         opts = default_opts,
         symbol = {
           family = "bracket",
           role = "motion",
           namespace = "g",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+    },
+  },
+  {
+    plugin = "core",
+    family = "bracket",
+    maps = {
+      {
+        mode = "n",
+        lhs = "[q",
+        rhs = function()
+          require("plugins.keymap.demicolon").quickfix_jump(false)
+        end,
+        desc = "Previous quickfix item",
+        opts = default_opts,
+        conflict = { builtin = builtin.get("n", "[q") },
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "q",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = "n",
+        lhs = "]q",
+        rhs = function()
+          require("plugins.keymap.demicolon").quickfix_jump(true)
+        end,
+        desc = "Next quickfix item",
+        opts = default_opts,
+        conflict = { builtin = builtin.get("n", "]q") },
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "q",
+          direction = "next",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = "n",
+        lhs = "[l",
+        rhs = function()
+          require("plugins.keymap.demicolon").loclist_jump(false)
+        end,
+        desc = "Previous location-list item",
+        opts = default_opts,
+        conflict = { builtin = builtin.get("n", "[l") },
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "l",
+          direction = "prev",
+          repeatable = true,
+          repeat_engine = "demicolon",
+        },
+      },
+      {
+        mode = "n",
+        lhs = "]l",
+        rhs = function()
+          require("plugins.keymap.demicolon").loclist_jump(true)
+        end,
+        desc = "Next location-list item",
+        opts = default_opts,
+        conflict = { builtin = builtin.get("n", "]l") },
+        symbol = {
+          family = "bracket",
+          role = "motion",
+          namespace = "l",
           direction = "next",
           repeatable = true,
           repeat_engine = "demicolon",
@@ -548,9 +645,9 @@ return {
         mode = { "n", "x" },
         lhs = "[e",
         rhs = function()
-          return require("sort.motions").prev_delimiter()
+          require("plugins.keymap.demicolon").sort_delimiter_jump(false)
         end,
-        opts = { expr = true, silent = true },
+        opts = default_opts,
         desc = "Previous delimiter",
         symbol = {
           family = "bracket",
@@ -565,9 +662,9 @@ return {
         mode = { "n", "x" },
         lhs = "]e",
         rhs = function()
-          return require("sort.motions").next_delimiter()
+          require("plugins.keymap.demicolon").sort_delimiter_jump(true)
         end,
-        opts = { expr = true, silent = true },
+        opts = default_opts,
         desc = "Next delimiter",
         symbol = {
           family = "bracket",
