@@ -1,0 +1,81 @@
+name: Setup Tree-sitter parsers with caching
+description: Restores cached Tree-sitter parsers, builds missing parsers or audits cached ones, and optionally saves the cache.
+
+inputs:
+  bypass_cache:
+    description: Set to 'true' to bypass Tree-sitter cache restore/save
+    required: false
+    default: 'false'
+  save_cache:
+    description: Set to 'true' to save newly built parsers to cache
+    required: false
+    default: 'false'
+  parsers_hash:
+    description: Hash of lua/user/treesitter_parsers.lua
+    required: true
+
+outputs:
+  cache_hit:
+    description: Exact cache hit status
+    value: ${{ steps.ts-cache.outputs.cache-hit }}
+  matched_key:
+    description: Matched cache key
+    value: ${{ steps.ts-cache.outputs.cache-matched-key }}
+  saved:
+    description: Outcome of the cache save step ('success' or 'skipped')
+    value: ${{ steps.ts-save.outcome }}
+  save_key:
+    description: Full cache key for Tree-sitter parsers
+    value: ${{ steps.ts-cache-key.outputs.save_key }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute Tree-sitter cache key
+      id: ts-cache-key
+      shell: bash
+      run: |
+        set -euo pipefail
+        IFS=$'\t' read -r site_dir ts_dir abi < <(
+          nvim --headless -u NONE -i NONE --noplugin \
+            "+lua local data = vim.fs.normalize(vim.fn.stdpath('data')); io.stdout:write(vim.fs.joinpath(data, 'site') .. '\t' .. vim.fs.joinpath(data, 'lazy', 'nvim-treesitter') .. '\t' .. tostring(vim.treesitter.language_version) .. '\n')" \
+            +qa! | tr -d '\r'
+        )
+        ts_sha=$(git -C "$ts_dir" rev-parse HEAD)
+        save_key="treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${abi}-${ts_sha}-${{ inputs.parsers_hash }}"
+        {
+          echo "site_dir=$site_dir"
+          echo "abi=$abi"
+          echo "ts_sha=$ts_sha"
+          echo "save_key=$save_key"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore Tree-sitter parsers
+      id: ts-cache
+      if: inputs.bypass_cache != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.ts-cache-key.outputs.site_dir }}
+        key: ${{ steps.ts-cache-key.outputs.save_key }}
+        restore-keys: |
+          treesitter-v1-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.ts-cache-key.outputs.abi }}-
+
+    - name: Install Tree-sitter parsers
+      if: steps.ts-cache.outputs.cache-hit != 'true'
+      working-directory: ${{ github.workspace }}/xdg/nvim
+      shell: bash
+      run: just bootstrap-treesitter
+
+    - name: Save Tree-sitter parsers
+      id: ts-save
+      if: inputs.save_cache == 'true' && inputs.bypass_cache != 'true' && steps.ts-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.ts-cache-key.outputs.site_dir }}
+        key: ${{ steps.ts-cache-key.outputs.save_key }}
+
+    - name: Audit cached Tree-sitter parsers
+      if: steps.ts-cache.outputs.cache-hit == 'true'
+      working-directory: ${{ github.workspace }}/xdg/nvim
+      shell: bash
+      run: just treesitter-audit

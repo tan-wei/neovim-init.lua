@@ -1,0 +1,32 @@
+name: Setup language toolchains
+description: Installs Python, Node.js, Go, Ruby, and (on Unix) the stable Rust toolchain.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+        check-latest: true
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 'latest'
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: 'stable'
+        check-latest: true
+        cache: false
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: 'ruby'
+
+    - name: Set up Rust toolchain on Unix
+      if: runner.os != 'Windows'
+      uses: dtolnay/rust-toolchain@stable

@@ -1,0 +1,107 @@
+name: Setup Mason packages with caching
+description: Restores cached Mason packages, runs bootstrap-mason, and optionally fingerprints and saves updates.
+
+inputs:
+  bypass_cache:
+    description: Set to 'true' to bypass Mason cache restore/save
+    required: false
+    default: 'false'
+  save_cache:
+    description: Set to 'true' to fingerprint and save updated Mason packages to cache
+    required: false
+    default: 'false'
+
+outputs:
+  cache_hit:
+    description: Exact cache hit status
+    value: ${{ steps.mason-restore.outputs.cache-hit }}
+  matched_key:
+    description: Matched cache key
+    value: ${{ steps.mason-restore.outputs.cache-matched-key }}
+  saved:
+    description: Outcome of the cache save step ('success' or 'skipped')
+    value: ${{ steps.mason-save.outcome }}
+  save_key:
+    description: Full cache key for saved Mason packages
+    value: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute Mason cache paths
+      id: mason-cache-key
+      shell: bash
+      run: |
+        set -euo pipefail
+        mason_dir=$(
+          nvim --headless -u NONE -i NONE --noplugin \
+            "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'mason')) .. '\n')" \
+            +qa! | tr -d '\r'
+        )
+        hash_cmd="sha256sum"
+        if ! command -v sha256sum >/dev/null 2>&1; then
+          hash_cmd="shasum -a 256"
+        fi
+        runtime_hash=$(
+          {
+            python --version 2>&1
+            python -c "import sys; print(sys.executable)" 2>/dev/null || true
+            node --version 2>&1
+            ruby --version 2>&1
+          } | tr -d '\r' | $hash_cmd | awk '{print $1}'
+        )
+        {
+          echo "mason_dir=$mason_dir"
+          echo "runtime_hash=$runtime_hash"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore Mason packages
+      id: mason-restore
+      if: inputs.bypass_cache != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.mason-cache-key.outputs.mason_dir }}
+        key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-restore
+        restore-keys: |
+          mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-
+
+    - name: Fingerprint cached Mason packages
+      id: mason-before
+      if: inputs.save_cache == 'true' && inputs.bypass_cache != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint \
+          "${{ steps.mason-cache-key.outputs.mason_dir }}" before | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
+
+    - name: Install and update Mason packages
+      working-directory: ${{ github.workspace }}/xdg/nvim
+      shell: bash
+      run: just bootstrap-mason
+
+    - name: Detect Mason package updates
+      id: mason-after
+      if: inputs.save_cache == 'true' && inputs.bypass_cache != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        fp=$(nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_mason_cache.lua fingerprint \
+          "${{ steps.mason-cache-key.outputs.mason_dir }}" after | tr -d '\r')
+        echo "$fp" | tee -a "$GITHUB_OUTPUT"
+        after_hash=$(echo "$fp" | awk -F= '$1=="after_hash"{print $2}')
+        before_hash="${{ steps.mason-before.outputs.before_hash }}"
+        changed="false"
+        if [[ "$after_hash" != "empty" && "$after_hash" != "$before_hash" ]]; then
+          changed="true"
+        else
+          echo "Mason packages unchanged after update check; skipping cache upload."
+        fi
+        echo "changed=$changed" | tee -a "$GITHUB_OUTPUT"
+
+    - name: Save Mason packages
+      id: mason-save
+      if: inputs.save_cache == 'true' && inputs.bypass_cache != 'true' && steps.mason-after.outputs.changed == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.mason-cache-key.outputs.mason_dir }}
+        key: mason-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mason-cache-key.outputs.runtime_hash }}-${{ steps.mason-after.outputs.after_hash }}

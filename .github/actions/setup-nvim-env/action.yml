@@ -1,0 +1,85 @@
+name: Setup Neovim nightly and XDG environment
+description: Exports isolated XDG directories (optional) and installs Neovim nightly on Linux, macOS, or Windows.
+
+inputs:
+  nvim_archive:
+    description: Neovim nightly release archive filename
+    required: false
+    default: nvim-linux-x86_64.tar.gz
+  nvim_dir:
+    description: Top-level extracted directory inside the Neovim archive
+    required: false
+    default: nvim-linux-x86_64
+  setup_xdg:
+    description: Whether to export and create isolated XDG_* directories under $GITHUB_WORKSPACE/xdg and $RUNNER_TEMP
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Export and prepare XDG directories (Unix)
+      if: runner.os != 'Windows' && inputs.setup_xdg == 'true'
+      shell: bash
+      run: |
+        echo "::group::Prepare XDG environment"
+        set -euxo pipefail
+        config_home="$GITHUB_WORKSPACE/xdg"
+        data_home="$RUNNER_TEMP/xdg-data"
+        state_home="$RUNNER_TEMP/xdg-state"
+        cache_home="$RUNNER_TEMP/xdg-cache"
+        {
+          echo "XDG_CONFIG_HOME=$config_home"
+          echo "XDG_DATA_HOME=$data_home"
+          echo "XDG_STATE_HOME=$state_home"
+          echo "XDG_CACHE_HOME=$cache_home"
+        } >> "$GITHUB_ENV"
+        mkdir -p "$data_home" "$state_home" "$cache_home"
+        set +x
+        echo "::endgroup::"
+
+    - name: Export and prepare XDG directories (Windows)
+      if: runner.os == 'Windows' && inputs.setup_xdg == 'true'
+      shell: pwsh
+      run: |
+        Write-Output "::group::Prepare XDG environment"
+        $configHome = Join-Path $env:GITHUB_WORKSPACE 'xdg'
+        $dataHome = Join-Path $env:RUNNER_TEMP 'xdg-data'
+        $stateHome = Join-Path $env:RUNNER_TEMP 'xdg-state'
+        $cacheHome = Join-Path $env:RUNNER_TEMP 'xdg-cache'
+        Add-Content -Path $env:GITHUB_ENV -Value "XDG_CONFIG_HOME=$configHome"
+        Add-Content -Path $env:GITHUB_ENV -Value "XDG_DATA_HOME=$dataHome"
+        Add-Content -Path $env:GITHUB_ENV -Value "XDG_STATE_HOME=$stateHome"
+        Add-Content -Path $env:GITHUB_ENV -Value "XDG_CACHE_HOME=$cacheHome"
+        New-Item -ItemType Directory -Force -Path $dataHome | Out-Null
+        New-Item -ItemType Directory -Force -Path $stateHome | Out-Null
+        New-Item -ItemType Directory -Force -Path $cacheHome | Out-Null
+        Write-Output "::endgroup::"
+
+    - name: Install Neovim nightly (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        echo "::group::Install Neovim nightly"
+        set -euxo pipefail
+        archive="$RUNNER_TEMP/${{ inputs.nvim_archive }}"
+        curl -fsSLo "$archive" \
+          "https://github.com/neovim/neovim/releases/download/nightly/${{ inputs.nvim_archive }}"
+        tar -xzf "$archive" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/${{ inputs.nvim_dir }}/bin" >> "$GITHUB_PATH"
+        set +x
+        echo "::endgroup::"
+
+    - name: Install Neovim nightly (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        Write-Output "::group::Install Neovim nightly"
+        $archive = '${{ inputs.nvim_archive }}'
+        $downloadUrl = "https://github.com/neovim/neovim/releases/download/nightly/$archive"
+        $destination = Join-Path $env:RUNNER_TEMP $archive
+        $installDir = Join-Path $env:RUNNER_TEMP 'nvim'
+        Invoke-WebRequest -Uri $downloadUrl -OutFile $destination
+        Expand-Archive -Path $destination -DestinationPath $installDir -Force
+        Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $installDir '${{ inputs.nvim_dir }}\bin')
+        Write-Output "::endgroup::"

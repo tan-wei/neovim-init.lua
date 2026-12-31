@@ -1,0 +1,94 @@
+name: Restore and unpack lazy.nvim plugin caches
+description: Computes lazy plugin paths, restores shared/platform-native caches, unpacks them, and optionally fingerprints before sync.
+
+inputs:
+  bypass_cache:
+    description: Set to 'true' to skip cache restore
+    required: false
+    default: 'false'
+  fingerprint:
+    description: Set to 'true' to fingerprint plugins before lazy sync (for cache save detection)
+    required: false
+    default: 'false'
+
+outputs:
+  lazy_dir:
+    description: Resolved lazy.nvim plugin directory
+    value: ${{ steps.lazy-cache-key.outputs.lazy_dir }}
+  os_family:
+    description: Cache OS family ('unix' or 'windows')
+    value: ${{ steps.lazy-cache-key.outputs.os_family }}
+  shared_hit:
+    description: Exact cache hit status for lazy-shared
+    value: ${{ steps.lazy-shared-restore.outputs.cache-hit }}
+  shared_key:
+    description: Matched cache key for lazy-shared
+    value: ${{ steps.lazy-shared-restore.outputs.cache-matched-key }}
+  native_hit:
+    description: Exact cache hit status for lazy-native
+    value: ${{ steps.lazy-native-restore.outputs.cache-hit }}
+  native_key:
+    description: Matched cache key for lazy-native
+    value: ${{ steps.lazy-native-restore.outputs.cache-matched-key }}
+  before_native_hash:
+    description: Pre-sync native plugin fingerprint hash (when fingerprint is 'true')
+    value: ${{ steps.lazy-unpack.outputs.before_native_hash }}
+  before_shared_hash:
+    description: Pre-sync shared plugin fingerprint hash (when fingerprint is 'true')
+    value: ${{ steps.lazy-unpack.outputs.before_shared_hash }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute plugin cache paths
+      id: lazy-cache-key
+      shell: bash
+      run: |
+        set -euo pipefail
+        lazy_dir=$(
+          nvim --headless -u NONE -i NONE --noplugin \
+            "+lua io.stdout:write(vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath('data'), 'lazy')) .. '\n')" \
+            +qa! | tr -d '\r'
+        )
+        os_family="unix"
+        if [[ "${{ runner.os }}" == "Windows" ]]; then
+          os_family="windows"
+        fi
+        {
+          echo "lazy_dir=$lazy_dir"
+          echo "os_family=$os_family"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore shared lazy.nvim plugins
+      id: lazy-shared-restore
+      if: inputs.bypass_cache != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: .ci-cache/lazy-shared
+        key: lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-restore
+        restore-keys: |
+          lazy-shared-${{ steps.lazy-cache-key.outputs.os_family }}-v4-
+        enableCrossOsArchive: ${{ runner.os != 'Windows' }}
+
+    - name: Restore platform-native lazy.nvim plugins
+      id: lazy-native-restore
+      if: inputs.bypass_cache != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: .ci-cache/lazy-native
+        key: lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-restore
+        restore-keys: |
+          lazy-native-v2-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Unpack cached lazy.nvim plugins
+      id: lazy-unpack
+      shell: bash
+      run: |
+        set -euo pipefail
+        lazy_dir="${{ steps.lazy-cache-key.outputs.lazy_dir }}"
+        nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-shared "$lazy_dir"
+        nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua unpack .ci-cache/lazy-native "$lazy_dir"
+        if [[ "${{ inputs.fingerprint }}" == "true" ]]; then
+          nvim --headless -u NONE -i NONE -l xdg/nvim/scripts/ci_lazy_cache.lua fingerprint "$lazy_dir" before \
+            | tr -d '\r' | tee -a "$GITHUB_OUTPUT"
+        fi
