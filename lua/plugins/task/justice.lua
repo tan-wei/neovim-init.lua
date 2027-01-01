@@ -36,6 +36,21 @@ M.config = function(_, opts)
   local justice_actions = require "justice.actions"
   local orig_run_recipe = justice_actions.runRecipe
 
+  local function format_task_name(recipe)
+    local parts = { "just", recipe.name }
+    if type(recipe.paramInputByUser) == "table" then
+      for _, param in ipairs(recipe.paramInputByUser) do
+        if type(param) == "string" then
+          local trimmed = vim.trim(param)
+          if trimmed ~= "" then
+            table.insert(parts, trimmed:find "%s" and string.format("%q", trimmed) or trimmed)
+          end
+        end
+      end
+    end
+    return table.concat(parts, " ")
+  end
+
   -- Delegate non-terminal recipes to `overseer.nvim` for PTY live output,
   -- lualine spinner progress, `noice.nvim` completion notifications, and
   -- automatic Quickfix on failure.
@@ -52,7 +67,7 @@ M.config = function(_, opts)
     vim.cmd "silent! update"
 
     local task = overseer.new_task {
-      name = "just " .. recipe.name,
+      name = format_task_name(recipe),
       cmd = recipe:getRunArgs(),
       cwd = recipe.justfile and vim.fs.dirname(recipe.justfile) or nil,
       components = {

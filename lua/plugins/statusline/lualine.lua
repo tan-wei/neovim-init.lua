@@ -1089,6 +1089,7 @@ M.config = function()
       return overseer_progress.status {
         show_name = wider_than(80),
         show_detail = wider_than(100),
+        max_name_len = wider_than(140) and 36 or 24,
       }
     end,
     cond = function()
