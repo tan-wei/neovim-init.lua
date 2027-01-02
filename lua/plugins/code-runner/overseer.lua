@@ -45,6 +45,24 @@ M.config = function()
     }, { "on_result_diagnostics_trouble" })
   end)
 
+  overseer.add_template_hook({ name = "^cargo " }, function(task_defn, util)
+    if type(task_defn.cmd) ~= "table" or task_defn.cmd[1] ~= "cargo" then
+      return
+    end
+
+    util.add_component(task_defn, {
+      "on_output_quickfix",
+      open = false,
+      open_on_exit = "failure",
+      open_height = 10,
+      close = true,
+      items_only = false,
+      set_diagnostics = true,
+      tail = false,
+      focus = false,
+    })
+  end)
+
   overseer.register_template(require "user.overseer.template.cmake_tools")
   overseer.register_template(require "user.overseer.template.just")
   overseer.register_template(require "user.overseer.template.neotest")
