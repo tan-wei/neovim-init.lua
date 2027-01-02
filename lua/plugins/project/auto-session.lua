@@ -359,6 +359,68 @@ local function set_winsep(action)
   end
 end
 
+local restore_layout_seq = 0
+local restore_layout_paused = false
+local saved_focus_disable = nil
+
+local function pause_layout_for_restore()
+  restore_layout_seq = restore_layout_seq + 1
+  if not restore_layout_paused then
+    saved_focus_disable = vim.g.focus_disable
+    restore_layout_paused = true
+  end
+  vim.g.focus_disable = true
+  set_winsep "disable"
+end
+
+local function has_nvim_tree_window()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_is_valid(win) then
+      local buf = vim.api.nvim_win_get_buf(win)
+      local name = vim.api.nvim_buf_get_name(buf)
+      if vim.bo[buf].filetype == "NvimTree" or name:match "NvimTree_%d+$" then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+local function resume_layout_after_restore()
+  local seq = restore_layout_seq
+  local group = vim.api.nvim_create_augroup("UserAutoSessionLayoutResume", { clear = true })
+
+  local function finish()
+    if seq ~= restore_layout_seq then
+      return
+    end
+    pcall(vim.api.nvim_clear_autocmds, { group = group })
+    if restore_layout_paused then
+      vim.g.focus_disable = saved_focus_disable
+      saved_focus_disable = nil
+      restore_layout_paused = false
+    end
+    set_winsep "enable"
+  end
+
+  if has_nvim_tree_window() then
+    -- Wait for `nvim-tree.session.restore()` to finish reopening the sidebar
+    -- before re-enabling `focus.nvim` and `colorful-winsep`, with a safety
+    -- fallback so layout plugins never remain paused.
+    vim.api.nvim_create_autocmd("User", {
+      group = group,
+      pattern = "NvimTreeSessionRestored",
+      once = true,
+      callback = function()
+        vim.schedule(finish)
+      end,
+    })
+    vim.defer_fn(finish, 2500)
+  else
+    vim.schedule(finish)
+  end
+end
+
 M.config = function()
   local restore_attempted = false
 
@@ -423,6 +485,7 @@ M.config = function()
       function()
         restore_attempted = true
       end,
+      pause_layout_for_restore,
       teardown_nvim_tree_before_restore,
       source_project_local_config,
       clear_overseer_tasks,
@@ -461,6 +524,7 @@ M.config = function()
 
         vim.opt.titlestring = "Neovim @ [session: " .. session_name .. "]"
       end,
+      resume_layout_after_restore,
     },
     no_restore_cmds = {
       function(is_startup)

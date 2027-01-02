@@ -515,6 +515,7 @@ M.config = function()
               vim.api.nvim_set_current_buf(buf)
             end
             restore_pending = false
+            vim.api.nvim_exec_autocmds("User", { pattern = "NvimTreeSessionRestored" })
           end)
         end,
       })
