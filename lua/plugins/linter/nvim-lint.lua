@@ -33,13 +33,32 @@ local function is_github_workflow(bufnr)
   return normalized:match "/%.github/workflows/[^/]+%.ya?ml$" ~= nil
 end
 
-local function has_commitlint_config(bufnr)
+local function commitlint_root(bufnr)
   local name = vim.api.nvim_buf_get_name(bufnr)
   local path = name ~= "" and name or vim.uv.cwd()
   if not path or path == "" then
+    return nil
+  end
+  return vim.fs.root(path, commitlint_configs)
+end
+
+local function has_commit_message(bufnr)
+  if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) or not vim.api.nvim_buf_is_loaded(bufnr) then
     return false
   end
-  return vim.fs.root(path, commitlint_configs) ~= nil
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+    if line:match "^# %-+ >8 %-+" then
+      break
+    end
+    if not line:match "^%s*$" and not line:match "^#" then
+      return true
+    end
+  end
+  return false
+end
+
+local function should_run_commitlint(bufnr)
+  return commitlint_root(bufnr) ~= nil and has_commit_message(bufnr)
 end
 
 local lint_specs = {
@@ -63,7 +82,7 @@ local lint_specs = {
     executable = "commitlint",
     filetypes = { "gitcommit" },
     enabled = default_linters.commitlint,
-    condition = has_commitlint_config,
+    condition = should_run_commitlint,
   },
   cppcheck = {
     executable = "cppcheck",
@@ -189,6 +208,22 @@ local function refresh_linters(lint, bufnr)
   return linters_by_ft
 end
 
+local function run_lint(lint, task_progress, bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  refresh_linters(lint, bufnr)
+
+  local opts
+  if vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].filetype == "gitcommit" then
+    local root = commitlint_root(bufnr)
+    if root then
+      opts = { cwd = root }
+    end
+  end
+
+  lint.try_lint(nil, opts)
+  task_progress.watch_lint()
+end
+
 M.config = function()
   local lint = require "lint"
   local task_progress = require "util.task_progress"
@@ -197,9 +232,15 @@ M.config = function()
 
   vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost" }, {
     callback = function(args)
-      refresh_linters(lint, args.buf)
-      lint.try_lint()
-      task_progress.watch_lint()
+      run_lint(lint, task_progress, args.buf)
+    end,
+  })
+
+  vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
+    callback = function(args)
+      if vim.api.nvim_buf_is_valid(args.buf) and vim.bo[args.buf].filetype == "gitcommit" then
+        run_lint(lint, task_progress, args.buf)
+      end
     end,
   })
 
@@ -212,9 +253,7 @@ M.config = function()
   vim.api.nvim_create_autocmd("User", {
     pattern = "ConfigLocalFinished",
     callback = function()
-      refresh_linters(lint)
-      lint.try_lint()
-      task_progress.watch_lint()
+      run_lint(lint, task_progress)
     end,
   })
 end
