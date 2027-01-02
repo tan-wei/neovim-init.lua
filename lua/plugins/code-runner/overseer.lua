@@ -51,4 +51,90 @@ M.config = function()
   overseer.register_template(require "user.overseer.template.run_script")
 end
 
+--- Run an Overseer template via picker, always opening Overseer's native
+--- parameter form when the chosen template defines visible parameters
+--- (including optional/defaulted `just` recipe parameters).
+function M.run()
+  local template = require "overseer.template"
+  local form = require "overseer.form"
+  local form_utils = require "overseer.form.utils"
+
+  local dir = vim.fn.getcwd()
+  if vim.bo.buftype == "" then
+    local bufname = vim.api.nvim_buf_get_name(0)
+    if bufname ~= "" then
+      dir = vim.fn.fnamemodify(bufname, ":p:h")
+    end
+  end
+  local search_opts = { dir = dir, filetype = vim.bo.filetype }
+
+  local function start_template(tmpl, params)
+    template.build_task(tmpl, {
+      params = params or {},
+      search = search_opts,
+      disallow_prompt = params ~= nil,
+    }, function(err, task)
+      if err then
+        vim.notify(err, vim.log.levels.ERROR)
+      elseif task then
+        task:start()
+      end
+    end)
+  end
+
+  local function handle_tmpl(tmpl)
+    local schema = tmpl.params or {}
+    if type(schema) == "function" then
+      schema = schema()
+      form_utils.validate_params(schema)
+    end
+
+    local has_visible_params = false
+    for _, defn in pairs(schema) do
+      if defn.type ~= "opaque" then
+        has_visible_params = true
+        break
+      end
+    end
+
+    if not has_visible_params then
+      start_template(tmpl)
+      return
+    end
+
+    form.open(tmpl.name, schema, {}, function(final_params)
+      if final_params then
+        start_template(tmpl, final_params)
+      end
+    end)
+  end
+
+  template.list(search_opts, function(templates)
+    templates = vim.tbl_filter(function(tmpl)
+      return not tmpl.hide
+    end, templates)
+
+    if #templates == 0 then
+      vim.notify("No matching Overseer task templates found", vim.log.levels.WARN)
+      return
+    end
+    if #templates == 1 then
+      handle_tmpl(templates[1])
+      return
+    end
+
+    vim.ui.select(templates, {
+      prompt = "Task template:",
+      kind = "overseer_template",
+      format_item = function(tmpl)
+        return tmpl.desc and string.format("%s (%s)", tmpl.name, tmpl.desc) or tmpl.name
+      end,
+    }, function(tmpl)
+      if tmpl then
+        handle_tmpl(tmpl)
+      end
+    end)
+  end)
+end
+
 return M

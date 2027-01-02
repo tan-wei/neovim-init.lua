@@ -1202,8 +1202,9 @@ return {
         lhs = "<F5>",
         rhs = function()
           require("lazy").load { plugins = { "overseer.nvim" } }
-          vim.cmd.OverseerRun()
+          require("plugins.code-runner.overseer").run()
         end,
+        desc = "Overseer: Run task (prompt for optional params)",
         opts = default_opts,
       },
       {

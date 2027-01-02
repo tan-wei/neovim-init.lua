@@ -125,40 +125,54 @@ end
 ---@param param table
 ---@param default_value any
 ---@return string
+local function format_default_value(param, default_value)
+  if is_flag_param(param) then
+    return default_value and "enabled" or "disabled"
+  end
+
+  if param.kind == "singular" then
+    local text = tostring(default_value)
+    return text ~= "" and text or "(empty)"
+  end
+
+  local joined = type(default_value) == "table" and table.concat(default_value, " ") or tostring(default_value)
+  return joined ~= "" and joined or "(empty)"
+end
+
+---@param param table
+---@param default_value any
+---@return string
 local function build_default_desc(param, default_value)
   local option_synopsis = get_option_synopsis(param)
+  local display_default = format_default_value(param, default_value)
   if is_flag_param(param) then
-    local state = default_value and "enabled" or "disabled"
     if option_synopsis then
       return string.format(
-        "Pass %s to set %s. Default: %s. Toggle to override.",
+        "Optional · Pass %s to set %s. Default: %s. Toggle to override.",
         option_synopsis,
         tostring(param.value),
-        state
+        display_default
       )
     end
-    return string.format("Default: %s. Toggle to override.", state)
+    return string.format("Optional · Default: %s. Toggle to override.", display_default)
   end
 
   if option_synopsis then
     if param.kind == "singular" then
       return string.format(
-        "Pass as %s <value>. Just default: %s. Edit to override.",
+        "Optional · Pass as %s <value>. Default: %s. Edit to override.",
         option_synopsis,
-        tostring(default_value)
+        display_default
       )
     end
     return string.format(
-      "Pass as %s <values>. Just default: %s. Edit to override.",
+      "Optional · Pass as %s <values>. Default: %s. Edit to override.",
       option_synopsis,
-      table.concat(default_value, " ")
+      display_default
     )
   end
 
-  if param.kind == "singular" then
-    return string.format("Just default: %s. Edit to override.", tostring(default_value))
-  end
-  return string.format("Just default: %s. Edit to override.", table.concat(default_value, " "))
+  return string.format("Optional · Default: %s. Edit to override.", display_default)
 end
 
 ---@param justfile string
@@ -223,6 +237,15 @@ local function build_param_defn(justfile, recipe, param, cache)
         defn.desc = "Leave empty to use the Just default."
       end
     end
+  elseif param.kind == "star" then
+    defn.optional = true
+    defn.default = {}
+    local option_synopsis = get_option_synopsis(param)
+    if option_synopsis then
+      defn.desc = string.format("Optional · Pass as %s <values> (space-separated). Default: (empty).", option_synopsis)
+    else
+      defn.desc = "Optional (*args, space-separated). Default: (empty). Press <CR> to skip."
+    end
   elseif is_option_param(param) then
     local option_synopsis = get_option_synopsis(param)
     if is_flag_param(param) then
@@ -231,11 +254,45 @@ local function build_param_defn(justfile, recipe, param, cache)
         return value == true
       end
     else
-      defn.desc = string.format("Pass as %s.", option_synopsis)
+      defn.desc = string.format("Required · Pass as %s.", option_synopsis)
     end
+  elseif param.kind == "plus" then
+    defn.desc = "Required (+args, space-separated)."
+  else
+    defn.desc = "Required parameter."
   end
 
   return defn
+end
+
+---@param recipe table
+---@param params_defn table<string, overseer.Param>
+---@return nil|string
+local function build_recipe_desc(recipe, params_defn)
+  local parts = {}
+  for _, param in ipairs(recipe.parameters or {}) do
+    local defn = params_defn[param.name]
+    if defn and defn.optional then
+      if param.kind == "star" and not has_default(param.default) then
+        table.insert(parts, "[*" .. param.name .. "]")
+      elseif defn.default ~= nil then
+        local val = format_default_value(param, defn.default)
+        table.insert(parts, string.format("[%s=%s]", param.name, val == "(empty)" and '""' or val))
+      else
+        table.insert(parts, "[" .. param.name .. "]")
+      end
+    else
+      local prefix = param.kind == "plus" and "+" or ""
+      table.insert(parts, string.format("<%s%s>", prefix, param.name))
+    end
+  end
+
+  local param_summary = #parts > 0 and table.concat(parts, " ") or nil
+  local doc = type(recipe.doc) == "string" and vim.trim(recipe.doc) or nil
+  if param_summary and doc and doc ~= "" then
+    return string.format("%s — %s", param_summary, doc)
+  end
+  return param_summary or doc
 end
 
 ---@param cmd string[]
@@ -280,7 +337,7 @@ local function add_recipes(task_list, justfile, cwd, recipes, cache)
 
       table.insert(task_list, {
         name = string.format("just %s", recipe.namepath),
-        desc = recipe.doc,
+        desc = build_recipe_desc(recipe, params_defn),
         params = params_defn,
         builder = function(params)
           local cmd = { "just", recipe.namepath }
