@@ -178,6 +178,19 @@ M.config = function()
     return renderer(symbol)
   end
 
+  -- NOTE (multi-LSP caveats in Wansmer/symbol-usage.nvim @ 6a449e6):
+  -- 1. Every client advertising `documentSymbol` gets its own worker, which
+  --    renders duplicate lines unless excluded via `disable.lsp` or by turning
+  --    off `documentSymbolProvider` on the secondary server (upstream #75).
+  -- 2. `LspDetach`/`LspAttach` clears and rebuilds all workers for a buffer
+  --    regardless of which client detached, and `Worker:set_extmark` only checks
+  --    `next(state.get_buf_workers(bufnr)) == nil` instead of whether `self` is
+  --    still active. If a second LSP on the same buffer (e.g. `ccls` alongside
+  --    `clangd`) detaches and reattaches while `clangd` has an in-flight request,
+  --    both old and new workers can draw duplicate virtual lines.
+  --    Mitigated for C/C++ by hot-reloading `ccls` via `$ccls/reload` in
+  --    `lua/util/compile_commands.lua`; if duplicates still appear, run
+  --    `:lua require("symbol-usage").refresh()`.
   symbol_usage.setup {
     hl = { link = "Comment" },
     kinds_filter = {},
