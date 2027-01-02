@@ -34,6 +34,32 @@ M.enable_ccls_codelens = function(client, bufnr)
 end
 
 local DEFAULT_RESTART_TIMEOUT_MS = 2000
+local MAX_HASH_SIZE_BYTES = 16 * 1024 * 1024
+
+---@param path string
+---@return string|nil digest, boolean unreadable
+local function hash_file(path)
+  local stat = vim.uv.fs_stat(path)
+  if not stat or stat.type ~= "file" or not stat.size or stat.size == 0 then
+    return nil, true
+  end
+  if stat.size > MAX_HASH_SIZE_BYTES then
+    return nil, false
+  end
+
+  local fd = vim.uv.fs_open(path, "r", 438)
+  if not fd then
+    return nil, true
+  end
+
+  local raw = vim.uv.fs_read(fd, stat.size, 0)
+  vim.uv.fs_close(fd)
+  if type(raw) ~= "string" or raw == "" then
+    return nil, true
+  end
+
+  return vim.fn.sha256(raw), false
+end
 
 M.restart_clients = function(clients, reason)
   local workspace_diagnostics = package.loaded["util.workspace_diagnostics"]
@@ -53,6 +79,43 @@ M.restart_clients = function(clients, reason)
     local restarted = vim.tbl_keys(names)
     table.sort(restarted)
     vim.notify("LSP restarting: " .. table.concat(restarted, ", ") .. " (" .. reason .. ")")
+  end
+end
+
+local function reload_clients_on_change(clients, reason)
+  local to_restart = {}
+  local reloaded = {}
+
+  for id, client in pairs(clients) do
+    if vim.lsp.get_client_by_id(client.id) == client and not client:is_stopped() then
+      if client.name == "ccls" then
+        -- Reload ccls in place so it does not emit LspDetach/LspAttach while
+        -- clangd is active (avoiding CodeLens flicker and upstream
+        -- symbol-usage duplicate extmark races).
+        local ok = client:notify("$ccls/reload", {
+          dependencies = true,
+          whitelist = {},
+          blacklist = {},
+        })
+        if ok then
+          reloaded[client.name] = true
+        else
+          to_restart[id] = client
+        end
+      else
+        to_restart[id] = client
+      end
+    end
+  end
+
+  if next(reloaded) then
+    local names = vim.tbl_keys(reloaded)
+    table.sort(names)
+    vim.notify("LSP reloaded: " .. table.concat(names, ", ") .. " (" .. reason .. ")")
+  end
+
+  if next(to_restart) then
+    M.restart_clients(to_restart, reason)
   end
 end
 
@@ -509,9 +572,11 @@ M.attach = function(client)
 
   local poll = vim.uv.new_fs_poll()
   local debounce = vim.uv.new_timer()
+  local initial_digest = hash_file(path)
   watched = {
     poll = poll,
     debounce = debounce,
+    digest = initial_digest,
     clients = { [client.id] = true },
   }
   local ok = poll:start(
@@ -524,7 +589,18 @@ M.attach = function(client)
           500,
           0,
           vim.schedule_wrap(function()
-            M.restart_clients(clients_for_compile_commands(path), "compile_commands.json changed")
+            if watchers[path] ~= watched then
+              return
+            end
+            local next_digest, unreadable = hash_file(path)
+            if unreadable then
+              return
+            end
+            if next_digest ~= nil and watched.digest ~= nil and next_digest == watched.digest then
+              return
+            end
+            watched.digest = next_digest
+            reload_clients_on_change(clients_for_compile_commands(path), "compile_commands.json changed")
           end)
         )
       end
