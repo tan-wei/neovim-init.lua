@@ -9,7 +9,11 @@ local M = {
 }
 
 M.config = function()
-  require("dapui").setup {}
+  require("dapui").setup {
+    floating = {
+      border = "rounded",
+    },
+  }
 end
 
 return M

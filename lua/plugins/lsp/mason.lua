@@ -30,7 +30,7 @@ M.config = function()
 
   local settings = {
     ui = {
-      border = "none",
+      border = "rounded",
       icons = {
         package_installed = "✓",
         package_pending = "➜",

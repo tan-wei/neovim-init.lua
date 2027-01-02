@@ -25,6 +25,7 @@ local M = {
 M.config = function()
   local lualine = require "lualine"
   local lualine_highlight = require "lualine.highlight"
+  local highlight = require "util.highlight"
   local devicons = require "nvim-web-devicons"
   local has_noice, noice = pcall(require, "noice")
   local indent_icon = devicons.get_icon_by_filetype("editorconfig", { default = true }) or "↹"
@@ -285,7 +286,7 @@ M.config = function()
       end
       if wider_than(100) then
         if state.bookmarks and state.bookmarks ~= "" then
-          text = text .. "  " .. compact_jj(state.bookmarks, wider_than(150) and 24 or 14)
+          text = text .. " 󰃀 " .. compact_jj(state.bookmarks, wider_than(150) and 24 or 14)
         elseif state.ancestor_bookmarks and state.ancestor_bookmarks ~= "" then
           text = text .. " ← " .. compact_jj(state.ancestor_bookmarks, wider_than(150) and 24 or 14)
         end
@@ -901,6 +902,14 @@ M.config = function()
     end,
   }
 
+  local function theme_color(groups, gui)
+    local fg = highlight.first_hex(groups, "fg")
+    if not fg then
+      return gui and { gui = gui } or nil
+    end
+    return gui and { fg = fg, gui = gui } or { fg = fg }
+  end
+
   local noice_components_x = {}
 
   if has_noice then
@@ -908,12 +917,16 @@ M.config = function()
       {
         noice.api.status.command.get,
         cond = noice.api.status.command.has,
-        color = { fg = "#ff9e64" },
+        color = function()
+          return theme_color { "Special", "WarningMsg", "DiagnosticWarn" }
+        end,
       },
       {
         noice.api.status.mode.get,
         cond = noice.api.status.mode.has,
-        color = { fg = "#ff9e64" },
+        color = function()
+          return theme_color { "Special", "WarningMsg", "DiagnosticWarn" }
+        end,
       },
     }
   end
@@ -1096,11 +1109,7 @@ M.config = function()
       return overseer_progress.is_running()
     end,
     color = function()
-      local hl = vim.api.nvim_get_hl(0, { name = "OverseerRUNNING", link = false })
-      if hl and hl.fg then
-        return { fg = string.format("#%06x", hl.fg) }
-      end
-      return { fg = "#e0af68" }
+      return theme_color { "OverseerRUNNING", "DiagnosticWarn", "WarningMsg" }
     end,
     on_click = on_overseer_click,
   }
@@ -1139,11 +1148,7 @@ M.config = function()
       return task_progress.is_running()
     end,
     color = function()
-      local hl = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
-      if hl and hl.fg then
-        return { fg = string.format("#%06x", hl.fg) }
-      end
-      return { fg = "#7aa2f7" }
+      return theme_color { "DiagnosticInfo", "Special" }
     end,
   }
 
@@ -1154,7 +1159,9 @@ M.config = function()
     cond = function()
       return not profile.is_full()
     end,
-    color = { fg = "#e5c07b", gui = "bold" },
+    color = function()
+      return theme_color({ "DiagnosticWarn", "WarningMsg" }, "bold")
+    end,
   }
 
   local sections_a
@@ -1164,7 +1171,7 @@ M.config = function()
 
   if profile.is_minimum() then
     sections_a = {
-      { "branch", icon = { "", color = { fg = "#fc5603" } } },
+      { "branch", icon = "" },
     }
     sections_c = { profile_badge, cwd, colorscheme }
     sections_x = { "fancy_searchcount", spaces, encoding, "fancy_filetype" }
@@ -1175,7 +1182,7 @@ M.config = function()
       {
         "gitstatus",
         cond = git_only,
-        icon = { "", color = { fg = "#fc5603" } },
+        icon = "",
         sections = {
           { "branch", format = "{}" },
           { "is_dirty", format = "*" },

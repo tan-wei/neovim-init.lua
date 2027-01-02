@@ -66,6 +66,9 @@ local spec = require("user.profile").build_lazy_specs(plugin_dirs)
 local opts = {
   spec = spec,
   concurrency = 16,
+  ui = {
+    border = "rounded",
+  },
   install = {
     missing = not vim.g.bootstrap_skip_lazy_install,
   },

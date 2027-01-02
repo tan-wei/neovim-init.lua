@@ -8,7 +8,7 @@ M.config = function()
   require("goto-preview").setup {
     width = 120,
     height = 15,
-    border = { "↖", "─", "┐", "│", "┘", "─", "└", "│" },
+    border = "rounded",
     default_mappings = false,
     debug = false,
     opacity = nil,

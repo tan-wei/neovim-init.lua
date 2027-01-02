@@ -70,7 +70,7 @@ M.config = function()
           and require("bufferline.groups")._is_pinned { id = buf.bufnr }
 
         if is_pin and not is_bl_pinned then
-          return "📌" .. buf.name
+          return "󰐃 " .. buf.name
         end
 
         return buf.name
@@ -97,7 +97,7 @@ M.config = function()
           -- Does not show indicator when it is the current buffer
           return ""
         end
-        local icon = level:match "error" and " " or " "
+        local icon = level:match "error" and " " or " "
         return " " .. icon .. count
       end,
       offsets = {
