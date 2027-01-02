@@ -129,6 +129,15 @@ local function stop_client_scan(client_id)
   end
 end
 
+---@param client_id integer
+function M.stop_client(client_id)
+  if not client_id then
+    return
+  end
+  stop_client_scan(client_id)
+  loaded_clients[client_id] = nil
+end
+
 local cleanup_group = vim.api.nvim_create_augroup("user-workspace-diagnostics", { clear = true })
 vim.api.nvim_create_autocmd("LspDetach", {
   group = cleanup_group,

@@ -33,19 +33,26 @@ M.enable_ccls_codelens = function(client, bufnr)
   vim.lsp.codelens.enable(true, { bufnr = bufnr })
 end
 
+local DEFAULT_RESTART_TIMEOUT_MS = 2000
+
 M.restart_clients = function(clients, reason)
+  local workspace_diagnostics = package.loaded["util.workspace_diagnostics"]
   local names = {}
   for _, client in pairs(clients) do
     if vim.lsp.get_client_by_id(client.id) == client then
       names[client.name] = true
-      client:_restart(client.exit_timeout)
+      if workspace_diagnostics and type(workspace_diagnostics.stop_client) == "function" then
+        workspace_diagnostics.stop_client(client.id)
+      end
+      local timeout = type(client.exit_timeout) == "number" and client.exit_timeout or DEFAULT_RESTART_TIMEOUT_MS
+      client:_restart(timeout)
     end
   end
 
   if next(names) then
     local restarted = vim.tbl_keys(names)
     table.sort(restarted)
-    vim.notify("LSP restarted: " .. table.concat(restarted, ", ") .. " (" .. reason .. ")")
+    vim.notify("LSP restarting: " .. table.concat(restarted, ", ") .. " (" .. reason .. ")")
   end
 end
 
